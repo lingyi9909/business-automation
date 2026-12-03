@@ -1,0 +1,134 @@
+
+> business-automation@0.1.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# Subtest: 正常表单准备、回读、零模型调用，不宣称已提交
+ok 1 - 正常表单准备、回读、零模型调用，不宣称已提交
+  ---
+  duration_ms: 4.43544
+  type: 'test'
+  ...
+# Subtest: 重复执行不同业务参数
+ok 2 - 重复执行不同业务参数
+  ---
+  duration_ms: 1.037234
+  type: 'test'
+  ...
+# Subtest: 必填字段缺失时零写操作
+ok 3 - 必填字段缺失时零写操作
+  ---
+  duration_ms: 0.664564
+  type: 'test'
+  ...
+# Subtest: 枚举不合法
+ok 4 - 枚举不合法
+  ---
+  duration_ms: 0.45884
+  type: 'test'
+  ...
+# Subtest: 错误会话不触发浏览器操作
+ok 5 - 错误会话不触发浏览器操作
+  ---
+  duration_ms: 0.378888
+  type: 'test'
+  ...
+# Subtest: 配置版本不匹配
+ok 6 - 配置版本不匹配
+  ---
+  duration_ms: 0.455886
+  type: 'test'
+  ...
+# Subtest: 未知字段拒绝
+ok 7 - 未知字段拒绝
+  ---
+  duration_ms: 0.220906
+  type: 'test'
+  ...
+# Subtest: 非测试环境拒绝
+ok 8 - 非测试环境拒绝
+  ---
+  duration_ms: 0.186915
+  type: 'test'
+  ...
+# Subtest: 定位重复，拒绝操作
+ok 9 - 定位重复，拒绝操作
+  ---
+  duration_ms: 0.77585
+  type: 'test'
+  ...
+# Subtest: 页面特征变化，拒绝操作
+ok 10 - 页面特征变化，拒绝操作
+  ---
+  duration_ms: 1.052813
+  type: 'test'
+  ...
+# Subtest: 不允许提交、审批、任意点击及命令执行
+ok 11 - 不允许提交、审批、任意点击及命令执行
+  ---
+  duration_ms: 1.217536
+  type: 'test'
+  ...
+# Subtest: 禁止任意表达式求值
+ok 12 - 禁止任意表达式求值
+  ---
+  duration_ms: 0.290939
+  type: 'test'
+  ...
+# Subtest: 用户输入作为纯数据不解析命令
+ok 13 - 用户输入作为纯数据不解析命令
+  ---
+  duration_ms: 1.170037
+  type: 'test'
+  ...
+# Subtest: 适配器失败后停止后续动作
+ok 14 - 适配器失败后停止后续动作
+  ---
+  duration_ms: 0.460348
+  type: 'test'
+  ...
+# Subtest: 联动导致字段变化，回读拒绝成功
+ok 15 - 联动导致字段变化，回读拒绝成功
+  ---
+  duration_ms: 0.423322
+  type: 'test'
+  ...
+# Subtest: 独立发布摘要检测篡改
+ok 16 - 独立发布摘要检测篡改
+  ---
+  duration_ms: 3.417422
+  type: 'test'
+  ...
+# Subtest: 未发布配置拒绝
+ok 17 - 未发布配置拒绝
+  ---
+  duration_ms: 1.625071
+  type: 'test'
+  ...
+# Subtest: 命令探测拒绝相对可执行路径
+ok 18 - 命令探测拒绝相对可执行路径
+  ---
+  duration_ms: 0.348499
+  type: 'test'
+  ...
+# Subtest: 配置拒绝动态元素引用和未知属性
+ok 19 - 配置拒绝动态元素引用和未知属性
+  ---
+  duration_ms: 0.607192
+  type: 'test'
+  ...
+# Subtest: 可选字段被步骤引用但未传入，提前拒绝，避免部分填写
+ok 20 - 可选字段被步骤引用但未传入，提前拒绝，避免部分填写
+  ---
+  duration_ms: 0.324425
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 114.001638
