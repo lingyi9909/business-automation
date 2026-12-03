@@ -14,3 +14,7 @@
 | E08 | 核验 OpenCode 版本、权限白名单、非必要 MCP 和外网请求控制，采集私有模型 A/B/C 基线（授权测试业务） | 实际版本、模型请求次数、耗时及边界 | 待验证 |
 
 禁止直接复制真实页面快照至公开 GitHub。正式 Execute Mode、提交、审批仍禁用。任何未通过或无法验证的关键能力，先提交替代设计，不进入依赖开发。
+
+## T15 补充
+
+原生 CLI 是唯一浏览器操作通道。M02-A 具体操作和 19 项记录见 `m02-native-validation.md` 与 `m02-capability-report.template.json`，不得通过 JS/DOM/CDP 或其他浏览器引擎补齐不支持能力。

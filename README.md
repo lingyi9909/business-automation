@@ -1,6 +1,6 @@
-# Business Automation V0.1.2 — M02 第二轮整改版
+# Business Automation V0.1.3 — T15 / M02-A 开发准备
 
-本项目遵循 V1.2 研发基线。本次针对 PR #1 第二轮审核 R14–R17 整改，保留 R01–R13 的原型实现，**仍是模拟原型，非完整 M02 验收**。M01 内网门禁未通过；不进入 M03，不开放真实浏览器、提交、审批或恢复入口。
+本项目遵循 V1.2 研发基线。第三轮独立审核 PASS 仅限 V0.1.2 模拟原型；本次新增 T15 原生 CLI 诊断及真实适配器验证准备，**不是完整 M02 验收**。M01 内网门禁未通过；不进入 M03，不开放正式 Execute Mode、真实业务提交、审批或恢复入口。
 
 ## 离线模拟运行
 
@@ -29,7 +29,7 @@ npm run build
 npm test
 ```
 
-`verify-build` 必须在覆盖已提交 dist 前运行：它独立编译到临时目录，逐文件比较 SHA-256 与当前 dist。若任何文件缺失、增加或不一致则失败。未提供企业批准的 npm 缓存，不能承诺内网离线编译；模拟运行不依赖缓存。Linux 开发环境已实际使用预存缓存离线安装和验证，Windows 尚未实测。
+`verify-build` 必须在覆盖已提交 dist 前运行：它独立编译到临时目录，逐文件比较 SHA-256 与当前 dist。若任何文件缺失、增加或不一致则失败。未提供企业批准的 npm 缓存，不能承诺内网离线编译；模拟运行不依赖缓存。V0.1.3 当前开发容器 npm 缓存缺失，锁文件离线安装未成功；实际构建使用预装的精确版本依赖，独立构建逐文件比对。锁文件 tarball 完整性及干净离线安装须在具备批准缓存的环境复核。Windows 尚未实测。
 
 ## 代码及设计
 
@@ -50,3 +50,18 @@ npm test
 R14 使用单调时钟校验实际截止时间；同步阻塞超时也不返回 FORM_READY。`tests/review-r2.test.mjs` 新增 7 项（5 项超时及 2 项缺省字段语义）。完整验收环境为 Linux / Node 22.16+（22.x）；两项真实子进程夹具仅在此组合执行，其他平台明确跳过而非判通过，其余模拟测试可供诊断。macOS / Node 26 不属于正式支持范围，Windows 真实进程树终止、权限和浏览器隔离必须实际验证。
 
 详见 `docs/review-r2-remediation.md`、`docs/build-test-r2.log`、`docs/m01-validation-checklist.md`。缺省字段真实策略仅完成设计约束，尚未实现；R17 静态表单预检延后。
+
+## T15 / M02-A 原生 CLI 验证准备（V0.1.3）
+
+**真实页面操作只能使用经内网实测的 agent-browser 原生命令。** 禁止 eval、注入 JS、DOM、CDP、Playwright/Puppeteer/Selenium、隐藏接口及任意 CLI/Shell；不支持的能力不得自动降级。
+
+- `src/native-preflight.ts`：固定 version/help 诊断映射，其他页面意图 fail closed，批准记录冻结。
+- `scripts/native-preflight.mjs`：授权操作人员本地诊断工具，不是可信生产启动层。
+- `scripts/native-fixture-server.mjs`：合成静态测试页，仅回环监听、无脚本/提交/保存；与真实 Adapter 解耦。
+- `tests/native-preflight.test.mjs`：T15 拒绝行为、假 CLI 子进程与测试页 HTTP 约束测试；不是实际浏览器测试。新增两项假 CLI 子进程测试同样仅 Linux / Node 22.16+（22.x）。
+- `docs/t15-native-cli.md`：强制边界、原生命令映射及 Adapter 契约能力缺口评审。
+- `docs/m02-native-validation.md`：Windows 内网操作步骤、19项能力矩阵及脱敏证据要求。
+- `docs/m02-capability-report.template.json`：待填写矩阵。
+- `docs/build-test-native-preparation.log`：实际构建与测试日志。
+
+真实 agent-browser 未安装于当前开发容器，M02-A 尚无内网通过证据，M02-B/C 仅准备，正式 Execute Mode 禁用。不得把假 CLI 夹具、HTTP 夹具测试或 Mock 耗时当作真实浏览器数据。

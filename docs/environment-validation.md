@@ -27,3 +27,9 @@ Linux 开发容器使用 Node 22.16.0 和已有 npm 缓存，按 lockfile 离线
 ## 第二轮整改补充（M01 仍未通过）
 
 本地仅验证 Linux / Node 22.16.0 与锁定依赖编译测试；本轮再次检查，agent-browser、opencode、PowerShell 未在当前 PATH 找到，Chromium 存在但未用于集成测试。内网版本及性能仍无证据。请在授权 Windows 测试机按 `docs/m01-validation-checklist.md` 采集脱敏结果，不要将真实业务地址、页面快照、账号或凭证上传公开仓库。
+
+## V0.1.3 / T15 准备阶段
+
+当前 Linux 开发环境 Node 22.16.0、npm 10.9.2、TypeScript 5.8.3 可用；agent-browser、OpenCode、PowerShell 未找到；Chromium 存在但未用于自动化（T15 不允许绕开 agent-browser）。没有企业内网、TeamAI 或私有模型访问权限。M02-A 实际内网命令矩阵全部 NOT_RUN。npm 缓存缺少锁定依赖，npm ci --offline 失败；本次使用开发环境已预装的精确版本依赖（TypeScript 5.8.3、@types/node 22.19.7、undici-types 6.21.0），没有变更锁定依赖或下载依赖；不能宣称本轮锁文件离线安装或 tarball 完整性已通过。详见实际日志。
+
+已交付固定 version/help 探测、T15 拒绝测试、无副作用静态测试页及19项内网能力矩阵；真实 adapter 接口调整需在原子快照、动作时 scope、取消语义等证据取得后评审。正式入口继续禁用。

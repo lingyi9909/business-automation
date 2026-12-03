@@ -1,0 +1,224 @@
+{
+  "schemaVersion": "1",
+  "actualVersion": null,
+  "platform": null,
+  "runtimeVersion": null,
+  "approvalVerifiedByAuthorizedOperator": false,
+  "scope": "synthetic-test-only",
+  "results": [
+    {
+      "id": "A01",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A02",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A03",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A04",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A05",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A06",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A07",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A08",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A09",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A10",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A11",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A12",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A13",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A14",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A15",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A16",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A17",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A18",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    },
+    {
+      "id": "A19",
+      "status": "NOT_RUN",
+      "sanitizedSyntax": null,
+      "exitCode": null,
+      "commandCount": null,
+      "snapshotCount": null,
+      "durationMs": null,
+      "assertion": null,
+      "evidenceRef": null
+    }
+  ],
+  "modelRequests": {
+    "status": "NOT_OBSERVED",
+    "count": null
+  },
+  "notes": []
+}
