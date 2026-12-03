@@ -1,0 +1,71 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,readFileSync,realpathSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {runFixture} from '../dist/agent-browser-adapter.js';
+const [major,minor]=process.versions.node.split('.').map(Number);
+const linux=process.platform==='linux'&&major===22&&minor>=16;
+const platform={skip:linux?false:'Linux Node 22.16+ 专用原生进程替身；不是真实 agent-browser'};
+const sha=b=>createHash('sha256').update(b).digest('hex');
+// 进程替身只模拟 CLI 协议/退出码/挂起，不启动浏览器，不代表真实 CLI 兼容性。
+async function withCli(scenario,fn){
+  const root=realpathSync(mkdtempSync(join(tmpdir(),'ba-adapter-test-')));
+  try{
+    const path=join(root,'agent-browser'), log=join(root,'calls.jsonl'), state=join(root,'state.json');
+    const code=`#!${process.execPath}
+const fs=require('fs');const scenario=${JSON.stringify(scenario)},log=${JSON.stringify(log)},state=${JSON.stringify(state)};
+const a=process.argv.slice(2);fs.appendFileSync(log,JSON.stringify(a)+'\\n');
+const emit=(data)=>console.log(JSON.stringify({success:true,data}));
+if(a.length===3&&a[0]==='--config'&&a[2]==='--version'){console.log('agent-browser test-fixture');process.exit(0);}
+if(a[0]!=='--config'||a[2]!=='--session'||a[4]!=='--allowed-domains'||a[5]!=='127.0.0.1'||a[6]!=='--json'||fs.readFileSync(a[1],'utf8')!=='{}')process.exit(19);
+if(process.env.AGENT_BROWSER_SESSION||process.env.NODE_OPTIONS)process.exit(20);
+const [cmd,x,y]=a.slice(7);let s={url:'',values:{},snap:0,writes:0};try{s=JSON.parse(fs.readFileSync(state,'utf8'));}catch{}
+const save=()=>fs.writeFileSync(state,JSON.stringify(s));
+if(cmd==='open'){s.url=x;save();emit({url:x});}
+else if(cmd==='get'&&x==='url'){emit({url:scenario==='changed-url'&&s.writes?'http://127.0.0.1:1/other.html':s.url});}
+else if(cmd==='snapshot'){
+ if(scenario==='bad-json'){console.log('PRIVATE_UNKNOWN_FORMAT');process.exit(0);}
+ s.snap++;save();const refs={e1:{role:'heading',name:'合成业务表单'},e2:{role:'heading',name:s.url.endsWith('/other.html')?'测试区域 B':'测试区域 A'},e3:{role:'textbox',name:'业务编号'},e4:{role:'textbox',name:'业务名称'},e5:{role:'combobox',name:'业务类型'}};
+ if(s.url.endsWith('/duplicate.html'))refs.e6={role:'textbox',name:'业务编号'};
+ if(scenario==='missing')delete refs.e4;
+ if(scenario==='stale'&&s.snap>=5){refs.e8=refs.e3;delete refs.e3;}
+ emit({snapshot:'synthetic',refs});
+}
+else if(cmd==='fill'||cmd==='select'){
+ if(scenario==='reject'){console.log(JSON.stringify({success:false,error:'PRIVATE_REJECTION'}));process.exit(0);}
+ if(scenario==='hang'){setTimeout(()=>{},60000);}
+ else {s.writes++;s.values[x]=scenario==='mismatch'?'WRONG':y;save();emit({});}
+}
+else if(cmd==='get'&&x==='value'){emit({value:s.values[y]??''});}
+else if(cmd==='close'){emit({});}
+else process.exit(21);
+`;
+    writeFileSync(path,code,{mode:0o700});
+    const approved={path,sha256:sha(code),versionOutput:'agent-browser test-fixture',fixtureOnly:true};
+    const calls=()=>{try{return readFileSync(log,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);}catch{return [];}};
+    await fn(approved,calls);
+  }finally{rmSync(root,{recursive:true,force:true});}
+}
+const actions=calls=>calls().map(a=>a.length===3?'version':a[7]);
+const writes=calls=>actions(calls).filter(a=>a==='fill'||a==='select');
+test('候选适配器：原生 CLI 协议替身，命名会话、中文引号特殊字符、三字段实际回读、指标及无正式成功',platform,async()=>{
+ await withCli('normal',async(a,calls)=>{
+  const r=await runFixture(a);assert.equal(r.status,'FIXTURE_VERIFIED');assert.equal(r.checkpoint,'NONE');assert.equal(r.atomicityVerified,false);assert.equal(r.executeAuthorized,false);assert.equal(r.modelCallsFromProgram,0);assert.equal(r.cleanupStatus,'UNCONFIRMED');assert.equal(r.sessionCloseAcknowledged,true);assert.equal(r.metrics.writeAcknowledged,3);assert.equal(r.metrics.readbacks,3);assert.equal(r.metrics.snapshots,5);assert.equal(r.metrics.commands,calls().length);assert.equal(r.metrics.retries,0);
+  const commands=calls().filter(x=>x.length>3);assert.equal(new Set(commands.map(x=>x[3])).size,1);assert.equal(commands[0][3],r.session);assert.match(commands[0][8],/^http:\/\/127\.0\.0\.1:\d+\/form\.html$/);assert.deepEqual(commands.filter(x=>x[7]==='fill').map(x=>x[9]),['TEST001','合成 中文 "A&B" 100% (测试)']);assert.equal(commands.at(-1)[7],'close');
+ });
+});
+for(const [page,scenario,code] of [['other','normal','LOCATOR_NOT_FOUND'],['duplicate','normal','LOCATOR_AMBIGUOUS'],['form','missing','LOCATOR_NOT_FOUND'],['form','bad-json','CLI_OUTPUT_UNSUPPORTED']]){
+ test(`候选适配器：${page}/${scenario} 预检拒绝且零填写`,platform,async()=>{await withCli(scenario,async(a,calls)=>{const r=await runFixture(a,page);assert.equal(r.status,'FAILED');assert.equal(r.error,code);assert.equal(writes(calls).length,0);assert.ok(!JSON.stringify(r).includes('PRIVATE_'));assert.equal(r.executeAuthorized,false);});});
+}
+for(const [scenario,code,count] of [['reject','CLI_REJECTED',1],['changed-url','PAGE_MISMATCH',1],['mismatch','VALIDATION_FAILED',3],['stale','STALE_REFERENCE',3]]){
+ test(`候选适配器：${scenario} 停止且不返回验收成功`,platform,async()=>{await withCli(scenario,async(a,calls)=>{const r=await runFixture(a);assert.equal(r.status,'FAILED');assert.equal(r.error,code);assert.equal(writes(calls).length,count);assert.ok(!actions(calls).includes('close'));assert.equal(r.cleanupStatus,'UNCONFIRMED');assert.ok(!JSON.stringify(r).includes('PRIVATE_'));});});
+}
+test('候选适配器：原生进程替身挂起后超时，无后续调用/重试，daemon 清理未知',platform,async()=>{await withCli('hang',async(a,calls)=>{const r=await runFixture(a,'form',{operationTimeoutMs:1000,stageTimeoutMs:15000});assert.equal(r.error,'ACTION_TIMEOUT');assert.equal(writes(calls).length,1);assert.equal(r.metrics.writeAcknowledged,0);assert.equal(r.metrics.retries,0);assert.equal(r.cleanupStatus,'UNCONFIRMED');assert.equal(actions(calls).at(-1),'fill');assert.ok(r.durationMs<12000);});});
+test('候选适配器：取消后不启动子进程',platform,async()=>{await withCli('normal',async(a,calls)=>{const controller=new AbortController();controller.abort();const r=await runFixture(a,'form',{signal:controller.signal});assert.equal(r.error,'CANCELLED');assert.equal(calls().length,0);});});
+test('候选适配器：版本不一致、摘要变化、禁止任意命令及外部 URL',platform,async()=>{await withCli('normal',async(a,calls)=>{let r=await runFixture({...a,versionOutput:'different'});assert.equal(r.error,'CLI_VERSION_MISMATCH');assert.deepEqual(actions(calls),['version']);r=await runFixture({...a,sha256:'0'.repeat(64)});assert.equal(r.error,'NATIVE_DIGEST_MISMATCH');r=await runFixture({...a,args:['eval','document.body']});assert.equal(r.error,'LOCAL_APPROVAL_REQUIRED');for(const p of ['eval','cdp','playwright','shell','https://example.com','../form']){r=await runFixture(a,p);assert.equal(r.error,'FIXTURE_CONFIG_ONLY');}assert.deepEqual(actions(calls),['version']);});});
+test('候选适配器：批准访问器、代理及未批准的其他可执行文件不执行',async()=>{let invoked=false;const bad={get path(){invoked=true;return process.execPath;},sha256:'0'.repeat(64),versionOutput:'test',fixtureOnly:true};assert.equal((await runFixture(bad)).error,'LOCAL_APPROVAL_REQUIRED');assert.equal((await runFixture(new Proxy(bad,{getPrototypeOf(){invoked=true;return Object.prototype;}}))).error,'LOCAL_APPROVAL_REQUIRED');assert.equal(invoked,false);const path=realpathSync(process.execPath);const r=await runFixture({path,sha256:sha(readFileSync(path)),versionOutput:'test',fixtureOnly:true});assert.equal(r.error,'NATIVE_EXECUTABLE_DENIED');assert.equal(r.metrics.commands,0);});
+test('候选适配器：阶段截止时间到达后不能返回成功或继续写',platform,async()=>{await withCli('hang',async(a,calls)=>{const r=await runFixture(a,'form',{operationTimeoutMs:5000,stageTimeoutMs:1000});assert.equal(r.error,'STAGE_TIMEOUT');assert.equal(r.status,'FAILED');assert.ok(writes(calls).length<=1);assert.equal(r.metrics.writeAcknowledged,0);assert.ok(!actions(calls).includes('close'));});});
+test('候选适配器：在途填写时主动取消，禁止后续操作',platform,async()=>{await withCli('hang',async(a,calls)=>{const c=new AbortController();const poll=setInterval(()=>{if(writes(calls).length)c.abort();},10);try{const r=await runFixture(a,'form',{signal:c.signal,operationTimeoutMs:3000});assert.equal(r.error,'CANCELLED');assert.equal(writes(calls).length,1);assert.equal(r.metrics.writeAcknowledged,0);assert.equal(r.cleanupStatus,'UNCONFIRMED');assert.equal(actions(calls).at(-1),'fill');}finally{clearInterval(poll);}});});
+test('候选适配器：模块只公开合成页入口和静态服务器，不公开命令/端口/通用适配器',async()=>{const mod=await import('../dist/agent-browser-adapter.js');assert.deepEqual(Object.keys(mod).sort(),['createFixtureServer','runFixture']);});

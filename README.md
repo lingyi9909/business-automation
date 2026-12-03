@@ -65,3 +65,7 @@ R14 使用单调时钟校验实际截止时间；同步阻塞超时也不返回 
 - `docs/build-test-native-preparation.log`：实际构建与测试日志。
 
 真实 agent-browser 未安装于当前开发容器，M02-A 尚无内网通过证据，M02-B/C 仅准备，正式 Execute Mode 禁用。不得把假 CLI 夹具、HTTP 夹具测试或 Mock 耗时当作真实浏览器数据。
+
+## V0.1.4 原生 CLI 合成页候选适配器
+
+M02-B/C 进入候选研发与内网测试阶段，正式 Execute Mode 保持关闭。使用 `node scripts/native-fixture-run.mjs <批准记录绝对路径.local.json>` 在专用隔离 Windows 测试环境运行；脚本自动创建合成页服务，不调用大模型，不接受业务 URL、任意 CLI 或真实提交。实际版本兼容性、强原子契约及 daemon 取消仍待验证。详细命令、负例、指标及接口调整提案见 [M02-B/C 候选验收说明](docs/m02-adapter-candidate.md)。
