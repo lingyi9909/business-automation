@@ -23,3 +23,7 @@
 
 ## 第一轮整改补充
 Linux 开发容器使用 Node 22.16.0 和已有 npm 缓存，按 lockfile 离线安装、类型检查、独立构建比对和测试。PowerShell 探测脚本调整为仅发现命令，避免从 PATH 执行未批准程序。实际版本与命令帮助仍由内网授权人员使用已批准的绝对路径核验。真实 Browser Adapter 的会话、原子快照、页面身份、动态引用有效期、取消、进程树终止及 Windows ACL 均待验证；签名验证示例不等于部署安全通过。
+
+## 第二轮整改补充（M01 仍未通过）
+
+本地仅验证 Linux / Node 22.16.0 与锁定依赖编译测试；本轮再次检查，agent-browser、opencode、PowerShell 未在当前 PATH 找到，Chromium 存在但未用于集成测试。内网版本及性能仍无证据。请在授权 Windows 测试机按 `docs/m01-validation-checklist.md` 采集脱敏结果，不要将真实业务地址、页面快照、账号或凭证上传公开仓库。

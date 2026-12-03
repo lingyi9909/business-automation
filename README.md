@@ -1,6 +1,6 @@
-# Business Automation V0.1.1 — M02 第一轮整改版
+# Business Automation V0.1.2 — M02 第二轮整改版
 
-本项目遵循 V1.2 研发基线。本次修复 PR #1 第一轮审核 R01–R13 中的原型问题，**仍是模拟原型，非完整 M02 验收**。M01 内网门禁未通过；不进入 M03，不开放真实浏览器、提交、审批或恢复入口。
+本项目遵循 V1.2 研发基线。本次针对 PR #1 第二轮审核 R14–R17 整改，保留 R01–R13 的原型实现，**仍是模拟原型，非完整 M02 验收**。M01 内网门禁未通过；不进入 M03，不开放真实浏览器、提交、审批或恢复入口。
 
 ## 离线模拟运行
 
@@ -40,7 +40,13 @@ npm test
 - `src/release.ts`：诊断摘要和基于可信启动层固定公钥的发布签名验证原型；无正式执行入口。
 - `src/browser-probe.ts`：运行时参数及二进制审批清单，默认拒绝全部文件；真实权限及进程树隔离待验证。
 - `tests/runner.test.mjs`：原20项测试，按新契约适配。
-- `tests/review-regression.test.mjs`：针对审核新增的37项测试（含两项 Linux 子进程夹具）。
+- `tests/review-regression.test.mjs`：针对审核新增的37项测试（含两项仅 Linux / Node 22.16+、22.x 的子进程夹具）。
 - `docs/review-r1-remediation.md`：整改逐项证据、限制与复审说明；`docs/build-test-r1.log`：实际完整构建测试日志。
 
 `./scripts/check-environment.ps1` 默认只探测命令存在性，不执行 PATH 中的未知二进制。内网版本、命名会话、真实快照语义及批量操作需经授权操作人员实际验证，勿将内网凭证、页面或真实数据传至外部仓库。
+
+## 第二轮整改与跨平台测试
+
+R14 使用单调时钟校验实际截止时间；同步阻塞超时也不返回 FORM_READY。`tests/review-r2.test.mjs` 新增 7 项（5 项超时及 2 项缺省字段语义）。完整验收环境为 Linux / Node 22.16+（22.x）；两项真实子进程夹具仅在此组合执行，其他平台明确跳过而非判通过，其余模拟测试可供诊断。macOS / Node 26 不属于正式支持范围，Windows 真实进程树终止、权限和浏览器隔离必须实际验证。
+
+详见 `docs/review-r2-remediation.md`、`docs/build-test-r2.log`、`docs/m01-validation-checklist.md`。缺省字段真实策略仅完成设计约束，尚未实现；R17 静态表单预检延后。

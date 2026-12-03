@@ -16,32 +16,49 @@ class Deadline {
     controller = new AbortController();
     timer;
     signal;
-    constructor(ms, opMs, external) {
+    stageEnd;
+    constructor(ms, opMs, start, external) {
         this.opMs = opMs;
-        this.timer = setTimeout(() => this.controller.abort(new RunnerError('STAGE_TIMEOUT', '阶段超时')), ms);
+        this.stageEnd = start + ms;
+        this.timer = setTimeout(() => this.controller.abort(new RunnerError('STAGE_TIMEOUT', '阶段超时')), Math.max(0, this.stageEnd - performance.now()));
         this.signal = external ? AbortSignal.any([this.controller.signal, external]) : this.controller.signal;
     }
     reason(signal) {
         return signal.reason instanceof RunnerError ? signal.reason : new RunnerError('CANCELLED', '执行取消');
     }
-    check() { if (this.signal.aborted)
-        throw this.reason(this.signal); }
+    // 定时器可能因事件循环同步阻塞而尚未运行；单调时钟是实际截止时间的依据。
+    check() {
+        if (performance.now() >= this.stageEnd)
+            this.controller.abort(new RunnerError('STAGE_TIMEOUT', '阶段超时'));
+        if (this.signal.aborted)
+            throw this.reason(this.signal);
+    }
     async call(fn) {
         this.check();
         const op = new AbortController();
+        const opEnd = performance.now() + this.opMs;
         const timer = setTimeout(() => op.abort(new RunnerError('ACTION_TIMEOUT', '操作超时')), this.opMs);
         const signal = AbortSignal.any([this.signal, op.signal]);
+        const checkOperation = () => {
+            // 两个截止时间均已过期时，优先报告阶段超时。
+            this.check();
+            if (performance.now() >= opEnd)
+                op.abort(new RunnerError('ACTION_TIMEOUT', '操作超时'));
+            if (signal.aborted)
+                throw this.reason(signal);
+        };
         let onAbort = () => { };
         const aborted = new Promise((_, reject) => { onAbort = () => reject(this.reason(signal)); signal.addEventListener('abort', onAbort, { once: true }); if (signal.aborted)
             onAbort(); });
         try {
-            if (signal.aborted)
-                throw this.reason(signal);
-            const value = await Promise.race([Promise.resolve().then(() => { if (signal.aborted)
-                    throw this.reason(signal); return fn(signal); }), aborted]);
-            if (signal.aborted)
-                throw this.reason(signal);
+            const value = await Promise.race([Promise.resolve().then(() => { checkOperation(); return fn(signal); }), aborted]);
+            checkOperation();
             return value;
+        }
+        catch (e) {
+            // 操作即使抛出其他异常，也不能掩盖已经发生的超时。
+            checkOperation();
+            throw e;
         }
         finally {
             clearTimeout(timer);
@@ -93,7 +110,7 @@ export async function executeMock(config, task, browser, options = {}) {
         if (browser.mode !== 'mock' || !sameContext(adapterContext, ctx) || !Object.isFrozen(adapterContext))
             fail('SESSION_MISMATCH', '适配器上下文不匹配');
         cleanupMs = timeout(options.cleanupTimeoutMs, 1000, 10000);
-        deadline = new Deadline(timeout(options.stageTimeoutMs, 60000, 600000), timeout(options.operationTimeoutMs, 5000, 60000), options.signal);
+        deadline = new Deadline(timeout(options.stageTimeoutMs, 60000, 600000), timeout(options.operationTimeoutMs, 5000, 60000), start, options.signal);
         const d = deadline;
         let pageId;
         async function call(fn) {
@@ -182,6 +199,7 @@ export async function executeMock(config, task, browser, options = {}) {
         d.check();
         for (const { target } of expected)
             evidence.push({ target, action: 'final-read', status: 'VERIFIED', verified: true });
+        d.check();
         return result(true, null);
     }
     catch (e) {
