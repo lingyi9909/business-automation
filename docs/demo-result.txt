@@ -1,29 +1,56 @@
 
-> business-automation@0.1.0 demo
+> business-automation@0.1.1 demo
 > node dist/cli.js demo
 
 {
   "taskId": "TASK001",
   "stage": "prepare-create",
+  "mode": "mock",
+  "adapter": "mock",
+  "configDigest": "1562a5692f4d1f90e1c09835bf616a0e0ce0e43f320d11e2a7952db2d0c12712",
   "executionStatus": "SUCCESS",
   "businessStatus": "NOT_CONFIRMED",
   "checkpoint": "FORM_READY",
   "modelCalls": 0,
-  "durationMs": 1,
+  "durationMs": 3,
   "evidence": [
     {
       "target": "merchant.code",
+      "action": "fill",
+      "status": "EXECUTED",
+      "verified": false
+    },
+    {
+      "target": "merchant.name",
+      "action": "fill",
+      "status": "EXECUTED",
+      "verified": false
+    },
+    {
+      "target": "merchant.type",
+      "action": "select",
+      "status": "EXECUTED",
+      "verified": false
+    },
+    {
+      "target": "merchant.code",
+      "action": "final-read",
+      "status": "VERIFIED",
       "verified": true
     },
     {
       "target": "merchant.name",
+      "action": "final-read",
+      "status": "VERIFIED",
       "verified": true
     },
     {
       "target": "merchant.type",
+      "action": "final-read",
+      "status": "VERIFIED",
       "verified": true
     }
   ],
-  "error": null,
-  "adapter": "mock"
+  "cleanupStatus": "NOT_NEEDED",
+  "error": null
 }

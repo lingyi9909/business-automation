@@ -1,14 +1,11 @@
-# 本次交付验收与下一阶段
+# 当前验收边界
 
-| 里程碑 | 结果 | 边界 |
+PR #1 第一轮审核结果 FAIL。本次仅研发整改提交，是否通过由独立审核人员决定。
+
+| 里程碑 | 状态 | 说明 |
 |---|---|---|
-| M01 | 待内网验证 | 已采集本地运行时信息，未测实际内网性能 |
-| M02 | 部分实现、模拟测试通过 | 配置、表单准备、回读、白名单、摘要比对；真实适配器、完整 Schema、持久化及指标待实现 |
-| M03 | 未开始 | 公共账号/审批/验证、身份授权、状态及幂等 |
-| M04 | 未开始 | 真实专项业务、探索 Agent、模型优化 |
-| M05 | 未开始 | TeamAI 集成 |
-| M06 | 未开始 | 真实性能、复用及 Windows 安装验收 |
+| M01 | 待内网验证 | 未测内网 TeamAI/OpenCode/agent-browser/私有模型性能 |
+| M02 | 整改原型待复审 | 57 项开发侧测试通过，实际 Adapter 和真实页面能力未完成 |
+| M03–M06 | 未开始 | 不进入依赖阶段，不允许真实写入 |
 
-下一步必须取得实际 agent-browser 版本和 help/snapshot 输出（脱敏），验证 TeamAI Command 节点；随后补齐真实 Browser Adapter。在真实适配层完成隔离与授权评审之前，禁止真实提交/审批。原 ZIP 交付时尚未创建 Git 远端分支或 PR；现迁移至独立仓库 feature/m02-deterministic-runner，不覆盖已有项目。
-
-本次测试报告仅证明模拟环境中的行为，不证明业务闭环、真实浏览器或私有模型性能。测试结果见 test-report.txt。真实 A/B/C 性能基线未采集。
+复审请使用 `npm ci --offline --cache <approved-cache> --ignore-scripts --no-audit --no-fund`、`npm run typecheck`、`npm run verify-build`、`npm test`、`npm run demo`。完整证据见 `docs/build-test-r1.log`。模拟测试、Linux 子进程测试夹具及配置签名测试不证明 Windows、真实浏览器、权限隔离或真实业务安全。

@@ -1,88 +1,155 @@
-import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync, statSync } from 'node:fs';
-
-export class RunnerError extends Error {
-  constructor(public readonly code: string, message: string) { super(message); }
-}
-const fail = (code: string, message: string): never => { throw new RunnerError(code, message); };
-const obj = (v: unknown): Record<string, unknown> => {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return fail('CONFIG_INVALID', '必须为对象');
-  return v as Record<string, unknown>;
-};
-const keys = (v: Record<string, unknown>, allowed: string[]) => {
-  for (const k of Object.keys(v)) if (!allowed.includes(k)) fail('CONFIG_INVALID', `未知属性: ${k}`);
-};
-const str = (v: unknown, max = 200): string => {
-  if (typeof v !== 'string' || !v.length || v.length > max || /[\u0000-\u001f\u007f]/.test(v)) return fail('CONFIG_INVALID','无效字符串');
+import { validateConfig, validateTask, parameterField, taskContext } from './config.js';
+import { BrowserAdapter, Context, Locator, Match, Result, RunnerError, Scope, Snapshot, fail } from './types.js';
+export * from './types.js';
+export { validateConfig, validateTask, configDigest, taskContext } from './config.js';
+export { inspectReleaseDigest, createReleaseVerifier } from './release.js';
+export type RunOptions = {operationTimeoutMs?:number;stageTimeoutMs?:number;cleanupTimeoutMs?:number;signal?:AbortSignal};
+function timeout(v: number|undefined, fallback:number,max:number): number {
+  if(v===undefined)return fallback;
+  if(!Number.isInteger(v)||v<1||v>max)fail('PARAMETER_INVALID','超时设置无效');
   return v;
-};
-const id = (v: unknown): string => { const s = str(v, 80); if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(s) || ['constructor','prototype','__proto__'].includes(s)) fail('CONFIG_INVALID','标识非法'); return s; };
-const own = (v: object, k: string) => Object.hasOwn(v, k);
-export type Locator = { role: 'textbox'|'combobox'|'button'|'heading'; name: string; match: 'exact'; requiredMatches: 1 };
-export type Action = {action:'assert'|'wait'|'fill'|'select'|'read'; target:string; value?:string; output?:string};
-export type Field = {required: boolean; maxLength: number; enum?: string[]};
-export type Config = {businessType:string;version:string;environment:'test';stage:'prepare-create';page: string;fields:Record<string,Field>;locators:Record<string,Locator>;steps:Action[]};
-export type Task = {taskId:string; businessType:string; configVersion:string; environment:'test'; stage:'prepare-create'; browserSession:string; businessData:Record<string,string>};
-export type Match = {ref:string;value?:string};
-export interface BrowserAdapter { find(locator:Locator): Promise<Match[]>; fill(ref:string,value:string):Promise<void>; select(ref:string,value:string):Promise<void>; wait(locator:Locator):Promise<void>; }
-export type Result = {taskId:string;stage:string;executionStatus:'SUCCESS'|'FAILED';businessStatus:'NOT_CONFIRMED';checkpoint:'FORM_READY'|'NONE';modelCalls:0;durationMs:number; evidence:{target:string;verified:boolean}[];error:{code:string;message:string}|null};
-
-// V0.1 只允许表单准备动作；所有实际提交、审批及任意点击均拒绝。
-export function validateConfig(raw:unknown): Config {
-  const c=obj(raw); keys(c,['businessType','version','environment','stage','page','fields','locators','steps']);
-  id(c.businessType); id(c.version);
-  if(c.environment!=='test'||c.stage!=='prepare-create') fail('CONFIG_INVALID','仅支持测试环境 prepare-create');
-  const fields=obj(c.fields), locators=obj(c.locators);
-  if(!Object.keys(fields).length || Object.keys(fields).length>100 || Object.keys(locators).length>200) fail('CONFIG_INVALID','字段或定位器数量异常');
-  for(const [k,v] of Object.entries(fields)){ id(k); const f=obj(v); keys(f,['required','maxLength','enum']); if(typeof f.required!=='boolean'||!Number.isInteger(f.maxLength)||Number(f.maxLength)<1||Number(f.maxLength)>4096) fail('CONFIG_INVALID','字段约束无效'); if(f.enum!==undefined){if(!Array.isArray(f.enum)||!f.enum.length) fail('CONFIG_INVALID','枚举无效'); for(const x of f.enum as unknown[]) str(x,4096);}}
-  for(const [k,v] of Object.entries(locators)){id(k);const l=obj(v);keys(l,['role','name','match','requiredMatches']);if(!['textbox','combobox','button','heading'].includes(String(l.role))||l.match!=='exact'||l.requiredMatches!==1) fail('CONFIG_INVALID','定位器规则无效');str(l.name);}
-  const page=id(c.page); if(!own(locators,page)||obj(locators[page]).role!=='heading') fail('CONFIG_INVALID','缺少页面特征');
-  if(!Array.isArray(c.steps)||!c.steps.length||c.steps.length>100) fail('CONFIG_INVALID','步骤数量无效');
-  for(const rawStep of c.steps as unknown[]){ const s=obj(rawStep); keys(s,['action','target','value','output']); const a=str(s.action), t=id(s.target);if(!['assert','wait','fill','select','read'].includes(a)) fail('UNSUPPORTED_ACTION','当前版本不支持该操作');if(!own(locators,t)) fail('CONFIG_INVALID','未定义定位器');const role=obj(locators[t]).role;if(a==='fill'||a==='select'){if(role!==(a==='fill'?'textbox':'combobox')) fail('CONFIG_INVALID','控件类型不匹配');const v=str(s.value);const m=/^\$\{businessData\.([a-zA-Z0-9_.-]+)\}$/.exec(v);if(!m||!own(fields,m[1])) fail('CONFIG_INVALID','仅允许已声明业务参数引用');if(s.output!==undefined) fail('CONFIG_INVALID','不支持输出变量');}else if(s.value!==undefined||s.output!==undefined) fail('CONFIG_INVALID','该操作不接受参数'); }
-  return c as Config;
 }
-export function validateTask(raw:unknown,c:Config): Task {
-  const t=obj(raw);keys(t,['taskId','businessType','configVersion','environment','stage','browserSession','businessData']);
-  id(t.taskId); if(t.browserSession!==`business-${t.taskId}`||t.businessType!==c.businessType||t.configVersion!==c.version||t.environment!=='test'||t.stage!==c.stage) fail('PARAMETER_INVALID','任务与配置或会话不匹配');
-  const data=obj(t.businessData);for(const k of Object.keys(data))if(!own(c.fields,k))fail('PARAMETER_INVALID','输入包含未声明字段');
-  for(const [k,f] of Object.entries(c.fields)){const v=data[k];if(!own(data,k)){if(f.required)fail('PARAMETER_INVALID',`缺少字段 ${k}`);continue;}if(typeof v!=='string'||v.length>f.maxLength||(f.required&&!v.trim())||/[\u0000-\u001f\u007f]/.test(v)||(f.enum&&!f.enum.includes(v)))fail('PARAMETER_INVALID',`字段校验失败 ${k}`);}
-  return t as Task;
+// 单次与阶段取消均向 Adapter 传播，超时不能被解释成底层已停止。
+class Deadline {
+  private readonly controller=new AbortController();
+  private readonly timer: ReturnType<typeof setTimeout>;
+  private readonly signal: AbortSignal;
+  constructor(ms:number, private opMs:number, external?:AbortSignal) {
+    this.timer=setTimeout(()=>this.controller.abort(new RunnerError('STAGE_TIMEOUT','阶段超时')),ms);
+    this.signal=external?AbortSignal.any([this.controller.signal,external]):this.controller.signal;
+  }
+  private reason(signal:AbortSignal): RunnerError {
+    return signal.reason instanceof RunnerError?signal.reason:new RunnerError('CANCELLED','执行取消');
+  }
+  check(){if(this.signal.aborted)throw this.reason(this.signal);}
+  async call<T>(fn:(signal:AbortSignal)=>Promise<T>):Promise<T> {
+    this.check();
+    const op=new AbortController();
+    const timer=setTimeout(()=>op.abort(new RunnerError('ACTION_TIMEOUT','操作超时')),this.opMs);
+    const signal=AbortSignal.any([this.signal,op.signal]);
+    let onAbort:()=>void=()=>{};
+    const aborted=new Promise<never>((_,reject)=>{onAbort=()=>reject(this.reason(signal));signal.addEventListener('abort',onAbort,{once:true});if(signal.aborted)onAbort();});
+    try {
+      if(signal.aborted)throw this.reason(signal);
+      const value=await Promise.race([Promise.resolve().then(()=>{if(signal.aborted)throw this.reason(signal);return fn(signal);}),aborted]);
+      if(signal.aborted)throw this.reason(signal);
+      return value;
+    } finally {clearTimeout(timer);signal.removeEventListener('abort',onAbort);}
+  }
+  close(){clearTimeout(this.timer);}
 }
-// 发布摘要必须来自独立可信目录；不能信任业务包中的自报摘要。
-export function loadReleasedConfig(configPath:string, trustedReleasePath:string):Config {
-  const cp=realpathSync(configPath), rp=realpathSync(trustedReleasePath);
-  if(cp===rp) fail('CONFIG_INVALID','配置与发布清单不能为同一文件');
-  if(statSync(cp).size>256_000||statSync(rp).size>256_000) fail('CONFIG_INVALID','文件超限');
-  const bytes=readFileSync(cp), c=validateConfig(JSON.parse(bytes.toString('utf8')));
-  const release=obj(JSON.parse(readFileSync(rp,'utf8')));keys(release,['businessType','version','environment','status','sha256']);
-  const digest=createHash('sha256').update(bytes).digest('hex');
-  if(release.status!=='RELEASED'||release.businessType!==c.businessType||release.version!==c.version||release.environment!==c.environment||release.sha256!==digest) fail('CONFIG_INVALID','配置未发布或摘要不匹配');
-  return c;
+async function cleanup(b:BrowserAdapter,ms:number):Promise<Result['cleanupStatus']> {
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try {
+    const done=await Promise.race([Promise.resolve().then(()=>b.cancel()),new Promise<false>(resolve=>{timer=setTimeout(()=>resolve(false),ms);})]);
+    return done===true?'CONFIRMED':'UNCONFIRMED';
+  } catch {return 'UNCONFIRMED';} finally {if(timer)clearTimeout(timer);}
 }
-async function unique(b:BrowserAdapter,l:Locator):Promise<Match>{const m=await b.find(l);if(m.length===0) return fail('LOCATOR_NOT_FOUND','未找到元素');if(m.length!==1) return fail('LOCATOR_AMBIGUOUS','元素匹配不唯一');if(!/^@e[0-9]+$/.test(m[0].ref))return fail('CONFIG_INVALID','浏览器引用格式错误');return m[0];}
-export async function execute(config:unknown,task:unknown,browser:BrowserAdapter):Promise<Result>{
-  const start=performance.now(), evidence:Result['evidence']=[];let taskId='UNVALIDATED';
-  try{
-    const c=validateConfig(config), t=validateTask(task,c);taskId=t.taskId;
-    // 所有步骤引用在首次浏览器调用前完成校验。
-    for(const s of c.steps){if(s.action==='fill'||s.action==='select'){const k=/^\$\{businessData\.([a-zA-Z0-9_.-]+)\}$/.exec(s.value!)![1];if(!own(t.businessData,k))fail('PARAMETER_INVALID','步骤引用缺失参数');}}
-    await unique(browser,c.locators[c.page]);
-    const expected=new Map<string,string>();
-    for(const s of c.steps){
-      // 每个动作重新核验页面及定位，不跨页面持久化动态引用。
-      await unique(browser,c.locators[c.page]);const l=c.locators[s.target];
-      if(s.action==='wait'){await browser.wait(l);await unique(browser,l);continue;}
-      const m=await unique(browser,l);
-      if(s.action==='fill'||s.action==='select'){
-        const k=/^\$\{businessData\.([a-zA-Z0-9_.-]+)\}$/.exec(s.value!)![1];
-        if(!own(t.businessData,k))fail('PARAMETER_INVALID','步骤引用缺失参数'); const v=t.businessData[k];
-        if(s.action==='fill')await browser.fill(m.ref,v);else await browser.select(m.ref,v);
-        expected.set(s.target,v);
-      }else evidence.push({target:s.target,verified:true});
+function sameContext(a: Context,b: Context): boolean {
+  return a!==null&&typeof a==='object'&&Object.keys(b).every(k=>Object.hasOwn(a,k)&&a[k as keyof Context]===b[k as keyof Context]);
+}
+function unique(s:Snapshot,target:string):Match {
+  const m=Object.hasOwn(s.matches,target)?s.matches[target]:[];
+  if(!Array.isArray(m)||m.length===0)return fail('LOCATOR_NOT_FOUND','未找到元素');
+  if(m.length!==1)return fail('LOCATOR_AMBIGUOUS','元素匹配不唯一');
+  if(typeof m[0]?.ref!=='string'||!/^@e[0-9]+$/.test(m[0].ref))return fail('STALE_REFERENCE','浏览器引用无效');
+  return m[0];
+}
+// 仅提供显式 Mock 执行；正式 Execute Mode 在可信发布和运行身份隔离通过前始终关闭。
+export async function executeMock(config:unknown,task:unknown,browser:BrowserAdapter,options:RunOptions={}):Promise<Result> {
+  const start=performance.now();
+  const evidence:Result['evidence']=[];
+  let taskId='UNVALIDATED',digest:string|undefined,deadline:Deadline|undefined,engaged=false;
+  let cleanupStatus:Result['cleanupStatus']='NOT_NEEDED',cleanupMs=1000;
+  const result=(ok:boolean,error:Result['error']):Result=>({taskId,stage:'prepare-create',mode:'mock',adapter:'mock',configDigest:digest,executionStatus:ok?'SUCCESS':'FAILED',businessStatus:'NOT_CONFIRMED',checkpoint:ok?'FORM_READY':'NONE',modelCalls:0,durationMs:Math.round(performance.now()-start),evidence,cleanupStatus,error});
+  try {
+    // 配置和输入均为独立冻结快照，之后不再读取调用方原始对象。
+    const c=validateConfig(config),t=validateTask(task,c),ctx=taskContext(t);
+    taskId=t.taskId;digest=t.configDigest;
+    const adapterContext=browser.context;
+    if(browser.mode!=='mock'||!sameContext(adapterContext,ctx)||!Object.isFrozen(adapterContext)) fail('SESSION_MISMATCH','适配器上下文不匹配');
+    cleanupMs=timeout(options.cleanupTimeoutMs,1000,10000);
+    deadline=new Deadline(timeout(options.stageTimeoutMs,60000,600000),timeout(options.operationTimeoutMs,5000,60000),options.signal);
+    const d=deadline;
+    let pageId:string|undefined;
+    async function call<T>(fn:(signal:AbortSignal)=>Promise<T>):Promise<T> {
+      d.check();
+      if(browser.mode!=='mock'||browser.context!==adapterContext||!sameContext(browser.context,ctx))fail('SESSION_MISMATCH','适配器上下文发生变化');
+      engaged=true;
+      const value=await d.call(fn);
+      if(browser.mode!=='mock'||browser.context!==adapterContext||!sameContext(browser.context,ctx))fail('SESSION_MISMATCH','适配器上下文发生变化');
+      return value;
     }
-    // 统一回读，防止后续联动控件覆盖之前的字段。
-    await unique(browser,c.locators[c.page]);
-    for(const [target,value] of expected){const m=await unique(browser,c.locators[target]);if(m.value!==value) fail('VALIDATION_FAILED','表单回读不一致');evidence.push({target,verified:true});}
-    return {taskId,stage:'prepare-create',executionStatus:'SUCCESS',businessStatus:'NOT_CONFIRMED',checkpoint:'FORM_READY',modelCalls:0,durationMs:Math.round(performance.now()-start),evidence,error:null};
-  }catch(e){return {taskId,stage:'prepare-create',executionStatus:'FAILED',businessStatus:'NOT_CONFIRMED',checkpoint:'NONE',modelCalls:0,durationMs:Math.round(performance.now()-start),evidence,error:e instanceof RunnerError?{code:e.code,message:e.message}:{code:'ADAPTER_ERROR',message:'执行失败，检查适配器与环境'}};}
+    // 每次获取同一代次的页面身份及目标；允许后续动作重新获取新代次，但不允许切换页面。
+    async function capture(targets:string[]):Promise<Snapshot> {
+      const locators:Record<string,Locator>=Object.create(null);
+      for(const k of [...c.pageFeatures,...targets])locators[k]=c.locators[k];
+      const raw=await call(signal=>browser.capture(Object.freeze(locators),signal));
+      if(typeof raw?.scope?.pageId!=='string'||!raw.scope.pageId||typeof raw.scope.generation!=='string'||!raw.scope.generation||!raw.matches||typeof raw.matches!=='object') fail('PAGE_MISMATCH','页面上下文无效');
+      // 复制定位上下文，避免异步 Adapter 复用可变对象导致旧引用被伪装成新代次。
+      const matches:Record<string,readonly Match[]>=Object.create(null);
+      for(const k of Object.keys(locators)) {
+        if(!Object.hasOwn(raw.matches,k))continue;
+        const list=raw.matches[k];
+        if(!Array.isArray(list)||list.length>1000)fail('LOCATOR_AMBIGUOUS','定位结果异常');
+        matches[k]=Object.freeze(list.map(m=>{
+          if(typeof m?.ref!=='string'||(m.value!==undefined&&typeof m.value!=='string'))fail('STALE_REFERENCE','定位结果类型无效');
+          return Object.freeze({ref:m.ref,value:m.value});
+        }));
+      }
+      const s:Snapshot=Object.freeze({scope:Object.freeze({pageId:raw.scope.pageId,generation:raw.scope.generation}),matches:Object.freeze(matches)});
+      if(pageId!==undefined&&s.scope.pageId!==pageId) fail('PAGE_MISMATCH','页面身份已变化');
+      pageId=s.scope.pageId;
+      // 所有在同一快照内使用的语义定位必须映射到独立元素。
+      const refs=new Set<string>();
+      for(const k of Object.keys(locators)) {
+        if(!c.pageFeatures.includes(k)&&!Object.hasOwn(s.matches,k))continue;
+        const m=unique(s,k);
+        if(refs.has(m.ref))fail('LOCATOR_AMBIGUOUS','不同定位器匹配同一元素');
+        refs.add(m.ref);
+      }
+      return s;
+    }
+    for(const s of c.steps) {
+      if(s.action==='wait') {
+        const snap=await capture([]);
+        await call(signal=>browser.wait(c.locators[s.target],snap.scope,signal));
+        const after=await capture([s.target]);unique(after,s.target);
+        await call(signal=>browser.confirm(after.scope,signal));
+        evidence.push({target:s.target,action:s.action,status:'VERIFIED',verified:true});continue;
+      }
+      const snap=await capture([s.target]);const m=unique(snap,s.target);
+      if(s.action==='fill'||s.action==='select') {
+        const v=t.businessData[parameterField(s.value)];
+        const record:Result['evidence'][number]={target:s.target,action:s.action,status:'ATTEMPTED',verified:false};
+        evidence.push(record);
+        await call(signal=>s.action==='fill'?browser.fill(m.ref,v,snap.scope,signal):browser.select(m.ref,v,snap.scope,signal));
+        record.status='EXECUTED';
+      } else {
+        await call(signal=>browser.confirm(snap.scope,signal));
+        evidence.push({target:s.target,action:s.action,status:'VERIFIED',verified:true});
+      }
+    }
+    // 独立验收：以原始业务输入及字段绑定为准，而不是以实际执行过哪些步骤为准。
+    const expected=Object.entries(t.businessData).map(([k,v])=>({target:c.fields[k].target,value:v}));
+    if(!expected.length)fail('VALIDATION_FAILED','没有需要验收的表单字段');
+    const final=await capture(expected.map(x=>x.target));
+    for(const {target,value} of expected) {
+      if(unique(final,target).value!==value) fail('VALIDATION_FAILED','表单回读不一致');
+    }
+    // 最后一次确认同一页面及代次，所有字段同时通过才形成 FORM_READY。
+    await call(signal=>browser.confirm(final.scope,signal));
+    d.check();
+    for(const {target} of expected)evidence.push({target,action:'final-read',status:'VERIFIED',verified:true});
+    return result(true,null);
+  } catch(e) {
+    if(engaged)cleanupStatus=await cleanup(browser,cleanupMs);
+    const known=e instanceof RunnerError?e:new RunnerError('ADAPTER_ERROR','执行失败，检查适配器与环境');
+    // 对外仅返回预定义错误类型与固定消息，避免 Adapter 或输入泄露数据。
+    const messages:Record<string,string>={CONFIG_INVALID:'配置无效',PARAMETER_INVALID:'任务参数无效',UNSUPPORTED_ACTION:'不支持的操作',SESSION_MISMATCH:'会话上下文不匹配',PAGE_MISMATCH:'页面身份不一致',LOCATOR_NOT_FOUND:'未找到元素',LOCATOR_AMBIGUOUS:'元素匹配不唯一',STALE_REFERENCE:'定位引用已失效',ACTION_TIMEOUT:'操作超时',STAGE_TIMEOUT:'阶段超时',CANCELLED:'任务已取消',VALIDATION_FAILED:'业务字段验证失败',ADAPTER_ERROR:'适配器执行失败'};
+    const code=Object.hasOwn(messages,known.code)?known.code:'ADAPTER_ERROR';
+    return result(false,{code,message:messages[code]});
+  } finally {deadline?.close();}
 }
+// 兼容原型测试调用，语义仍仅为 Mock；不是正式执行入口。
+export const execute=executeMock;

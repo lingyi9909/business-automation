@@ -1,11 +1,10 @@
-# Business Automation V0.1.0 — M02 基础原型
+# Business Automation V0.1.1 — M02 第一轮整改版
 
-目标依据：Business Automation V1.0 研发实施计划 V1.2，以及阶段审核补充约束。本包是独立原型，不修改 Code-Harness；不是最终 V1.0 发布包。
+本项目遵循 V1.2 研发基线。本次修复 PR #1 第一轮审核 R01–R13 中的原型问题，**仍是模拟原型，非完整 M02 验收**。M01 内网门禁未通过；不进入 M03，不开放真实浏览器、提交、审批或恢复入口。
 
-## 离线运行模拟测试
-要求已批准的 Node.js 22.16.x 或兼容的 22.x。已编译 JavaScript 位于 dist/，运行不需要 npm install、联网、TypeScript 编译器或模型。
+## 离线模拟运行
 
-在 PowerShell 解压并进入本目录：
+使用已批准的 Node.js 22.16.x 或兼容 22.x 版本，从仓库开发分支取得代码，进入项目根目录。`dist/` 已编译，无需安装 npm 依赖即可运行模拟：
 
 ```powershell
 node --version
@@ -14,21 +13,34 @@ node dist/cli.js demo
 node --test tests/*.test.mjs
 ```
 
-`demo` 只使用模拟页面，无真实浏览器、提交、审批。输出 `FORM_READY` 表示模拟表单校验完成，不表示业务已提交。`NOT_CONFIRMED` 表示未确认真实业务状态。
+`mode=mock`、`adapter=mock`、`businessStatus=NOT_CONFIRMED` 明确标识模拟行为。`FORM_READY` 仅表示模拟表单全部独立验收通过，不表示真实业务已提交。`execute`、`resume` 和旧 `verify-release` 命令一律拒绝。`inspect-release-digest <config> <release>` 仅检查两份文件的一致性，不会赋予可信身份或执行许可。
 
-## 内网环境采集
-在获得企业批准后运行 `./scripts/check-environment.ps1`（只读版本探测，Windows 未实测）；结合 `docs/environment-validation.md` 手工验证 TeamAI、模型和 agent-browser 能力。请勿传出账号、密码、Cookie、Token、内网敏感页面或其他机密。企业外网隔离仅能由实际内网运行验证。
+## 离线构建及独立复测
 
-## 目录
-- src/runner.ts：有限配置解释器、程序级校验、业务参数解析、页面及定位检查、回读校验、结构化结果。
-- src/mock.ts：模拟 Browser Adapter。
-- src/browser-probe.ts：原生可执行程序版本/帮助探测原型（非真实页面适配器）。
-- examples/：模拟商户新增配置及业务参数，非真实业务。
-- tests/：单元/模拟测试。
-- dist/：已编译 JS 和类型声明。
-- docs/：环境、配置、测试报告及剩余任务。
+`package-lock.json` 锁定 TypeScript 5.8.3、@types/node 22.19.7 和传递依赖 undici-types 6.21.0（含完整性摘要）。相较初版更新了 Node 类型依赖以使用本地已有的固定版本，无新增运行依赖。
 
-## 明确边界
-目前仅允许 prepare-create，支持 assert/wait/fill/select/read（read 只记录存在性证据，不输出字段值）；不支持真实页面导航、提交、审批、身份认证、持久化检查点和恢复、TeamAI 工作流。程序级严格结构校验替代外部 Schema 库，配置暂用 JSON，不实现 YAML。摘要校验仅提供独立发布记录比对；发布目录的可信性、ACL 和执行前强制校验尚未完成，禁止用于真实业务。不要将模拟的表单操作安全性视为真实页面写入安全性（例如自动保存及字段联动）。
+将经企业批准、包含上述精确版本 tarball 与缓存索引的 npm 缓存复制到内网，使用批准的 Node/npm：
 
-重新编译需要已批准的 TypeScript 与 Node 类型依赖；本次使用环境预装的编译器，未下载依赖。部署不需要编译。完整 Windows 离线安装包留待 M06。
+```powershell
+npm ci --offline --cache C:\approved-npm-cache --ignore-scripts --no-audit --no-fund
+npm run typecheck
+npm run verify-build
+npm run build
+npm test
+```
+
+`verify-build` 必须在覆盖已提交 dist 前运行：它独立编译到临时目录，逐文件比较 SHA-256 与当前 dist。若任何文件缺失、增加或不一致则失败。未提供企业批准的 npm 缓存，不能承诺内网离线编译；模拟运行不依赖缓存。Linux 开发环境已实际使用预存缓存离线安装和验证，Windows 尚未实测。
+
+## 代码及设计
+
+- `src/config.ts`：严格运行时校验、不可变快照、字段绑定与联动验收、任务摘要和有限文件读取。
+- `src/runner.ts`：Mock 阶段执行、会话绑定、快照代次、超时及取消、独立字段验收与证据。
+- `src/types.ts`：有限 Action、运行上下文、Adapter 契约与结果类型。
+- `src/mock.ts`：模拟页面、代次和取消；非真实浏览器。
+- `src/release.ts`：诊断摘要和基于可信启动层固定公钥的发布签名验证原型；无正式执行入口。
+- `src/browser-probe.ts`：运行时参数及二进制审批清单，默认拒绝全部文件；真实权限及进程树隔离待验证。
+- `tests/runner.test.mjs`：原20项测试，按新契约适配。
+- `tests/review-regression.test.mjs`：针对审核新增的37项测试（含两项 Linux 子进程夹具）。
+- `docs/review-r1-remediation.md`：整改逐项证据、限制与复审说明；`docs/build-test-r1.log`：实际完整构建测试日志。
+
+`./scripts/check-environment.ps1` 默认只探测命令存在性，不执行 PATH 中的未知二进制。内网版本、命名会话、真实快照语义及批量操作需经授权操作人员实际验证，勿将内网凭证、页面或真实数据传至外部仓库。

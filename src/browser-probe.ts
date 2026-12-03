@@ -1,16 +1,35 @@
 import { spawn } from 'node:child_process';
-import { isAbsolute } from 'node:path';
-// 仅探测版本/帮助，不执行浏览器页面操作；真实适配层待 T00 完成后落地。
-export async function probeAgentBrowser(executable:string, option:'--version'|'--help', timeoutMs=5000):Promise<{exitCode:number;stdout:string}> {
-  if(!isAbsolute(executable)|| (process.platform==='win32'&&!executable.toLowerCase().endsWith('.exe')))throw Error('需要绝对路径，Windows 仅接受原生 exe');
-  return new Promise((resolve,reject)=>{
-    const child=spawn(executable,[option],{shell:false,windowsHide:true,stdio:['ignore','pipe','pipe']});
-    let out='',size=0,stopped=false;
-    const abort=(reason:string)=>{if(stopped)return;stopped=true;clearTimeout(timer);child.kill();reject(Error(reason));};
-    const timer=setTimeout(()=>abort('探测超时'),timeoutMs);
-    child.stdout.on('data',(v:Buffer)=>{size+=v.length;if(size>65536){abort('输出超限');return;}out+=v.toString();});
-    child.stderr.on('data',(v:Buffer)=>{size+=v.length;if(size>65536)abort('输出超限');});
-    child.on('error',()=>abort('无法启动可执行文件'));
-    child.on('close',(code)=>{if(stopped)return;clearTimeout(timer);if(code!==0){reject(Error('探测失败'));return;}resolve({exitCode:code,stdout:out});});
-  });
+import { isAbsolute, basename } from 'node:path';
+import { realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readLimited } from './config.js';
+export type ProbeOption='--version'|'--help';
+export type ProbeApproval={path:string;sha256:string};
+// 审批清单仅可由可信启动层提供，不能来自业务配置。原型默认没有任何已批准程序。
+export function createApprovedProbe(approved:readonly ProbeApproval[]) {
+  const allow=new Map(approved.map(a=>[a.path,a.sha256]));
+  return async function probe(executable:string,option:ProbeOption,timeoutMs=5000):Promise<{exitCode:number;stdout:string}> {
+    if(option!=='--version'&&option!=='--help')throw Error('非法探测参数');
+    if(typeof executable!=='string'||!isAbsolute(executable))throw Error('需要绝对路径');
+    if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>30000)throw Error('探测超时设置无效');
+    if(!allow.has(executable))throw Error('未授权执行文件');
+    const path=realpathSync(executable), name=basename(path).toLowerCase();
+    if(path!==executable||name!==(process.platform==='win32'?'agent-browser.exe':'agent-browser'))throw Error('未授权执行文件');
+    const hash=createHash('sha256').update(readLimited(path,128*1024*1024)).digest('hex');
+    if(hash!==allow.get(path))throw Error('执行文件摘要不匹配');
+    // 真实部署仍需用 ACL 保证校验与启动之间文件不被替换。
+    return new Promise((resolve,reject)=>{
+      const child=spawn(path,[option],{shell:false,windowsHide:true,stdio:['ignore','pipe','pipe']});
+      const chunks:Buffer[]=[];let size=0,reason:string|undefined,finished=false;
+      let grace:ReturnType<typeof setTimeout>|undefined;
+      const finish=(error?:string,code=0)=>{if(finished)return;finished=true;clearTimeout(timer);if(grace)clearTimeout(grace);if(error)reject(Error(error));else resolve({exitCode:code,stdout:Buffer.concat(chunks).toString('utf8')});};
+      const stop=(why:string)=>{if(reason||finished)return;reason=why;child.kill('SIGKILL');child.stdout.destroy();child.stderr.destroy();grace=setTimeout(()=>{child.unref();finish(why+'；资源清理未确认');},1000);};
+      const timer=setTimeout(()=>stop('探测超时'),timeoutMs);
+      child.stdout.on('data',(b:Buffer)=>{if(reason)return;size+=b.length;if(size>65536)stop('输出超限');else chunks.push(b);});
+      child.stderr.on('data',(b:Buffer)=>{if(reason)return;size+=b.length;if(size>65536)stop('输出超限');});
+      child.on('error',()=>{stop('无法启动可执行文件');});
+      child.on('close',code=>{finish(reason??(code!==0?'探测失败':undefined),code??-1);});
+    });
+  };
 }
+export const probeAgentBrowser=createApprovedProbe([]);

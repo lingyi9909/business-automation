@@ -1,4 +1,4 @@
-import type { BrowserAdapter, Locator, Match } from './runner.js';
+import { BrowserAdapter, Context, Locator, Scope, Snapshot } from './types.js';
 export type Element = {
     role: Locator['role'];
     name: string;
@@ -7,14 +7,25 @@ export type Element = {
 export declare class MockBrowser implements BrowserAdapter {
     elements: Element[];
     failAfter?: number | undefined;
-    calls: {
+    readonly mode: "mock";
+    readonly context: Context;
+    readonly calls: {
         action: string;
         ref?: string;
     }[];
-    constructor(elements: Element[], failAfter?: number | undefined);
-    find(l: Locator): Promise<Match[]>;
+    private page;
+    private generation;
+    private cancelled;
+    private fingerprint;
+    constructor(elements: Element[], context: Context, failAfter?: number | undefined);
+    navigate(): void;
+    invalidate(): void;
+    private check;
+    capture(locators: Readonly<Record<string, Locator>>, signal: AbortSignal): Promise<Snapshot>;
+    confirm(scope: Scope, signal: AbortSignal): Promise<void>;
     private update;
-    fill(ref: string, value: string): Promise<void>;
-    select(ref: string, value: string): Promise<void>;
-    wait(l: Locator): Promise<void>;
+    fill(ref: string, value: string, scope: Scope, signal: AbortSignal): Promise<void>;
+    select(ref: string, value: string, scope: Scope, signal: AbortSignal): Promise<void>;
+    wait(l: Locator, scope: Scope, signal: AbortSignal): Promise<void>;
+    cancel(): Promise<boolean>;
 }
