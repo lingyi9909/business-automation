@@ -1,0 +1,14 @@
+{
+  "taskId": "TASK001",
+  "businessType": "merchant-create",
+  "configVersion": "0.1.1",
+  "environment": "test",
+  "stage": "prepare-create",
+  "browserSession": "business-TASK001",
+  "businessData": {
+    "merchantId": "TEST001",
+    "merchantName": "测试商户",
+    "merchantType": "企业商户"
+  },
+  "configDigest": "1562a5692f4d1f90e1c09835bf616a0e0ce0e43f320d11e2a7952db2d0c12712"
+}
