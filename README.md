@@ -1,6 +1,23 @@
-# Business Automation V0.1.3 — T15 / M02-A 开发准备
+# Business Automation V0.1.5 — Windows 内网合成验收包
 
-本项目遵循 V1.2 研发基线。第三轮独立审核 PASS 仅限 V0.1.2 模拟原型；本次新增 T15 原生 CLI 诊断及真实适配器验证准备，**不是完整 M02 验收**。M01 内网门禁未通过；不进入 M03，不开放正式 Execute Mode、真实业务提交、审批或恢复入口。
+PR #1 第三轮 PASS 仅限 V0.1.2 模拟原型；第四轮对 V0.1.4 原生 CLI 候选适配器 CONDITIONAL PASS。V0.1.5 针对 R18–R20 提供一键测试包，待独立代码审核及真实 Windows/agent-browser/Chrome 验收。完整 M02 未通过；不进入 M03，不合并 main，不开放正式 Execute Mode 或真实提交审批。
+
+## Windows 快速开始（无需安装 npm 依赖）
+
+1. 解压完整包到本地目录；使用已批准的 Node 22.16+（22.x）、既有原生 agent-browser.exe 与隔离 Chrome 环境。
+2. 将 `native-fixture-approval.template.json` 复制为 `native-fixture-approval.local.json`，填写批准的绝对规范路径、独立批准记录 SHA-256 与实际版本输出。第一次启动也会创建空白本地模板，随后停止。不要把本地批准文件提交仓库。
+3. 双击 `run-windows-fixture.cmd`，环境检查后确认隔离条件，自动执行正常、错误页面、重复定位三例。报告保存在 `reports/fixture-*.json`。预检可单独双击 `check-windows-environment.cmd`。
+
+详见 [Windows 使用及审核说明](docs/windows-fixture-guide.md)。测试只允许程序生成的回环合成页，无真实业务 URL、账号、提交、自动保存、模型调用或浏览器旁路。`FIXTURE_VERIFIED` 仅代表两轮逐项回读观察一致；非原子快照，不证明字段同时一致。测试失败不继续该会话；报告 `cleanupStatus:UNCONFIRMED` 时由操作员本地确认清理。不得将 `SUITE_PASSED` 当作完整 M02 验收。
+
+| 能力 | 当前证据 |
+|---|---|
+| 确定性执行器、字段绑定、签名验证原型 | Mock；V0.1.2 独立审核 PASS |
+| 原生 CLI 参数映射、定位、回读、超时及拒绝 | 候选代码 + Linux CLI 进程替身；V0.1.4 第四轮条件通过 |
+| Windows 一键入口、报告与负例 | V0.1.5 代码及套件逻辑测试；Windows 待实测 |
+| 实际 agent-browser/Chrome | 用户确认基础命令；本项目实际适配、结构化输出及性能待验收 |
+| 原子性、batch、后台 daemon 清理、Windows 权限 | 未验证；R18/R19 待能力证据及审核 |
+| 真实业务、TeamAI、正式 Execute Mode | 未开放；M03–M06 未启动 |
 
 ## 离线模拟运行
 
@@ -29,7 +46,7 @@ npm run build
 npm test
 ```
 
-`verify-build` 必须在覆盖已提交 dist 前运行：它独立编译到临时目录，逐文件比较 SHA-256 与当前 dist。若任何文件缺失、增加或不一致则失败。未提供企业批准的 npm 缓存，不能承诺内网离线编译；模拟运行不依赖缓存。V0.1.3 当前开发容器 npm 缓存缺失，锁文件离线安装未成功；实际构建使用预装的精确版本依赖，独立构建逐文件比对。锁文件 tarball 完整性及干净离线安装须在具备批准缓存的环境复核。Windows 尚未实测。
+`verify-build` 必须在覆盖已提交 dist 前运行：它独立编译到临时目录，逐文件比较 SHA-256 与当前 dist。若任何文件缺失、增加或不一致则失败。未提供企业批准的 npm 缓存，不能承诺内网离线编译；模拟运行不依赖缓存。当前开发容器 npm 缓存缺失，锁文件离线安装未成功；实际构建使用预装的精确版本依赖，独立构建逐文件比对。锁文件 tarball 完整性及干净离线安装须在具备批准缓存的环境复核。Windows 尚未实测。
 
 ## 代码及设计
 
@@ -64,7 +81,7 @@ R14 使用单调时钟校验实际截止时间；同步阻塞超时也不返回 
 - `docs/m02-capability-report.template.json`：待填写矩阵。
 - `docs/build-test-native-preparation.log`：实际构建与测试日志。
 
-真实 agent-browser 未安装于当前开发容器，M02-A 尚无内网通过证据，M02-B/C 仅准备，正式 Execute Mode 禁用。不得把假 CLI 夹具、HTTP 夹具测试或 Mock 耗时当作真实浏览器数据。
+真实 agent-browser 未安装于当前开发容器，M02-A 尚无完整内网通过证据；M02-B 已有候选适配器，M02-C 待真实验收，正式 Execute Mode 禁用。不得把假 CLI 夹具、HTTP 夹具测试或 Mock 耗时当作真实浏览器数据。
 
 ## V0.1.4 原生 CLI 合成页候选适配器
 

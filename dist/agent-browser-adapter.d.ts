@@ -21,6 +21,7 @@ export declare function runFixture(rawApproval: unknown, page?: unknown, options
     businessStatus: string;
     executeAuthorized: boolean;
     atomicityVerified: boolean;
+    fieldConsistency: string;
     configDigest: string | undefined;
     error: string | null;
     session: string | undefined;
@@ -31,11 +32,15 @@ export declare function runFixture(rawApproval: unknown, page?: unknown, options
     durationMs: number;
     metrics: Readonly<{
         cliElapsedMs: number;
+        digestElapsedMs: number;
+        processElapsedMs: number;
         commands: number;
         snapshots: number;
         writeAttempts: number;
         writeAcknowledged: number;
         readbacks: number;
+        readbackPasses: number;
+        digestChecks: number;
         errors: number;
         retries: 0;
     }> | null;

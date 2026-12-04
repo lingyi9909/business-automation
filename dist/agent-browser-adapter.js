@@ -107,7 +107,7 @@ class AgentBrowserAdapter {
     #opened = false;
     #closed = false;
     #versionChecked = false;
-    #metrics = { commands: 0, snapshots: 0, cliElapsedMs: 0, writeAttempts: 0, writeAcknowledged: 0, readbacks: 0, errors: 0, retries: 0 };
+    #metrics = { commands: 0, snapshots: 0, cliElapsedMs: 0, writeAttempts: 0, writeAcknowledged: 0, readbacks: 0, readbackPasses: 0, digestChecks: 0, digestElapsedMs: 0, processElapsedMs: 0, errors: 0, retries: 0 };
     constructor(raw, port, page, options = {}) {
         this.#approval = approval(raw);
         if (!Number.isInteger(port) || port < 1 || port > 65535 || !['form', 'other', 'duplicate'].includes(page))
@@ -127,7 +127,7 @@ class AgentBrowserAdapter {
         }
     }
     get session() { return this.#session; }
-    get metrics() { return Object.freeze({ ...this.#metrics, cliElapsedMs: Math.round(this.#metrics.cliElapsedMs) }); }
+    get metrics() { return Object.freeze({ ...this.#metrics, cliElapsedMs: Math.round(this.#metrics.cliElapsedMs), digestElapsedMs: Math.round(this.#metrics.digestElapsedMs), processElapsedMs: Math.round(this.#metrics.processElapsedMs) }); }
     recordFailure() { this.#metrics.errors++; }
     get closeAcknowledged() { return this.#closed; }
     get sessionMayExist() { return this.#opened; }
@@ -165,7 +165,14 @@ class AgentBrowserAdapter {
         const start = performance.now(), end = start + this.#timeout;
         try {
             const args = this.#args(c);
-            verifyExecutable(this.#approval);
+            const digestStart = performance.now();
+            this.#metrics.digestChecks++;
+            try {
+                verifyExecutable(this.#approval);
+            }
+            finally {
+                this.#metrics.digestElapsedMs += performance.now() - digestStart;
+            }
             this.#check(end);
             this.#metrics.commands++;
             if (c.kind === 'snapshot')
@@ -174,6 +181,7 @@ class AgentBrowserAdapter {
                 this.#opened = true; // 即使启动失败，daemon 是否出现仍未知。
             if (c.kind === 'fill' || c.kind === 'select')
                 this.#metrics.writeAttempts++;
+            const processStart = performance.now();
             const output = await new Promise((resolve, reject) => {
                 const child = spawn(this.#approval.path, args, { shell: false, windowsHide: true, windowsVerbatimArguments: false, cwd: this.#dir, env: childEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
                 const chunks = [];
@@ -190,7 +198,8 @@ class AgentBrowserAdapter {
                 }
                 catch { } child.stdout.destroy(); child.stderr.destroy(); grace = setTimeout(() => { child.unref(); finish(code); }, 1000); };
                 const abort = () => stop('CANCELLED');
-                const timer = setTimeout(() => stop(performance.now() >= this.#deadline ? 'STAGE_TIMEOUT' : 'ACTION_TIMEOUT'), Math.max(1, Math.min(end, this.#deadline) - performance.now()));
+                // 根据实际限制本次调用的截止时间分类，避免定时器毫秒舍入导致阶段超时误标。
+                const timer = setTimeout(() => stop(this.#deadline <= end || performance.now() >= this.#deadline ? 'STAGE_TIMEOUT' : 'ACTION_TIMEOUT'), Math.max(1, Math.ceil(Math.min(end, this.#deadline) - performance.now())));
                 this.#signal?.addEventListener('abort', abort, { once: true });
                 if (this.#signal?.aborted)
                     abort();
@@ -204,7 +213,7 @@ class AgentBrowserAdapter {
                     stop('CLI_OUTPUT_LIMIT'); });
                 child.on('error', () => stop('CLI_START_FAILED'));
                 child.on('close', code => finish(reason ?? (code === 0 ? undefined : 'CLI_EXIT_FAILED')));
-            });
+            }).finally(() => { this.#metrics.processElapsedMs += performance.now() - processStart; });
             this.#check(end);
             return output;
         }
@@ -286,19 +295,26 @@ class AgentBrowserAdapter {
                 this.#metrics.writeAcknowledged++;
                 await this.#guardUrl();
             }
+            // R18：两轮完整回读各自与原始输入严格比较，并检查快照引用。
+            // 只能发现持续变化，不能证明字段在同一时刻一致；禁止据此授权真实业务。
             const before = await this.#capture(c.locators);
-            for (const [field, value] of Object.entries(task.businessData)) {
-                await this.#guardUrl();
-                const actual = await this.#data({ kind: 'value', ref: before[c.fields[field].target] });
-                if (typeof actual.value !== 'string')
-                    err('CLI_OUTPUT_UNSUPPORTED');
-                if (actual.value !== value)
-                    err('VALIDATION_FAILED');
-                this.#metrics.readbacks++;
+            let current = before;
+            for (let pass = 0; pass < 2; pass++) {
+                for (const [field, value] of Object.entries(task.businessData)) {
+                    await this.#guardUrl();
+                    const actual = await this.#data({ kind: 'value', ref: current[c.fields[field].target] });
+                    if (typeof actual.value !== 'string')
+                        err('CLI_OUTPUT_UNSUPPORTED');
+                    if (actual.value !== value)
+                        err('VALIDATION_FAILED');
+                    this.#metrics.readbacks++;
+                }
+                const after = await this.#capture(c.locators);
+                if (Object.keys(before).some(k => before[k] !== after[k]))
+                    err('STALE_REFERENCE');
+                current = after;
+                this.#metrics.readbackPasses++;
             }
-            const after = await this.#capture(c.locators);
-            if (Object.keys(before).some(k => before[k] !== after[k]))
-                err('STALE_REFERENCE');
             this.#check();
             return { verified: true, configDigest: task.configDigest };
         }
@@ -365,5 +381,5 @@ export async function runFixture(rawApproval, page = 'form', options = {}) {
             await new Promise(resolve => { local.close(() => resolve()); local.closeAllConnections(); });
         }
     }
-    return { mode: 'native-fixture-candidate', status: verified ? 'FIXTURE_VERIFIED' : 'FAILED', checkpoint: 'NONE', businessStatus: 'NOT_CONFIRMED', executeAuthorized: false, atomicityVerified: false, configDigest: digest, error, session: adapter?.session, sessionCloseAcknowledged: adapter?.closeAcknowledged ?? false, cleanupStatus: adapter?.sessionMayExist ? 'UNCONFIRMED' : 'NOT_NEEDED', modelCallsFromProgram: 0, externalModelCalls: 'NOT_OBSERVED', durationMs: Math.round(performance.now() - start), metrics: adapter?.metrics ?? null };
+    return { mode: 'native-fixture-candidate', status: verified ? 'FIXTURE_VERIFIED' : 'FAILED', checkpoint: 'NONE', businessStatus: 'NOT_CONFIRMED', executeAuthorized: false, atomicityVerified: false, fieldConsistency: verified ? 'REPEATED_READBACK_ONLY' : 'NOT_VERIFIED', configDigest: digest, error, session: adapter?.session, sessionCloseAcknowledged: adapter?.closeAcknowledged ?? false, cleanupStatus: adapter?.sessionMayExist ? 'UNCONFIRMED' : 'NOT_NEEDED', modelCallsFromProgram: 0, externalModelCalls: 'NOT_OBSERVED', durationMs: Math.round(performance.now() - start), metrics: adapter?.metrics ?? null };
 }

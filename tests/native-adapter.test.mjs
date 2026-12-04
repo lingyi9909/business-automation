@@ -38,7 +38,10 @@ else if(cmd==='fill'||cmd==='select'){
  if(scenario==='hang'){setTimeout(()=>{},60000);}
  else {s.writes++;s.values[x]=scenario==='mismatch'?'WRONG':y;save();emit({});}
 }
-else if(cmd==='get'&&x==='value'){emit({value:s.values[y]??''});}
+else if(cmd==='get'&&x==='value'){
+ const value=s.values[y]??'';emit({value});
+ if(scenario==='mutate-after-read'&&!s.mutated){s.mutated=true;s.values[y]='CHANGED_AFTER_READ';save();}
+}
 else if(cmd==='close'){emit({});}
 else process.exit(21);
 `;
@@ -52,7 +55,7 @@ const actions=calls=>calls().map(a=>a.length===3?'version':a[7]);
 const writes=calls=>actions(calls).filter(a=>a==='fill'||a==='select');
 test('候选适配器：原生 CLI 协议替身，命名会话、中文引号特殊字符、三字段实际回读、指标及无正式成功',platform,async()=>{
  await withCli('normal',async(a,calls)=>{
-  const r=await runFixture(a);assert.equal(r.status,'FIXTURE_VERIFIED');assert.equal(r.checkpoint,'NONE');assert.equal(r.atomicityVerified,false);assert.equal(r.executeAuthorized,false);assert.equal(r.modelCallsFromProgram,0);assert.equal(r.cleanupStatus,'UNCONFIRMED');assert.equal(r.sessionCloseAcknowledged,true);assert.equal(r.metrics.writeAcknowledged,3);assert.equal(r.metrics.readbacks,3);assert.equal(r.metrics.snapshots,5);assert.equal(r.metrics.commands,calls().length);assert.equal(r.metrics.retries,0);
+  const r=await runFixture(a);assert.equal(r.status,'FIXTURE_VERIFIED');assert.equal(r.checkpoint,'NONE');assert.equal(r.atomicityVerified,false);assert.equal(r.executeAuthorized,false);assert.equal(r.modelCallsFromProgram,0);assert.equal(r.cleanupStatus,'UNCONFIRMED');assert.equal(r.sessionCloseAcknowledged,true);assert.equal(r.metrics.writeAcknowledged,3);assert.equal(r.metrics.readbacks,6);assert.equal(r.metrics.readbackPasses,2);assert.equal(r.fieldConsistency,'REPEATED_READBACK_ONLY');assert.equal(r.metrics.snapshots,6);assert.equal(r.metrics.digestChecks,r.metrics.commands);assert.ok(r.metrics.processElapsedMs>=0);assert.ok(r.metrics.digestElapsedMs>=0);assert.equal(r.metrics.commands,calls().length);assert.equal(r.metrics.retries,0);
   const commands=calls().filter(x=>x.length>3);assert.equal(new Set(commands.map(x=>x[3])).size,1);assert.equal(commands[0][3],r.session);assert.match(commands[0][8],/^http:\/\/127\.0\.0\.1:\d+\/form\.html$/);assert.deepEqual(commands.filter(x=>x[7]==='fill').map(x=>x[9]),['TEST001','合成 中文 "A&B" 100% (测试)']);assert.equal(commands.at(-1)[7],'close');
  });
 });
@@ -69,3 +72,5 @@ test('候选适配器：批准访问器、代理及未批准的其他可执行�
 test('候选适配器：阶段截止时间到达后不能返回成功或继续写',platform,async()=>{await withCli('hang',async(a,calls)=>{const r=await runFixture(a,'form',{operationTimeoutMs:5000,stageTimeoutMs:1000});assert.equal(r.error,'STAGE_TIMEOUT');assert.equal(r.status,'FAILED');assert.ok(writes(calls).length<=1);assert.equal(r.metrics.writeAcknowledged,0);assert.ok(!actions(calls).includes('close'));});});
 test('候选适配器：在途填写时主动取消，禁止后续操作',platform,async()=>{await withCli('hang',async(a,calls)=>{const c=new AbortController();const poll=setInterval(()=>{if(writes(calls).length)c.abort();},10);try{const r=await runFixture(a,'form',{signal:c.signal,operationTimeoutMs:3000});assert.equal(r.error,'CANCELLED');assert.equal(writes(calls).length,1);assert.equal(r.metrics.writeAcknowledged,0);assert.equal(r.cleanupStatus,'UNCONFIRMED');assert.equal(actions(calls).at(-1),'fill');}finally{clearInterval(poll);}});});
 test('候选适配器：模块只公开合成页入口和静态服务器，不公开命令/端口/通用适配器',async()=>{const mod=await import('../dist/agent-browser-adapter.js');assert.deepEqual(Object.keys(mod).sort(),['createFixtureServer','runFixture']);});
+
+test('R18: 首次回读后值持续改变但URL及引用不变，第二轮拒绝成功',platform,async()=>{await withCli('mutate-after-read',async(a,calls)=>{const r=await runFixture(a);assert.equal(r.status,'FAILED');assert.equal(r.error,'VALIDATION_FAILED');assert.equal(r.fieldConsistency,'NOT_VERIFIED');assert.equal(r.atomicityVerified,false);assert.equal(r.metrics.readbackPasses,1);assert.equal(writes(calls).length,3);assert.ok(!actions(calls).includes('close'));});});

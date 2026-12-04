@@ -1,4 +1,6 @@
-# M02-B/C V0.1.4：原生 CLI 合成页候选适配器（待独立审核）
+# M02-B/C 原生 CLI 合成页候选适配器
+
+> V0.1.4 历史设计：第四轮条件通过。V0.1.5 当前 Windows 一键入口及 R18/R19 更新见 [Windows 指南](windows-fixture-guide.md) 和 [第四轮整改](review-r4-remediation.md)。以下历史单轮回读、三次回读和命令计数不再是 V0.1.5 的当前行为。
 
 ## 结论与范围
 
