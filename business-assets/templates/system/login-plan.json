@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "systemId": "example-system",
+  "status": "DRAFT",
+  "pageRef": "login-page",
+  "pageFeatures": [],
+  "locators": {},
+  "credentialRef": "test-account",
+  "steps": [
+    "CHECK_SESSION_AND_IDENTITY",
+    "VERIFY_LOGIN_PAGE_AND_UNIQUE_FIELDS",
+    "FILL_USERNAME_FROM_CREDENTIAL_REF",
+    "FILL_PASSWORD_FROM_CREDENTIAL_REF",
+    "CLICK_CAPTCHA_REQUEST_ONCE",
+    "VERIFY_CAPTCHA_INITIALIZED",
+    "FILL_CAPTCHA_FROM_CREDENTIAL_REF",
+    "CLICK_LOGIN_ONCE",
+    "WAIT_LOGIN_RESULT",
+    "VERIFY_TARGET_IDENTITY"
+  ],
+  "captchaReady": null,
+  "success": null,
+  "failure": null,
+  "expired": null,
+  "identity": null,
+  "retryPolicy": "STOP_NO_RETRY",
+  "unverified": ["login page", "captcha initialization", "success and failure markers", "identity"]
+}

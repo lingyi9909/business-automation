@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "systemId": "example-system",
+  "status": "DRAFT",
+  "pageRef": "authenticated-page",
+  "pageFeatures": [],
+  "locators": {},
+  "steps": ["CHECK_SESSION_AND_IDENTITY", "CLICK_LOGOUT_ONCE", "CHECK_OPTIONAL_CONFIRMATION", "WAIT_LOGOUT_RESULT", "VERIFY_LOGGED_OUT"],
+  "success": null,
+  "failure": null,
+  "retryPolicy": "STOP_NO_RETRY",
+  "unverified": ["logout control", "confirmation", "logout result"]
+}

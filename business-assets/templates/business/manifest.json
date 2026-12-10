@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "businessId": "example-business",
+  "systemId": "example-system",
+  "version": "0.1.0",
+  "status": "DRAFT",
+  "environment": "test",
+  "scope": "NO_PERSISTENT_BUSINESS_CHANGE",
+  "plan": "business-plan.json",
+  "inputSchema": "input-schema.json",
+  "executionAuthorized": false
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "businessId": "example-business",
+  "status": "DRAFT",
+  "cases": [
+    {"id":"happy-path","expected":"OBSERVED_PREPARE_ONLY","verified":false},
+    {"id":"wrong-page","expected":"STOP","verified":false},
+    {"id":"duplicate-locator","expected":"STOP","verified":false},
+    {"id":"identity-mismatch","expected":"STOP","verified":false},
+    {"id":"captcha-not-ready","expected":"STOP","verified":false},
+    {"id":"unknown-state","expected":"STOP","verified":false}
+  ]
+}

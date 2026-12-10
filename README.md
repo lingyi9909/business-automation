@@ -1,3 +1,16 @@
+# Business Automation V0.2.0 — 第一批 OpenCode 原生集成与业务资产草稿
+
+V0.1.11 用户报告真实 Windows Node24 complex 11阶段通过（76.732秒/159 CLI/14回读）。本批不改合成执行器；只交付 OpenCode 项目配置、Agent、2个 Command、4个公共 Skill、操作员辅助只读观察、登录/退出/会话契约及资产草稿脚手架。真实自动登录与通用业务执行待第二批，不开放正式执行、提交和审批。
+
+- 双击 `run-windows-opencode.cmd`，在项目根目录使用现有私有模型，确认 business-browser 与权限生效。真实 OpenCode 版本发现及权限需独立验收。
+- `/business-explore`：第一批由操作员先在授权隔离测试会话登录/导航，使用 `run-windows-explore-observe.cmd` 只读观察，人工脱敏后由 Agent 生成 DRAFT。
+- `/business-execute`：明确禁用；不读取凭证、不操作真实浏览器。
+- 原有合成测试入口保留，Node >=22.16.0（含24.x），无新增运行依赖。
+
+详见 [第一批使用及验收指南](docs/opencode-v020.md) 与 [资产契约](docs/business-asset-contract-v020.md)。真实资产仅本地 `business-assets/local/`，不入 Git，不自动加载草稿 Skill。
+
+---
+
 # Business Automation V0.1.11 — 复杂页状态等待定向整改
 
 用户报告 V0.1.10 Windows / Node24 / 真实 agent-browser：10-baseline PASS（54147ms / 112 CLI / 20回读），10-batch PASS（8891ms / 12 CLI / 20回读），耗时下降83.58%。复杂页在 `complex-verify / wait-hidden` 第89条命令超时（58232ms、0回读）。V0.1.11 仅调整复杂合成页的状态等待、证据和诊断，保留静态性能路径。真实 Windows 本版本待验收，未确认原 timeout 的具体底层根因。完整 M02 未验收，不进入 M03、不合并主分支、不开放正式执行、真实提交或审批。
