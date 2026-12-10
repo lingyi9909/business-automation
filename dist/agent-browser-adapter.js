@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { types } from 'node:util';
 import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { realpathSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { basename, isAbsolute, join } from 'node:path';
@@ -117,6 +118,16 @@ class AgentBrowserAdapter {
     #lastCommand = null;
     #lastTarget = null;
     #phaseDeadline = Infinity;
+    #stateDeadline = Infinity;
+    #stateTarget = null;
+    #expectedState = null;
+    #actualState = null;
+    #stateStarted = null;
+    #commandStarted = null;
+    #commandDuration = null;
+    #timeoutSource = null;
+    #completedComplexStages = [];
+    #observedStates = [];
     #started = performance.now();
     #progress;
     #metrics = { commands: 0, batchCalls: 0, batchCommands: 0, snapshots: 0, cliElapsedMs: 0, writeAttempts: 0, writeAcknowledged: 0, readbacks: 0, readbackPasses: 0, digestChecks: 0, digestElapsedMs: 0, processElapsedMs: 0, errors: 0, retries: 0 };
@@ -141,9 +152,10 @@ class AgentBrowserAdapter {
         }
     }
     get session() { return this.#session; }
-    get diagnostic() { return { phase: this.#phase, command: this.#lastCommand, commandIndex: this.#metrics.commands, target: this.#lastTarget, elapsedMs: Math.round(performance.now() - this.#started) }; }
+    get diagnostic() { return { phase: this.#phase, command: this.#lastCommand, commandIndex: this.#metrics.commands, target: this.#lastTarget, elapsedMs: Math.round(performance.now() - this.#started), ...(this.#complex ? { stateTarget: this.#stateTarget, expectedState: this.#expectedState, actualState: this.#actualState, stateElapsedMs: this.#stateStarted === null ? null : Math.round(performance.now() - this.#stateStarted), commandDurationMs: this.#commandStarted === null ? this.#commandDuration : Math.round(performance.now() - this.#commandStarted), timeoutSource: this.#timeoutSource } : {}) }; }
     #notify() { this.#progress?.(this.diagnostic); }
-    #setPhase(phase) { this.#phase = phase; this.#lastCommand = null; this.#lastTarget = null; this.#notify(); }
+    #setPhase(phase) { this.#phase = phase; this.#lastCommand = null; this.#lastTarget = null; this.#commandDuration = null; this.#stateTarget = null; this.#expectedState = null; this.#actualState = null; this.#stateStarted = null; this.#notify(); }
+    get complexEvidence() { return this.#complex ? { completedStages: [...this.#completedComplexStages], stateObservations: this.#observedStates.map(x => ({ ...x })) } : null; }
     get metrics() { return Object.freeze({ ...this.#metrics, cliElapsedMs: Math.round(this.#metrics.cliElapsedMs), digestElapsedMs: Math.round(this.#metrics.digestElapsedMs), processElapsedMs: Math.round(this.#metrics.processElapsedMs) }); }
     recordFailure() { this.#metrics.errors++; }
     get closeAcknowledged() { return this.#closed; }
@@ -151,12 +163,27 @@ class AgentBrowserAdapter {
     #check(end = this.#deadline) {
         if (this.#signal?.aborted)
             err('CANCELLED');
-        if (performance.now() >= Math.min(this.#deadline, this.#phaseDeadline))
-            err('STAGE_TIMEOUT');
-        if (performance.now() >= end)
-            err('ACTION_TIMEOUT');
+        const stageEnd = Math.min(this.#deadline, this.#phaseDeadline);
+        const limit = Math.min(stageEnd, this.#stateDeadline, end);
+        if (performance.now() >= limit) {
+            const code = this.#timeoutCode(end);
+            err(code);
+        }
         if (this.#stopped)
             err('ADAPTER_STOPPED');
+    }
+    #timeoutCode(end) {
+        const stageEnd = Math.min(this.#deadline, this.#phaseDeadline);
+        if (stageEnd <= end && stageEnd <= this.#stateDeadline) {
+            this.#timeoutSource = this.#deadline <= this.#phaseDeadline ? 'FIXTURE' : 'STAGE';
+            return 'STAGE_TIMEOUT';
+        }
+        if (this.#stateDeadline <= end) {
+            this.#timeoutSource = 'STATE';
+            return 'STATE_TIMEOUT';
+        }
+        this.#timeoutSource = 'COMMAND';
+        return 'ACTION_TIMEOUT';
     }
     // 合成复杂页仅允许预设的非提交型操作。旧静态模式不开放点击/勾选/等待。
     #target(v) { return this.#complex && v.startsWith('#') ? fixtureSelector(v) : refToken(v); }
@@ -187,11 +214,15 @@ class AgentBrowserAdapter {
                 if (!this.#complex)
                     return err('NATIVE_OPERATION_DENIED');
                 return [...prefix, 'get', 'count', fixtureSelector(c.ref)];
-            case 'wait':
-            case 'wait-hidden':
+            case 'visible':
                 if (!this.#complex)
                     return err('NATIVE_OPERATION_DENIED');
-                return [...prefix, 'wait', fixtureSelector(c.ref), ...(c.kind === 'wait-hidden' ? ['--state', 'hidden'] : [])];
+                return [...prefix, 'is', 'visible', fixtureSelector(c.ref)];
+            case 'popover-open-count':
+            case 'popover-closed-count':
+                if (!this.#complex || c.ref !== '#fixture-popup')
+                    return err('NATIVE_OPERATION_DENIED');
+                return [...prefix, 'get', 'count', c.kind === 'popover-open-count' ? '#fixture-popup:popover-open' : '#fixture-popup:not(:popover-open)'];
             case 'close': return [...prefix, 'close'];
             default: return err('NATIVE_OPERATION_DENIED');
         }
@@ -202,6 +233,8 @@ class AgentBrowserAdapter {
             return err('ADAPTER_BUSY');
         this.#running = true;
         const start = performance.now(), end = start + this.#timeout;
+        this.#commandStarted = start;
+        this.#commandDuration = null;
         try {
             // Batch 只接收内部结构化操作，复用原白名单；JSON stdin 不经过 shell。
             const items = batch?.map(x => { if (!['url', 'snapshot', 'compact', 'value', 'fill', 'select'].includes(x.kind))
@@ -259,7 +292,7 @@ class AgentBrowserAdapter {
                 const abort = () => stop('CANCELLED');
                 // 根据实际限制本次调用的截止时间分类，避免定时器毫秒舍入导致阶段超时误标。
                 const stageEnd = Math.min(this.#deadline, this.#phaseDeadline);
-                const timer = setTimeout(() => stop(stageEnd <= end || performance.now() >= stageEnd ? 'STAGE_TIMEOUT' : 'ACTION_TIMEOUT'), Math.max(1, Math.ceil(Math.min(end, stageEnd) - performance.now())));
+                const timer = setTimeout(() => stop(this.#timeoutCode(end)), Math.max(1, Math.ceil(Math.min(end, stageEnd, this.#stateDeadline) - performance.now())));
                 this.#signal?.addEventListener('abort', abort, { once: true });
                 if (this.#signal?.aborted)
                     abort();
@@ -287,6 +320,8 @@ class AgentBrowserAdapter {
         }
         finally {
             this.#running = false;
+            this.#commandDuration = Math.round(performance.now() - start);
+            this.#commandStarted = null;
             this.#metrics.cliElapsedMs += performance.now() - start;
         }
     }
@@ -527,6 +562,111 @@ class AgentBrowserAdapter {
         await this.#guardUrl();
         return Object.freeze(found);
     }
+    // 固定本地状态条件：只接受原生 count/is visible/get url/snapshot 的结构化结果。
+    // Popover 关闭必须仍存在且匹配 :not(:popover-open)，不能用找不到元素或异常代替。
+    async #waitState(condition, stage) {
+        this.#stateStarted = performance.now();
+        this.#stateDeadline = this.#stateStarted + condition.timeoutMs;
+        this.#stateTarget = condition.target;
+        this.#lastTarget = condition.target;
+        this.#expectedState = condition.expected;
+        this.#actualState = 'NOT_OBSERVED';
+        this.#notify();
+        const count = async (kind, ref) => {
+            const r = await this.#data({ kind, ref });
+            if (typeof r.count !== 'number' || !Number.isSafeInteger(r.count) || r.count < 0)
+                err('CLI_OUTPUT_UNSUPPORTED');
+            return r.count;
+        };
+        for (;;) {
+            this.#check();
+            let matched = false;
+            if (condition.expected === 'page') {
+                const r = await this.#data({ kind: 'url' });
+                if (typeof r.url !== 'string')
+                    err('CLI_OUTPUT_UNSUPPORTED');
+                if (r.url === this.#url) {
+                    this.#actualState = 'PAGE_MATCHED';
+                    matched = true;
+                }
+                else if (r.url === new URL('/complex-menu.html', this.#url).href)
+                    this.#actualState = 'PAGE_PENDING';
+                else {
+                    this.#actualState = 'PAGE_UNEXPECTED';
+                    err('PAGE_MISMATCH');
+                }
+            }
+            else {
+                await this.#guardUrl();
+                const n = await count('count', condition.target);
+                if (n > 1) {
+                    this.#actualState = 'AMBIGUOUS';
+                    err('LOCATOR_AMBIGUOUS');
+                }
+                if (condition.expected === 'hidden') {
+                    if (n !== 1) {
+                        this.#actualState = 'MISSING';
+                        err('LOCATOR_NOT_FOUND');
+                    }
+                    this.#actualState = 'PRESENT';
+                    const open = await count('popover-open-count', condition.target);
+                    this.#actualState = open === 1 ? 'OPEN_OBSERVED' : open === 0 ? 'NOT_OPEN_OBSERVED' : 'INCONSISTENT';
+                    const closed = await count('popover-closed-count', condition.target);
+                    if (open + closed !== 1 || open > 1 || closed > 1) {
+                        this.#actualState = 'INCONSISTENT';
+                        err('STATE_INCONSISTENT');
+                    }
+                    this.#actualState = open === 1 ? 'VISIBLE' : 'CLOSED';
+                    if (closed === 1) {
+                        const map = refs(await this.#data({ kind: 'snapshot' }));
+                        for (const key of stage.features) {
+                            const l = stage.locators[key];
+                            if ('selector' in l)
+                                err('COMPLEX_CONFIG_INVALID');
+                            else
+                                resolveUnique(map, l);
+                        }
+                        if (Object.values(map).some(l => l.role === 'heading' && l.name === '合成确认框')) {
+                            this.#actualState = 'INCONSISTENT';
+                            err('STATE_INCONSISTENT');
+                        }
+                        // 快照之后再取得正向关闭证据，拒绝弹窗在观察期间重新开启。
+                        const stillClosed = await count('popover-closed-count', condition.target);
+                        if (stillClosed !== 1) {
+                            this.#actualState = 'INCONSISTENT';
+                            err('STATE_INCONSISTENT');
+                        }
+                        matched = true;
+                    }
+                }
+                else if (n === 0)
+                    this.#actualState = 'MISSING';
+                else {
+                    const r = await this.#data({ kind: 'visible', ref: condition.target });
+                    if (typeof r.visible !== 'boolean')
+                        err('CLI_OUTPUT_UNSUPPORTED');
+                    this.#actualState = r.visible ? 'VISIBLE' : 'HIDDEN';
+                    matched = r.visible === true;
+                }
+                await this.#guardUrl();
+            }
+            this.#check();
+            this.#notify();
+            if (matched) {
+                this.#observedStates.push({ phase: this.#phase, target: condition.target, expected: condition.expected, actual: this.#actualState, elapsedMs: Math.round(performance.now() - this.#stateStarted) });
+                this.#stateDeadline = Infinity;
+                this.#stateStarted = null;
+                this.#lastTarget = null;
+                return;
+            }
+            try {
+                await delay(Math.min(200, Math.max(1, this.#stateDeadline - performance.now())), undefined, { signal: this.#signal });
+            }
+            catch {
+                err('CANCELLED');
+            }
+        }
+    }
     // 配置定义页面、阶段依赖、稳定批次、结构变化及两轮最终回读；仅供合成页候选验证。
     async verifyComplex() {
         if (!this.#complex)
@@ -540,16 +680,8 @@ class AgentBrowserAdapter {
             this.#setPhase('complex-' + stage.id);
             if (stage.dependsOn.some(id => !completed.has(id)) || new URL(this.#url).pathname !== `/${stage.page}.html`)
                 err('PAGE_MISMATCH');
-            if (stage.waitFor) {
-                await this.#guardUrl();
-                await this.#data({ kind: 'wait', ref: stage.waitFor });
-                await this.#guardUrl();
-            }
-            if (stage.waitHidden) {
-                await this.#guardUrl();
-                await this.#data({ kind: 'wait-hidden', ref: stage.waitHidden });
-                await this.#guardUrl();
-            }
+            if (stage.waitState)
+                await this.#waitState(stage.waitState, stage);
             const current = await this.#complexCapture(stage);
             if (stage.mode === 'verify') {
                 // 两轮均重新定位，且各轮前后检查引用；不声称原子一致性。
@@ -572,6 +704,8 @@ class AgentBrowserAdapter {
                     before = after;
                     this.#metrics.readbackPasses++;
                 }
+                if (stage.waitState)
+                    await this.#waitState(stage.waitState, stage);
             }
             else {
                 const actions = stage.actions.map(a => a.kind === 'fill' || a.kind === 'select' ? { kind: a.kind, ref: current[a.target], value: literal(plan.data[a.parameter]) } : { kind: a.kind, ref: current[a.target] });
@@ -582,14 +716,15 @@ class AgentBrowserAdapter {
                     await this.#data(actions[0]);
                 this.#metrics.writeAcknowledged += actions.length;
                 // 只有配置声明的本地导航能够变更预期 URL。等待后再重新定位，绝不沿用前页引用。
-                if (stage.nextPage) {
+                if (stage.nextPage)
                     this.#url = new URL(`/${stage.nextPage}.html`, this.#url).href;
-                    await this.#data({ kind: 'wait', ref: '#fixture-form-heading' });
-                }
+                if (stage.afterState)
+                    await this.#waitState(stage.afterState, stage);
                 await this.#guardUrl();
             }
-            completed.add(stage.id);
             this.#check();
+            completed.add(stage.id);
+            this.#completedComplexStages.push(stage.id);
             this.#phaseDeadline = Infinity;
         }
         this.#check();
@@ -697,5 +832,5 @@ export async function runFixture(rawApproval, page = 'form', options = {}) {
             await new Promise(resolve => { local.close(() => resolve()); local.closeAllConnections(); });
         }
     }
-    return { mode: 'native-fixture-candidate', strategy, samples, status: verified ? 'FIXTURE_VERIFIED' : 'FAILED', checkpoint: 'NONE', businessStatus: 'NOT_CONFIRMED', executeAuthorized: false, atomicityVerified: false, fieldConsistency: verified ? 'REPEATED_READBACK_ONLY' : 'NOT_VERIFIED', configDigest: digest, error, session: adapter?.session, sessionCloseAcknowledged: adapter?.closeAcknowledged ?? false, cleanupStatus: adapter?.sessionMayExist ? 'UNCONFIRMED' : 'NOT_NEEDED', modelCallsFromProgram: 0, externalModelCalls: 'NOT_OBSERVED', diagnostic: adapter?.diagnostic ?? { phase: "setup", command: null, commandIndex: 0, elapsedMs: 0, target: null }, durationMs: Math.round(performance.now() - start), metrics: adapter?.metrics ?? null };
+    return { mode: 'native-fixture-candidate', strategy, samples, status: verified ? 'FIXTURE_VERIFIED' : 'FAILED', checkpoint: 'NONE', businessStatus: 'NOT_CONFIRMED', executeAuthorized: false, atomicityVerified: false, fieldConsistency: verified ? 'REPEATED_READBACK_ONLY' : 'NOT_VERIFIED', configDigest: digest, error, session: adapter?.session, sessionCloseAcknowledged: adapter?.closeAcknowledged ?? false, cleanupStatus: adapter?.sessionMayExist ? 'UNCONFIRMED' : 'NOT_NEEDED', modelCallsFromProgram: 0, externalModelCalls: 'NOT_OBSERVED', diagnostic: adapter?.diagnostic ?? { phase: "setup", command: null, commandIndex: 0, elapsedMs: 0, target: null }, durationMs: Math.round(performance.now() - start), metrics: adapter?.metrics ?? null, complexEvidence: adapter?.complexEvidence ?? null };
 }

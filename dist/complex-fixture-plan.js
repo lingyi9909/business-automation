@@ -7,7 +7,7 @@ const exact = (v, required, optional = []) => { if (required.some(k => !Object.h
 const key = (v) => typeof v === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(v) ? v : bad();
 const page = (v) => v === 'complex-menu' || v === 'complex-form' ? v : bad();
 const name = (v) => typeof v === 'string' && v.length > 0 && v.length <= 128 && !/[\u0000-\u001f\u007f]/.test(v) ? v : bad();
-const selectorSet = new Set(['#fixture-date', '#fixture-time', '#fixture-extra', '#fixture-popup-heading', '#fixture-form-heading', '#fixture-confirmed']);
+const selectorSet = new Set(['#fixture-date', '#fixture-time', '#fixture-extra', '#fixture-popup-heading', '#fixture-form-heading', '#fixture-confirmed', '#fixture-popup']);
 export function fixtureSelector(v) { if (typeof v !== 'string' || !selectorSet.has(v))
     return bad(); return v; }
 const roleSet = new Set(['heading', 'link', 'button', 'textbox', 'combobox', 'checkbox', 'radio']);
@@ -54,7 +54,7 @@ export function validateComplexPlan(raw) {
     const observed = new Set();
     for (const item of stages) {
         const s = obj(item);
-        exact(s, ['id', 'page', 'dependsOn', 'features', 'locators', 'mode', 'timeoutMs', 'actions', 'reads'], ['waitFor', 'waitHidden', 'nextPage']);
+        exact(s, ['id', 'page', 'dependsOn', 'features', 'locators', 'mode', 'timeoutMs', 'actions', 'reads'], ['waitState', 'afterState', 'nextPage']);
         const id = key(s.id);
         if (ids.has(id) || page(s.page) !== expected)
             bad();
@@ -94,11 +94,35 @@ export function validateComplexPlan(raw) {
             bad();
         if (s.mode === 'verify' ? (actions.length !== 0 || !reads.length) : (reads.length !== 0 || !actions.length || (s.mode === 'single' && actions.length !== 1)))
             bad();
-        if (s.waitFor !== undefined)
-            fixtureSelector(s.waitFor);
-        if (s.waitHidden !== undefined)
-            fixtureSelector(s.waitHidden);
-        if (s.waitFor !== undefined && s.waitFor === s.waitHidden)
+        const state = (raw, after) => {
+            const w = obj(raw);
+            exact(w, ['target', 'expected', 'timeoutMs']);
+            if (typeof w.timeoutMs !== 'number' || !Number.isInteger(w.timeoutMs) || w.timeoutMs < 100 || w.timeoutMs > 15000 || w.timeoutMs > Number(s.timeoutMs))
+                bad();
+            if (w.expected === 'page') {
+                if (!after || w.target !== s.nextPage || page(w.target) !== 'complex-form')
+                    bad();
+            }
+            else if (w.expected === 'visible') {
+                if (after || !['#fixture-form-heading', '#fixture-extra', '#fixture-popup-heading', '#fixture-confirmed'].includes(fixtureSelector(w.target)))
+                    bad();
+            }
+            else if (w.expected === 'hidden') {
+                if (w.target !== '#fixture-popup' || s.page !== 'complex-form')
+                    bad();
+            }
+            else
+                bad();
+        };
+        if (s.waitState !== undefined)
+            state(s.waitState, false);
+        if (s.afterState !== undefined)
+            state(s.afterState, true);
+        if (s.nextPage !== undefined && (s.afterState === undefined || obj(s.afterState).expected !== 'page'))
+            bad();
+        if (s.id === 'close-popup' && (s.afterState === undefined || obj(s.afterState).expected !== 'hidden'))
+            bad();
+        if (s.mode === 'verify' && (s.waitState === undefined || obj(s.waitState).expected !== 'hidden' || obj(s.waitState).target !== '#fixture-popup'))
             bad();
         const targets = new Set();
         for (const x of actions) {

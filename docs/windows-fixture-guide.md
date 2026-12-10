@@ -1,3 +1,7 @@
+# V0.1.11 Windows 当前入口
+
+本轮仅需双击 `run-windows-complex.cmd`，确认既有隔离测试环境后输入 Y；无需选择规模、安装依赖或配置环境。详见 [复杂页定向整改指南](complex-state-v0111.md)。原 quick / performance / extended / fixture 均保留，暂不重复已通过的静态性能测试。
+
 # V0.1.10 Windows 当前入口
 
 请优先使用 [V0.1.10 快速/标准/扩展独立入口指南](performance-v0110.md)。不再默认串联所有测试，仍保留原三例 `run-windows-fixture.cmd`；Node24、无管理员/配置门槛不变。下文历史版本入口及约束供追溯，旧性能聚合流程不再作为默认启动方式。

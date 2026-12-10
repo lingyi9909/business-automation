@@ -1,3 +1,7 @@
+# V0.1.11 状态查询补充
+
+仅复杂合成页允许固定 `is visible <selector>` 与 `get count` 的两种固定 Popover 状态选择器。选择器 `#fixture-popup:popover-open`、`#fixture-popup:not(:popover-open)` 由内部映射产生，不能由配置传任意 CSS；页面切换由 `get url` 检查。移除复杂页 `wait --state hidden` 调用，改为有界原生命令观察。此处 CSS 选择器是原生 CLI 参数，不是 JS 注入。配置不开放任意命令或 `eval`；静态 batch 白名单保持不变。
+
 # T15 原生 CLI 执行边界（P0）
 
 第三轮独立审核允许真实 Adapter 的开发准备，但仅通过 V0.1.2 模拟原型。本文件为后续 Explore Mode 与 Execute Mode 的强制开发约束。

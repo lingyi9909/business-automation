@@ -7,6 +7,12 @@ export type FixtureProgress = {
     commandIndex: number;
     elapsedMs: number;
     target: string | null;
+    expectedState?: string | null;
+    actualState?: string | null;
+    stateTarget?: string | null;
+    stateElapsedMs?: number | null;
+    commandDurationMs?: number | null;
+    timeoutSource?: string | null;
 };
 export type OperatorApproval = {
     path: string;
@@ -63,5 +69,15 @@ export declare function runFixture(rawApproval: unknown, page?: unknown, options
         errors: number;
         retries: 0;
     }> | null;
+    complexEvidence: {
+        completedStages: string[];
+        stateObservations: {
+            phase: string;
+            target: string;
+            expected: string;
+            actual: string;
+            elapsedMs: number;
+        }[];
+    } | null;
 }>;
 export {};

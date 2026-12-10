@@ -1,11 +1,12 @@
-# Business Automation V0.1.10 — 独立测试入口与复杂页面候选
+# Business Automation V0.1.11 — 复杂页状态等待定向整改
 
-用户报告 V0.1.8 Windows Node24 三例 SUITE_PASSED；V0.1.9 原生 batch 已实测，三字段 baseline 22200ms / 42 CLI / 6快照，batch 8188ms / 12 CLI / 4快照。10字段 baseline 扩展失败（EXTENDED_RUN_FAILED），实际具体错误未取得。V0.1.10 新增独立测试、逐轮报告、扩展回归及复杂页配置候选。完整 M02 尚未验收，不进入 M03，不合并 main，不开放正式 Execute Mode 或真实提交审批。
+用户报告 V0.1.10 Windows / Node24 / 真实 agent-browser：10-baseline PASS（54147ms / 112 CLI / 20回读），10-batch PASS（8891ms / 12 CLI / 20回读），耗时下降83.58%。复杂页在 `complex-verify / wait-hidden` 第89条命令超时（58232ms、0回读）。V0.1.11 仅调整复杂合成页的状态等待、证据和诊断，保留静态性能路径。真实 Windows 本版本待验收，未确认原 timeout 的具体底层根因。完整 M02 未验收，不进入 M03、不合并主分支、不开放正式执行、真实提交或审批。
 
 ## Windows 快速开始（无需新增配置或 npm 依赖）
 
 解压后使用已有 Node.js >=22.16.0（含24.x）、agent-browser.exe 及隔离 Chrome，双击相应入口并输入 Y：
 
+- `run-windows-complex.cmd`：本轮专用，确认后直接执行11阶段复杂合成页，不再询问规模、不执行其他测试。
 - `run-windows-quick.cmd`：原模式与优化模式各一次。
 - `run-windows-performance.cmd`：两个模式各10次，统计中位数及 P95，不串联扩展。
 - `run-windows-extended.cmd`：选10/20/30/all、10-baseline/10-batch（20/30同理），或 complex 测试复杂页。
@@ -13,7 +14,7 @@
 
 运行时打印阶段、命令编号及耗时，每轮写入 reports 下 checkpoint，最终报告保留部分统计。无需管理员批准文件、手工 JSON 或新工具配置。Chrome/agent-browser 必须与真实业务会话及网络隔离；失败后不复用失败会话，后台清理仍需检查。
 
-详见 [V0.1.10 使用与验收指南](docs/performance-v0110.md)、[真实业务试点接入规范](docs/business-pilot-onboarding-v0110.md)。本轮复杂页候选配置 `examples/native-fixture/complex-plan.json`，仅本地无脚本合成测试，未证明原子一致性、未验证实际复杂组件或真实 Windows 扩展失败根因。严格 T15：只使用 agent-browser 原生 CLI；禁止浏览器 JS 注入、eval、DOM/CDP 等旁路、真实提交审批。
+本轮优先阅读 [V0.1.11 定向整改与验收指南](docs/complex-state-v0111.md)，历史 [V0.1.10 使用与验收指南](docs/performance-v0110.md)、[真实业务试点接入规范](docs/business-pilot-onboarding-v0110.md)。本轮复杂页候选配置 `examples/native-fixture/complex-plan.json`，仅本地无脚本合成测试，未证明原子一致性、未验证真实 Windows V0.1.11 的新状态命令兼容性或实际复杂组件。严格 T15：只使用 agent-browser 原生 CLI；禁止浏览器 JS 注入、eval、DOM/CDP 等旁路、真实提交审批。
 
 ## 离线模拟运行
 

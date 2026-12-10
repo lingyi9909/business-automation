@@ -6,7 +6,8 @@ export type ComplexPage = 'complex-menu'|'complex-form';
 export type ComplexLocator = {role:string;name:string} | {selector:string};
 export type ComplexAction = {kind:'fill'|'select';target:string;parameter:string} | {kind:'click'|'check'|'uncheck';target:string;parameter?:string};
 export type ComplexRead = {kind:'value'|'checked';target:string;parameter:string};
-export type ComplexStage = {id:string;page:ComplexPage;dependsOn:string[];features:string[];locators:Record<string,ComplexLocator>;mode:'single'|'batch'|'verify';timeoutMs:number;actions:ComplexAction[];reads:ComplexRead[];waitFor?:string;waitHidden?:string;nextPage?:ComplexPage};
+export type StateCondition = {target:string;expected:'visible'|'hidden'|'page';timeoutMs:number};
+export type ComplexStage = {id:string;page:ComplexPage;dependsOn:string[];features:string[];locators:Record<string,ComplexLocator>;mode:'single'|'batch'|'verify';timeoutMs:number;actions:ComplexAction[];reads:ComplexRead[];waitState?:StateCondition;afterState?:StateCondition;nextPage?:ComplexPage};
 export type ComplexPlan = {schemaVersion:1;fixtureOnly:true;data:Record<string,string|boolean>;stages:ComplexStage[]};
 const bad=():never=>fail('COMPLEX_CONFIG_INVALID','COMPLEX_CONFIG_INVALID');
 const obj=(v:unknown):Record<string,unknown>=>{if(!v||typeof v!=='object'||Array.isArray(v))return bad();return v as Record<string,unknown>;};
@@ -14,7 +15,7 @@ const exact=(v:Record<string,unknown>,required:string[],optional:string[]=[])=>{
 const key=(v:unknown):string=>typeof v==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(v)?v:bad();
 const page=(v:unknown):ComplexPage=>v==='complex-menu'||v==='complex-form'?v:bad();
 const name=(v:unknown):string=>typeof v==='string'&&v.length>0&&v.length<=128&&!/[\u0000-\u001f\u007f]/.test(v)?v:bad();
-const selectorSet=new Set(['#fixture-date','#fixture-time','#fixture-extra','#fixture-popup-heading','#fixture-form-heading','#fixture-confirmed']);
+const selectorSet=new Set(['#fixture-date','#fixture-time','#fixture-extra','#fixture-popup-heading','#fixture-form-heading','#fixture-confirmed','#fixture-popup']);
 export function fixtureSelector(v:unknown):string{if(typeof v!=='string'||!selectorSet.has(v))return bad();return v;}
 const roleSet=new Set(['heading','link','button','textbox','combobox','checkbox','radio']);
 const arr=(v:unknown,max:number):unknown[]=>Array.isArray(v)&&v.length<=max?v:bad();
@@ -29,7 +30,7 @@ export function validateComplexPlan(raw:string):Readonly<ComplexPlan>{
   const written=new Map<string,{kind:string;signature:string}>();
   const signatureOf=(l:Record<string,unknown>)=>l.selector?String(l.selector):String(l.role)+'|'+String(l.name);const observed=new Set<string>();
   for(const item of stages){
-    const s=obj(item);exact(s,['id','page','dependsOn','features','locators','mode','timeoutMs','actions','reads'],['waitFor','waitHidden','nextPage']);
+    const s=obj(item);exact(s,['id','page','dependsOn','features','locators','mode','timeoutMs','actions','reads'],['waitState','afterState','nextPage']);
     const id=key(s.id);if(ids.has(id)||page(s.page)!==expected)bad();
     const deps=arr(s.dependsOn,20).map(key);if(new Set(deps).size!==deps.length||deps.some(d=>!ids.has(d))||(ids.size>0&&!deps.includes([...ids].at(-1)!)))bad();ids.add(id);
     const loc=obj(s.locators);if(!Object.keys(loc).length||Object.keys(loc).length>40)bad();const signatures=new Set<string>();
@@ -38,7 +39,15 @@ export function validateComplexPlan(raw:string):Readonly<ComplexPlan>{
     if(typeof s.timeoutMs!=='number'||!Number.isInteger(s.timeoutMs)||s.timeoutMs<1000||s.timeoutMs>120000)bad();
     const actions=arr(s.actions,30),reads=arr(s.reads,30);if(!['single','batch','verify'].includes(String(s.mode)))bad();
     if(s.mode==='verify'?(actions.length!==0||!reads.length):(reads.length!==0||!actions.length||(s.mode==='single'&&actions.length!==1)))bad();
-    if(s.waitFor!==undefined)fixtureSelector(s.waitFor);if(s.waitHidden!==undefined)fixtureSelector(s.waitHidden);if(s.waitFor!==undefined&&s.waitFor===s.waitHidden)bad();
+    const state=(raw:unknown,after:boolean)=>{const w=obj(raw);exact(w,['target','expected','timeoutMs']);if(typeof w.timeoutMs!=='number'||!Number.isInteger(w.timeoutMs)||w.timeoutMs<100||w.timeoutMs>15000||w.timeoutMs>Number(s.timeoutMs))bad();
+      if(w.expected==='page'){if(!after||w.target!==s.nextPage||page(w.target)!=='complex-form')bad();}
+      else if(w.expected==='visible'){if(after||!['#fixture-form-heading','#fixture-extra','#fixture-popup-heading','#fixture-confirmed'].includes(fixtureSelector(w.target)))bad();}
+      else if(w.expected==='hidden'){if(w.target!=='#fixture-popup'||s.page!=='complex-form')bad();}
+      else bad();};
+    if(s.waitState!==undefined)state(s.waitState,false);if(s.afterState!==undefined)state(s.afterState,true);
+    if(s.nextPage!==undefined&&(s.afterState===undefined||obj(s.afterState).expected!=='page'))bad();
+    if(s.id==='close-popup'&&(s.afterState===undefined||obj(s.afterState).expected!=='hidden'))bad();
+    if(s.mode==='verify'&&(s.waitState===undefined||obj(s.waitState).expected!=='hidden'||obj(s.waitState).target!=='#fixture-popup'))bad();
     const targets=new Set<string>();
     for(const x of actions){const a=obj(x),k=key(a.target);if(!Object.hasOwn(loc,k)||features.includes(k)||targets.has(k))bad();targets.add(k);const l=obj(loc[k]);
       if(a.kind==='fill'||a.kind==='select'){

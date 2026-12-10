@@ -19,6 +19,11 @@ export type ComplexRead = {
     target: string;
     parameter: string;
 };
+export type StateCondition = {
+    target: string;
+    expected: 'visible' | 'hidden' | 'page';
+    timeoutMs: number;
+};
 export type ComplexStage = {
     id: string;
     page: ComplexPage;
@@ -29,8 +34,8 @@ export type ComplexStage = {
     timeoutMs: number;
     actions: ComplexAction[];
     reads: ComplexRead[];
-    waitFor?: string;
-    waitHidden?: string;
+    waitState?: StateCondition;
+    afterState?: StateCondition;
     nextPage?: ComplexPage;
 };
 export type ComplexPlan = {
