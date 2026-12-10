@@ -1,4 +1,4 @@
-# V0.1.5 当前验收边界
+# V0.1.6 当前验收边界
 
 第三轮独立审核 PASS 仅限 V0.1.2 Mock。第四轮对 V0.1.4 原生 CLI 候选 CONDITIONAL PASS；研发89项在审核环境71通过、18平台跳过，独立诊断16项通过。真实 agent-browser/Chrome 尚未集成验收。
 
@@ -14,3 +14,5 @@
 R18：持续字段变化可被第二轮回读发现，但不能证明原子一致性。集中原生读值能力及正式替代契约待审核，execute/resume 禁用。R19：先采真实计数及墙钟数据，不以替身耗时推断性能，不跳安全检查。R20：本文件、README、PR 描述及 Windows 指南同步更新。
 
 `SUITE_PASSED` 仅表示三例符合候选验收预期。资源清理仍可能未知；Windows/Chrome 隔离、真实 CLI 输出、daemon 停止、引用生命周期、TeamAI、实际性能及离线安装待验收。禁止合并 main、禁止真实提交审批、禁止任何 T15 旁路。参见 docs/windows-fixture-guide.md、docs/review-r4-remediation.md、docs/build-test-windows-package.log。
+
+V0.1.6 仅优化 Windows 启动：PATH 探测、受保护的独立批准记录比对、固定版本探测、Node/Chrome 检查、内存配置及一键确认。无修改核心执行器、适配器、正式授权及三例验收断言；真实 Windows、ACL、Chrome 实际选择与进程隔离仍待验收。详见 Windows 指南。

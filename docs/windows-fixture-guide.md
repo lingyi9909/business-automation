@@ -1,37 +1,38 @@
-# V0.1.5 Windows 内网测试包使用说明
+# V0.1.6 Windows 内网测试包使用说明
 
-## 1. 前提（不用重新下载安装浏览器工具）
+## 1. 普通用户：双击即可测试
 
-- 企业已批准的 Windows 专用测试账号、Node.js 22.16+（22.x）、原生 `agent-browser.exe` 和 Chrome。Node 已加入 PATH，命令行入口使用当前环境的 Node；禁止使用未获批准的 PATH 程序。npm 和 OpenCode、TeamAI、私有模型均不需要。
-- 管理员确认 Chrome/agent-browser 不复用任何已登录真实业务的会话，测试账号无真实凭证，业务网络被隔离，只允许本地合成页。测试包不会修改系统网络或 ACL，也不能证明 Chrome 进程隔离；未经确认不运行。只读 preflight 检查 Node/批准摘要，标准 Chrome 安装路径探测仅供参考（非标准安装可能存在），不启动浏览器。
-- 由企业授权人员从独立批准记录取得 agent-browser 可执行文件 SHA-256 和实际版本输出；不能把任意下载程序自报的摘要作为批准依据。需要原生 exe，而非 .cmd/.bat/.ps1 包装器。请使用规范绝对路径，不用快捷方式、符号链接或网络路径；包及工具应置于受控本地目录，测试期间不可被其他主体替换。
-- 版本参数、JSON 结构、`--allowed-domains` 等组合仍需实际内网验收。任何不支持的能力均失败关闭，不删除安全限制、不转 JS 或其他工具。
+- 使用企业批准的 Windows 专用测试账号、Node.js 22.16+（22.x，加入 PATH）、原生 `agent-browser.exe`、Chrome。无需 npm、OpenCode、TeamAI、私有模型或重复安装浏览器。
+- 解压到受控本地目录；管理员预先部署下述独立可信批准记录及隔离措施。
+- 双击 `run-windows-fixture.cmd`：自动定位 Node.exe、agent-browser.exe，检查 Node 版本，计算并比对 SHA-256，检测 Chrome，调用已批准 CLI 的固定 `--config <临时空配置> --version` 并与批准版本比对。随后确认隔离环境，输入 Y 自动执行三例并生成报告。无需编辑或生成 `.local.json`；内部运行配置在内存中固定 `fixtureOnly:true`。正式运行再次进行预检，适配器每条命令仍校验摘要。`check-windows-environment.cmd` 可单独预检，不打开页面；预检只运行批准后的版本探测。
+- 若找不到 Node，启动脚本提示将批准的 Node.exe 加入 PATH（此时无法生成 Node JSON 报告）；若 PATH 未找到 agent-browser.exe，自动尝试独立记录中的批准路径，若 PATH 命中不同文件则停止。Chrome 检查 PATH 和常见安装目录；非标准安装可由管理员加入 PATH。检测 Chrome 存在不证明 CLI 实际选择的浏览器或配置文件已隔离。
+- 预检报告 `PREFLIGHT_PASSED` 不等于浏览器操作通过；正式测试报告 `SUITE_PASSED/SUITE_FAILED`，均保存在 `reports/fixture-<随机ID>.json`。退出码 0 代表当前候选测试符合预期，不是完整 M02 验收。
 
-## 2. 只配置一次
+## 2. 管理员：一次性部署可信批准记录
 
-解压完整工程。将 `native-fixture-approval.template.json` 复制成 `native-fixture-approval.local.json`（双击启动也会自动创建模板并停下）。使用文本编辑器填写：
+自动计算摘要不是授权。本版不接受包内旧 `native-fixture-approval.local.json`、模板、环境变量或命令行提供的信任根，不会自动批准 PATH 文件。管理员在 **`C:\ProgramData\BusinessAutomation\trusted-agent-browser.json`** 部署经独立审批的记录（当前固定标准 Windows C 盘信任位置，不支持用户自定义；非标准系统盘需经审核调整部署）。示例见 `trusted-agent-browser.admin.template.json`，将实际批准信息填入受保护记录，不使用样例值，不将实际记录放入项目或提交 GitHub：
 
 ```json
 {
+  "schemaVersion": 1,
   "path": "C:\\approved-tools\\agent-browser.exe",
-  "sha256": "替换为独立批准记录中的64位小写十六进制摘要",
-  "versionOutput": "替换为已确认的实际 --version 单行输出",
-  "fixtureOnly": true
+  "sha256": "独立批准记录中的64位小写十六进制摘要",
+  "versionOutput": "批准的实际 --version 单行输出"
 }
 ```
 
-Windows JSON 路径中的反斜线需要写成 `\\`。使用 UTF-8。若需确认已批准文件的摘要，在 PowerShell 中对实际文件运行 `Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\approved-tools\agent-browser.exe'`，与独立批准记录比对；不要仅凭计算出的摘要批准未知文件。版本输出必须准确，前后空白由适配器 trim 后比对，不接受任意额外 CLI 参数。
+管理员须确保 ProgramData、BusinessAutomation 目录、记录、工具及工程代码由受信任主体管理，普通测试账号无修改/替换权限（包括父目录、重解析点及二进制依赖）；不允许普通用户创建自己的可信记录。预检检查目录及文件非符号链接、规范路径、记录结构、独立路径/摘要和版本。Windows ACL、硬链接/重解析点全量检查、校验到启动间竞态及真实进程树尚未实测；程序不能证明 ACL 已部署，未确认时不得运行。Node.exe 同样必须由管理员批准并保护。旧本地批准模板仅保留历史/独立诊断兼容用途，不是新启动入口的信任来源。
 
-## 3. 一键执行
+## 3. 隔离与启动边界
 
-双击 `run-windows-fixture.cmd`：环境预检通过后确认隔离环境，输入 Y 开始。也可先双击 `check-windows-environment.cmd` 仅执行静态预检。前者不需要另开服务器窗口，会自动为每例启动随机回环端口、随机命名会话。报告自动保存 `reports/fixture-<随机ID>.json`，预检和正式测试分别生成报告。查看 `mode: windows-native-fixture`、`status: SUITE_PASSED/SUITE_FAILED` 的正式测试报告；`PREFLIGHT_PASSED` 仅说明静态预检通过。退出码 0 为候选用例全部符合预期，其他为失败或未运行。终端高级用法（在确认隔离前不要运行第二条）：
+管理员确认 Chrome/agent-browser 不复用任何已登录真实业务的会话，测试账号无真实凭证，业务网络隔离，仅允许本机合成页。测试包不修改系统 ACL 或网络。未经确认不得运行。命令行固定入口（仅授权测试账号，在确认隔离后执行）：
 
 ```powershell
 node scripts/windows-fixture-suite.mjs --check
 node scripts/windows-fixture-suite.mjs --isolated-fixture
 ```
 
-脚本固定使用本地 `native-fixture-approval.local.json`，不能通过参数传入任意 URL/CLI/脚本。Linux/macOS 上 Windows 入口明确拒绝（可运行自动化测试）。不需要安装 npm 依赖；dist 已编译。Windows 脚本未在本轮开发容器实测，须由独立审核者实测。
+预编译 dist 可直接运行。Windows 真实启动及 Chrome/agent-browser 兼容性仍待实测；Linux/macOS 上 Windows 入口拒绝，单元测试仅验证自动探测逻辑。T15 保持原生 CLI 唯一浏览器通道，未验证命令失败关闭，不降级。
 
 ## 4. 验收三例
 
@@ -55,4 +56,4 @@ R18 两轮逐项比较只能发现可观测、持续变化，不能证明原子�
 
 ## 6. 故障处理
 
-`LOCAL_CONFIG_CREATED`：编辑本地配置重试。`WINDOWS_NODE22_REQUIRED`：使用已批准的 Windows Node 22.16+。`LOCAL_APPROVAL_REQUIRED`：检查配置/JSON/路径/版本。`NATIVE_DIGEST_MISMATCH`/`NATIVE_EXECUTABLE_DENIED`：停止，核对批准记录。`CLI_VERSION_MISMATCH`：核对批准版本，不能盲目改成任意输出。`CLI_EXIT_FAILED`/`CLI_OUTPUT_UNSUPPORTED`/`CLI_REJECTED`：候选 CLI 命令组合可能与内网版本不兼容，请提交脱敏能力缺口，禁止降级浏览器操作方式。超时/取消后检查隔离与资源清理。
+`TRUSTED_APPROVAL_REQUIRED`：联系管理员部署独立批准记录；`TRUSTED_APPROVAL_INVALID`：核对受保护目录、文件格式及实际审批信息。`AGENT_BROWSER_NOT_FOUND` / `CHROME_NOT_FOUND`：补齐已批准安装路径或 PATH；`CLI_VERSION_PROBE_FAILED`：检查已批准 CLI 版本探测兼容性。`WINDOWS_NODE22_REQUIRED`：使用已批准的 Windows Node 22.16+。`LOCAL_APPROVAL_REQUIRED`：内部批准对象异常，停止并提交脱敏错误。`NATIVE_DIGEST_MISMATCH`/`NATIVE_EXECUTABLE_DENIED`：停止，核对批准记录。`CLI_VERSION_MISMATCH`：核对批准版本，不能盲目改成任意输出。`CLI_EXIT_FAILED`/`CLI_OUTPUT_UNSUPPORTED`/`CLI_REJECTED`：候选 CLI 命令组合可能与内网版本不兼容，请提交脱敏能力缺口，禁止降级浏览器操作方式。超时/取消后检查隔离与资源清理。

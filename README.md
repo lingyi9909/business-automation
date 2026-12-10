@@ -1,12 +1,12 @@
-# Business Automation V0.1.5 — Windows 内网合成验收包
+# Business Automation V0.1.6 — Windows 内网合成验收包
 
-PR #1 第三轮 PASS 仅限 V0.1.2 模拟原型；第四轮对 V0.1.4 原生 CLI 候选适配器 CONDITIONAL PASS。V0.1.5 针对 R18–R20 提供一键测试包，待独立代码审核及真实 Windows/agent-browser/Chrome 验收。完整 M02 未通过；不进入 M03，不合并 main，不开放正式 Execute Mode 或真实提交审批。
+PR #1 第三轮 PASS 仅限 V0.1.2 模拟原型；第四轮对 V0.1.4 原生 CLI 候选适配器 CONDITIONAL PASS。V0.1.5 针对 R18–R20 提供一键测试包；V0.1.6 仅优化自动探测及启动体验，待独立代码审核及真实 Windows/agent-browser/Chrome 验收。完整 M02 未通过；不进入 M03，不合并 main，不开放正式 Execute Mode 或真实提交审批。
 
 ## Windows 快速开始（无需安装 npm 依赖）
 
-1. 解压完整包到本地目录；使用已批准的 Node 22.16+（22.x）、既有原生 agent-browser.exe 与隔离 Chrome 环境。
-2. 将 `native-fixture-approval.template.json` 复制为 `native-fixture-approval.local.json`，填写批准的绝对规范路径、独立批准记录 SHA-256 与实际版本输出。第一次启动也会创建空白本地模板，随后停止。不要把本地批准文件提交仓库。
-3. 双击 `run-windows-fixture.cmd`，环境检查后确认隔离条件，自动执行正常、错误页面、重复定位三例。报告保存在 `reports/fixture-*.json`。预检可单独双击 `check-windows-environment.cmd`。
+1. 解压完整包到受控本地目录；使用已批准的 Node 22.16+（22.x）、既有原生 agent-browser.exe 与隔离 Chrome 环境。管理员需预先部署独立的 `C:\ProgramData\BusinessAutomation\trusted-agent-browser.json`（模板与说明见指南）。已有本地配置不作为可信批准记录。
+2. 双击 `run-windows-fixture.cmd`。自动从 PATH 查找工具，核对批准摘要后探测版本，检测 Node/Chrome；程序内部生成运行配置，无需用户编辑 JSON。
+3. 确认隔离条件后自动执行正常、错误页面、重复定位三例。报告保存在 `reports/fixture-*.json`。预检可单独双击 `check-windows-environment.cmd`。检测失败或缺少批准时停止并提示联系管理员或补齐已批准工具的 PATH。
 
 详见 [Windows 使用及审核说明](docs/windows-fixture-guide.md)。测试只允许程序生成的回环合成页，无真实业务 URL、账号、提交、自动保存、模型调用或浏览器旁路。`FIXTURE_VERIFIED` 仅代表两轮逐项回读观察一致；非原子快照，不证明字段同时一致。测试失败不继续该会话；报告 `cleanupStatus:UNCONFIRMED` 时由操作员本地确认清理。不得将 `SUITE_PASSED` 当作完整 M02 验收。
 
@@ -14,7 +14,7 @@ PR #1 第三轮 PASS 仅限 V0.1.2 模拟原型；第四轮对 V0.1.4 原生 CLI
 |---|---|
 | 确定性执行器、字段绑定、签名验证原型 | Mock；V0.1.2 独立审核 PASS |
 | 原生 CLI 参数映射、定位、回读、超时及拒绝 | 候选代码 + Linux CLI 进程替身；V0.1.4 第四轮条件通过 |
-| Windows 一键入口、报告与负例 | V0.1.5 代码及套件逻辑测试；Windows 待实测 |
+| Windows 一键入口、报告与负例 | V0.1.6 代码及套件逻辑测试；Windows 待实测 |
 | 实际 agent-browser/Chrome | 用户确认基础命令；本项目实际适配、结构化输出及性能待验收 |
 | 原子性、batch、后台 daemon 清理、Windows 权限 | 未验证；R18/R19 待能力证据及审核 |
 | 真实业务、TeamAI、正式 Execute Mode | 未开放；M03–M06 未启动 |
