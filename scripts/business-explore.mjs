@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {discoverWindowsEnvironment} from './windows-fixture-preflight.mjs';
 import {checkCommand,redactRefs,allowTarget} from './business-explore-core.mjs';
+import {validateDraft} from './business-project.mjs';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const fail=code=>{throw Error(code)};
 const id=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(s)&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(s);
@@ -58,7 +59,7 @@ function main(){
  const sameRef=(rs,desc)=>{const hits=Object.entries(rs).filter(([,r])=>key(r)===key(desc));if(hits.length!==1)fail('LOGIN_MARKER_REQUIRED');return '@'+hits[0][0]};
  const resolveOld=(rs,t)=>{const old=state.lastRefs?.find(x=>x.ref===t);if(!old||old.name.includes('[REDACTED]'))fail('STALE_REFERENCE');return sameRef(rs,old)};
  const compare=(actual,expected)=>actual===expected;
- const checkIdentity=rs=>{const hits=Object.entries(rs).filter(([,r])=>r.name===c.credential.expectedIdentity);if(hits.length!==1)fail('IDENTITY_MISMATCH');const text=n.invoke(['get','text','@'+hits[0][0]]).text;if(text!==c.credential.expectedIdentity)fail('IDENTITY_MISMATCH');n.scope();return true};
+ const checkIdentity=(rs,ref)=>{let target=ref;if(!target&&state.identityLocator)target=sameRef(rs,state.identityLocator);if(!target){const hits=Object.entries(rs).filter(([,r])=>r.name===c.credential.expectedIdentity);if(hits.length!==1)fail('IDENTITY_MISMATCH');target='@'+hits[0][0]}const text=n.invoke(['get','text',target]).text;if(text!==c.credential.expectedIdentity)fail('IDENTITY_MISMATCH');n.scope();return true};
  const metrics=()=>({cliCalls:state.cliCalls,snapshots:state.snapshots,batches:state.batches,readbacks:state.readbacks,modelCalls:null,durationMs:Date.now()-state.startedAt});
  let output;
  if(op==='start'){n.invoke(['open',c.startUrl??c.origin]);output=refsOut(n.snapshot())}
@@ -69,7 +70,7 @@ function main(){
  if(state.phase!=='LOGIN_PAGE'||args.length!==5||new Set(args).size!==5)fail('LOGIN_PHASE_INVALID');
  const rs=n.snapshot();const [u,p,get,code,login]=args.map(a=>pick(rs,resolveOld(rs,a)));
  if(!['textbox','searchbox'].includes(u.role)||p.role!=='textbox'||code.role!=='textbox'||get.role!=='button'||login.role!=='button'||!/验证码|captcha|verification code/i.test(get.name)||!/登录|log in|sign in/i.test(login.name))fail('LOGIN_MARKER_REQUIRED');
- state.beforeKeys=redactRefs(rs,secrets).filter(x=>!x.name.includes('[REDACTED]')).map(key);state.loginLocators={username:u,password:p,captchaRequest:get,captcha:code,login};state.phase='LOGIN_IN_PROGRESS';save(path,state);
+ state.beforeKeys=redactRefs(rs,secrets).filter(x=>!x.name.includes('[REDACTED]')).map(key);state.loginPageFeatures=[u,login];state.loginLocators={username:u,password:p,captchaRequest:get,captcha:code,login};state.phase='LOGIN_IN_PROGRESS';save(path,state);
  n.batch([['fill',sameRef(rs,u),secrets[0]],['fill',sameRef(rs,p),secrets[1]]]);const after=n.snapshot();n.invoke(['click',sameRef(after,get)]);state.phase='CAPTCHA_REQUESTED';output=refsOut(n.snapshot());
  }
  else if(op==='login-complete'){
@@ -79,19 +80,32 @@ function main(){
  state.phase='LOGIN_IN_PROGRESS';state.captchaReady=marker;save(path,state);
  n.batch([['fill',sameRef(rs,state.loginLocators.captcha),secrets[2]]]);const after=n.snapshot();sameRef(after,marker);n.invoke(['click',sameRef(after,state.loginLocators.login)]);state.phase='LOGIN_SUBMITTED';output=refsOut(n.snapshot());
  }
- else if(op==='login-verify'&&args.length===0){
+ else if(op==='login-verify'&&args.length<=1){
  if(state.phase!=='LOGIN_SUBMITTED')fail('LOGIN_PHASE_INVALID');
- const rs=n.snapshot();checkIdentity(rs);state.phase='AUTHENTICATED';output=refsOut(rs);
+ const rs=n.snapshot();const target=args.length?resolveOld(rs,args[0]):undefined;checkIdentity(rs,target);if(target)state.identityLocator=pick(rs,target);state.phase='AUTHENTICATED';output=refsOut(rs);
+ }
+ else if(op==='record-login'&&args.length===2){
+ if(state.phase!=='AUTHENTICATED'||!state.loginLocators||!id(args[0]))fail('LOGIN_PHASE_INVALID');const rs=n.snapshot();checkIdentity(rs);const success=pick(rs,resolveOld(rs,args[1]));
+ if(state.beforeKeys.includes(key(success)))fail('LOGIN_MARKER_REQUIRED');
+ const base=join(root,'business-assets','local','systems',systemId),planPath=join(base,'login-plan.json');const old=load(planPath);if(old.status!=='DRAFT'||old.systemId!==systemId)fail('LOGIN_MARKER_REQUIRED');
+ const plan={...old,pageFeatures:state.loginPageFeatures,locators:{...state.loginLocators,ready:state.captchaReady,success,...(state.identityLocator?{identity:state.identityLocator}:{})},captchaReady:{target:'ready',expected:'visible',timeoutMs:15000},success:{target:'success',expected:'visible',timeoutMs:15000},identity:state.identityLocator?{target:'identity',expected:'identity-match'}:null,unverified:['failure marker','expired marker',...(state.identityLocator?[]:['stable identity locator'])]};
+ save(planPath,plan);try{validateDraft(root,systemId,args[0])}catch(e){save(planPath,old);throw e}output={...refsOut(rs),loginAsset:'DRAFT_STRUCTURE_VALID',identityLocator:state.identityLocator?'VERIFIED':'UNVERIFIED'};
  }
  else if(op==='reuse-login'&&args.length===0){
  if(state.phase!=='LOGIN_PAGE')fail('LOGIN_PHASE_INVALID');const rs=n.snapshot();checkIdentity(rs);state.phase='AUTHENTICATED';output=refsOut(rs)
  }
  else if(op==='logout'&&args.length===1){
  if(state.phase!=='AUTHENTICATED')fail('LOGIN_REQUIRED');const rs=n.snapshot();checkIdentity(rs);const target=resolveOld(rs,args[0]),r=pick(rs,target);if(!/退出|注销|sign out|log out/i.test(r.name))fail('EXPLORATION_ACTION_DENIED');
- n.invoke(['click',target]);state.phase='LOGOUT_PENDING';output=refsOut(n.snapshot());
+ state.logoutLocator=r;n.invoke(['click',target]);state.phase='LOGOUT_PENDING';output=refsOut(n.snapshot());
+ }
+ else if(op==='logout-confirm'&&args.length===1){
+ if(state.phase!=='LOGOUT_PENDING'||state.logoutConfirmed)fail('LOGIN_PHASE_INVALID');const rs=n.snapshot(),target=resolveOld(rs,args[0]),r=pick(rs,target);if(!Array.isArray(c.safeButtons)||!c.safeButtons.includes(r.name)||!/^(确定|确认|退出|确认退出|OK|Confirm|Sign out|Log out)$/i.test(r.name))fail('BUTTON_NOT_CONFIRMED_SAFE');state.logoutConfirmed=true;state.logoutConfirmLocator=r;save(path,state);n.invoke(['click',target]);output=refsOut(n.snapshot());
  }
  else if(op==='logout-verify'&&args.length===0){
  if(state.phase!=='LOGOUT_PENDING')fail('LOGIN_PHASE_INVALID');const rs=n.snapshot();if(Object.values(rs).some(r=>r.name===secrets[3])||!state.loginLocators)fail('IDENTITY_MISMATCH');sameRef(rs,state.loginLocators.username);sameRef(rs,state.loginLocators.login);state.phase='LOGGED_OUT';output=refsOut(rs)
+ }
+ else if(op==='record-logout'&&args.length===1){
+ if(state.phase!=='LOGGED_OUT'||!state.logoutLocator||!id(args[0]))fail('LOGIN_PHASE_INVALID');const file=join(root,'business-assets','local','systems',systemId,'logout-plan.json'),old=load(file);if(old.status!=='DRAFT'||old.systemId!==systemId)fail('LOGIN_MARKER_REQUIRED');const plan={...old,locators:{logout:state.logoutLocator,...(state.logoutConfirmLocator?{confirm:state.logoutConfirmLocator}:{}),login:state.loginLocators.login},success:{target:'login',expected:'visible',timeoutMs:15000},unverified:['logout page features','failure marker']};save(file,plan);try{validateDraft(root,systemId,args[0])}catch(e){save(file,old);throw e}output={status:state.phase,logoutAsset:'DRAFT_STRUCTURE_VALID'};
  }
  else{
  if(state.phase!=='AUTHENTICATED')fail('LOGIN_REQUIRED');
