@@ -84,47 +84,47 @@
     {
       "action": "edit",
       "resource": "business-assets/local/systems/*/system.json",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "edit",
       "resource": "business-assets/local/systems/*/login-plan.json",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "edit",
       "resource": "business-assets/local/systems/*/logout-plan.json",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "edit",
       "resource": "business-assets/local/businesses/*/manifest.json",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "edit",
       "resource": "business-assets/local/businesses/*/business-plan.json",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "edit",
       "resource": "business-assets/local/businesses/*/input-schema.json",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "edit",
       "resource": "business-assets/local/businesses/*/test-cases.json",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "edit",
       "resource": "business-assets/local/businesses/*/SKILL.md",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "edit",
       "resource": "business-assets/local/businesses/*/exploration-report.md",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "skill",
@@ -154,6 +154,31 @@
     {
       "action": "question",
       "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "node scripts/business-explore.mjs *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "node scripts/business-project.mjs scaffold *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "node scripts/business-project.mjs validate *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "node scripts/business-project.mjs status",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "docs/opencode-v022.md",
       "effect": "allow"
     }
   ],
@@ -311,6 +336,31 @@
     {
       "action": "tool.use",
       "resource": "question:*",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:node scripts/business-explore.mjs *",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:node scripts/business-project.mjs scaffold *",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:node scripts/business-project.mjs validate *",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:node scripts/business-project.mjs status",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:docs/opencode-v022.md",
       "effect": "allow"
     }
   ]
