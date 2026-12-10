@@ -49,13 +49,14 @@ function main(){
  path=join(sd,session+'.json');if(!existsSync(path))fail('SESSION_NOT_FOUND');
  writeFileSync(path+'.lock','',{flag:'wx'});locked=true;
  state=load(path);if(state.systemId!==systemId||state.session!==session)fail('SESSION_NOT_FOUND');
- if(state.phase==='STOPPED'&&op!=='close')fail('SESSION_STOPPED');
+ if((state.phase==='STOPPED'||state.phase==='LOGIN_IN_PROGRESS')&&op!=='close')fail('SESSION_STOPPED');
  }
  const n=native(exe,dir,state,c.origin);
- const refsOut=r=>({status:state.phase,session:state.session,refs:redactRefs(r,secrets)});
- const pick=(r,t)=>{if(!refOk(t??'')||!r[t.slice(1)])fail('STALE_REFERENCE');return r[t.slice(1)]};
+ const refsOut=r=>{const safe=redactRefs(r,secrets);state.lastRefs=safe;return {status:state.phase,session:state.session,refs:safe}};
+ const pick=(r,t)=>{if(!refOk(t??'')||!r[t.slice(1)])fail('STALE_REFERENCE');const v=r[t.slice(1)];return {role:v.role,name:v.name}};
  const key=r=>JSON.stringify([r.role,r.name]);
  const sameRef=(rs,desc)=>{const hits=Object.entries(rs).filter(([,r])=>key(r)===key(desc));if(hits.length!==1)fail('LOGIN_MARKER_REQUIRED');return '@'+hits[0][0]};
+ const resolveOld=(rs,t)=>{const old=state.lastRefs?.find(x=>x.ref===t);if(!old||old.name.includes('[REDACTED]'))fail('STALE_REFERENCE');return sameRef(rs,old)};
  const compare=(actual,expected)=>actual===expected;
  const checkIdentity=rs=>{const hits=Object.entries(rs).filter(([,r])=>r.name===c.credential.expectedIdentity);if(hits.length!==1)fail('IDENTITY_MISMATCH');const text=n.invoke(['get','text','@'+hits[0][0]]).text;if(text!==c.credential.expectedIdentity)fail('IDENTITY_MISMATCH');n.scope();return true};
  const metrics=()=>({cliCalls:state.cliCalls,snapshots:state.snapshots,batches:state.batches,readbacks:state.readbacks,modelCalls:null,durationMs:Date.now()-state.startedAt});
@@ -66,14 +67,14 @@ function main(){
  else if(op==='observe'&&args.length===0){output=refsOut(n.snapshot())}
  else if(op==='login-start'){
  if(state.phase!=='LOGIN_PAGE'||args.length!==5||new Set(args).size!==5)fail('LOGIN_PHASE_INVALID');
- const rs=n.snapshot();const [u,p,get,code,login]=args.map(a=>pick(rs,a));
+ const rs=n.snapshot();const [u,p,get,code,login]=args.map(a=>pick(rs,resolveOld(rs,a)));
  if(!['textbox','searchbox'].includes(u.role)||p.role!=='textbox'||code.role!=='textbox'||get.role!=='button'||login.role!=='button'||!/验证码|captcha|verification code/i.test(get.name)||!/登录|log in|sign in/i.test(login.name))fail('LOGIN_MARKER_REQUIRED');
- state.beforeKeys=Object.values(rs).map(key);state.loginLocators={username:u,password:p,captchaRequest:get,captcha:code,login};state.phase='LOGIN_IN_PROGRESS';save(path,state);
+ state.beforeKeys=redactRefs(rs,secrets).filter(x=>!x.name.includes('[REDACTED]')).map(key);state.loginLocators={username:u,password:p,captchaRequest:get,captcha:code,login};state.phase='LOGIN_IN_PROGRESS';save(path,state);
  n.batch([['fill',sameRef(rs,u),secrets[0]],['fill',sameRef(rs,p),secrets[1]]]);const after=n.snapshot();n.invoke(['click',sameRef(after,get)]);state.phase='CAPTCHA_REQUESTED';output=refsOut(n.snapshot());
  }
  else if(op==='login-complete'){
  if(state.phase!=='CAPTCHA_REQUESTED'||args.length!==1)fail('LOGIN_PHASE_INVALID');
- const rs=n.snapshot(),marker=pick(rs,args[0]);
+ const rs=n.snapshot(),marker=pick(rs,resolveOld(rs,args[0]));
  if(state.beforeKeys.includes(key(marker))||Object.values(state.loginLocators).some(x=>key(x)===key(marker)))fail('CAPTCHA_NOT_READY');
  state.phase='LOGIN_IN_PROGRESS';state.captchaReady=marker;save(path,state);
  n.batch([['fill',sameRef(rs,state.loginLocators.captcha),secrets[2]]]);const after=n.snapshot();sameRef(after,marker);n.invoke(['click',sameRef(after,state.loginLocators.login)]);state.phase='LOGIN_SUBMITTED';output=refsOut(n.snapshot());
@@ -86,8 +87,8 @@ function main(){
  if(state.phase!=='LOGIN_PAGE')fail('LOGIN_PHASE_INVALID');const rs=n.snapshot();checkIdentity(rs);state.phase='AUTHENTICATED';output=refsOut(rs)
  }
  else if(op==='logout'&&args.length===1){
- if(state.phase!=='AUTHENTICATED')fail('LOGIN_REQUIRED');const rs=n.snapshot();checkIdentity(rs);const r=pick(rs,args[0]);if(!/退出|注销|sign out|log out/i.test(r.name))fail('EXPLORATION_ACTION_DENIED');
- n.invoke(['click',args[0]]);state.phase='LOGOUT_PENDING';output=refsOut(n.snapshot());
+ if(state.phase!=='AUTHENTICATED')fail('LOGIN_REQUIRED');const rs=n.snapshot();checkIdentity(rs);const target=resolveOld(rs,args[0]),r=pick(rs,target);if(!/退出|注销|sign out|log out/i.test(r.name))fail('EXPLORATION_ACTION_DENIED');
+ n.invoke(['click',target]);state.phase='LOGOUT_PENDING';output=refsOut(n.snapshot());
  }
  else if(op==='logout-verify'&&args.length===0){
  if(state.phase!=='LOGOUT_PENDING')fail('LOGIN_PHASE_INVALID');const rs=n.snapshot();if(Object.values(rs).some(r=>r.name===secrets[3])||!state.loginLocators)fail('IDENTITY_MISMATCH');sameRef(rs,state.loginLocators.username);sameRef(rs,state.loginLocators.login);state.phase='LOGGED_OUT';output=refsOut(rs)
@@ -95,18 +96,18 @@ function main(){
  else{
  if(state.phase!=='AUTHENTICATED')fail('LOGIN_REQUIRED');
  const rs=n.snapshot();const approved=Array.isArray(c.safeButtons)?c.safeButtons:[];
- const validate=(kind,a)=>{const cmd=checkCommand(kind,a),r=pick(rs,a[0]);allowTarget(kind,r,approved);if(a.slice(1).some(x=>secrets.includes(x)))fail('SECRET_IN_INPUT');return cmd};
+ const validate=(kind,a)=>{const current=resolveOld(rs,a[0]);const cmd=checkCommand(kind,[current,...a.slice(1)]),r=pick(rs,current);allowTarget(kind,r,approved);if(a.slice(1).some(x=>secrets.some(secret=>x.includes(secret))))fail('SECRET_IN_INPUT');return cmd};
  if(op==='batch'){
  if(args.length!==1)fail('INVALID_ARGUMENTS');const list=decode(args[0]);if(!Array.isArray(list)||!list.length||list.length>30||list.some(x=>!Array.isArray(x)||!['fill','select'].includes(x[0])))fail('BATCH_LIMIT');
  const cmds=list.map(x=>validate(x[0],x.slice(1)));n.batch(cmds);const after=n.snapshot();const reads=cmds.map(x=>['get','value',sameRef(after,pick(rs,x[1]))]);const values=n.batch(reads);for(let i=0;i<values.length;i++){state.readbacks++;if(!compare(values[i].value,cmds[i][2]))fail('READBACK_MISMATCH')}output={...refsOut(after),readback:'VERIFIED',verifiedFields:cmds.length};
  }else{
- const cmd=validate(op,args);const result=n.invoke(cmd);n.scope();
- if(op==='read'){const v=result.value;if(typeof v!=='string')fail('CLI_OUTPUT_UNSUPPORTED');state.readbacks++;output={status:state.phase,ref:args[0],matchesSecret:secrets.includes(v),value:secrets.includes(v)?'[REDACTED]':v}}
+ const cmd=validate(op,op==='read'?args.slice(0,1):args);if(op==='read'&&(args.length!==2||secrets.some(secret=>args[1].includes(secret))))fail('INVALID_ARGUMENTS');const result=n.invoke(cmd);n.scope();
+ if(op==='read'){const v=result.value;if(typeof v!=='string')fail('CLI_OUTPUT_UNSUPPORTED');state.readbacks++;output={status:state.phase,ref:args[0],readback:v===args[1]?'VERIFIED':'FAILED'}}
  else output=refsOut(n.snapshot());
  }
  }
  save(path,state);console.log(JSON.stringify({...output,metrics:metrics(),executionAuthorized:false}));
- }catch(e){if(state&&path&&locked&&state.phase!=='CLOSED'){state.phase='STOPPED';save(path,state)}throw e}
+ }catch(e){if(state&&path&&(locked||op==='start')&&state.phase!=='CLOSED'){state.phase='STOPPED';save(path,state)}throw e}
  finally{if(locked&&path)rmSync(path+'.lock',{force:true});rmSync(dir,{recursive:true,force:true})}
 }
 mainGuard();
