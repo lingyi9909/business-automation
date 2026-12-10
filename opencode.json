@@ -1,3 +1,317 @@
 {
-  "default_agent": "business-browser"
+  "default_agent": "business-browser",
+  "permissions": [
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "AGENTS.md",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "docs/opencode-v020.md",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "docs/business-asset-contract-v020.md",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "docs/opencode-permission-review-v021.md",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "docs/exploration-handoff-v021.md",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "business-assets/templates/**",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "business-assets/local/systems/*/system.json",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "business-assets/local/systems/*/login-plan.json",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "business-assets/local/systems/*/logout-plan.json",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "business-assets/local/businesses/*/manifest.json",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "business-assets/local/businesses/*/business-plan.json",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "business-assets/local/businesses/*/input-schema.json",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "business-assets/local/businesses/*/test-cases.json",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "business-assets/local/businesses/*/SKILL.md",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "business-assets/local/businesses/*/exploration-report.md",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "business-assets/local/systems/*/system.json",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "business-assets/local/systems/*/login-plan.json",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "business-assets/local/systems/*/logout-plan.json",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "business-assets/local/businesses/*/manifest.json",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "business-assets/local/businesses/*/business-plan.json",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "business-assets/local/businesses/*/input-schema.json",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "business-assets/local/businesses/*/test-cases.json",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "business-assets/local/businesses/*/SKILL.md",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "business-assets/local/businesses/*/exploration-report.md",
+      "effect": "ask"
+    },
+    {
+      "action": "skill",
+      "resource": "business-exploration",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "business-execution",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "business-login",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "business-logout",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "agent-browser",
+      "effect": "allow"
+    },
+    {
+      "action": "question",
+      "resource": "*",
+      "effect": "allow"
+    }
+  ],
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:AGENTS.md",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:docs/opencode-v020.md",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:docs/business-asset-contract-v020.md",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:docs/opencode-permission-review-v021.md",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:docs/exploration-handoff-v021.md",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:business-assets/templates/**",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:business-assets/local/systems/*/system.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:business-assets/local/systems/*/login-plan.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:business-assets/local/systems/*/logout-plan.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:business-assets/local/businesses/*/manifest.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:business-assets/local/businesses/*/business-plan.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:business-assets/local/businesses/*/input-schema.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:business-assets/local/businesses/*/test-cases.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:business-assets/local/businesses/*/SKILL.md",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:business-assets/local/businesses/*/exploration-report.md",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:business-assets/local/systems/*/system.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:business-assets/local/systems/*/login-plan.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:business-assets/local/systems/*/logout-plan.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:business-assets/local/businesses/*/manifest.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:business-assets/local/businesses/*/business-plan.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:business-assets/local/businesses/*/input-schema.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:business-assets/local/businesses/*/test-cases.json",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:business-assets/local/businesses/*/SKILL.md",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:business-assets/local/businesses/*/exploration-report.md",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "skill:business-exploration",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "skill:business-execution",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "skill:business-login",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "skill:business-logout",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "skill:agent-browser",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "question:*",
+      "effect": "allow"
+    }
+  ]
 }

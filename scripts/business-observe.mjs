@@ -27,7 +27,7 @@ export function observe(s,invoke){
     // Accessible names can still contain data: output for operator review only.
     const k=JSON.stringify([r.role,r.name]);counts.set(k,(counts.get(k)??0)+1);
   }
-  return {status:'OPERATOR_REVIEW_REQUIRED',executionAuthorized:false,atomicityVerified:false,cliCommands:3,snapshots:1,modelCallsFromProgram:0,observations:[...counts].map(([k,count])=>{const [role,name]=JSON.parse(k);return {role,name,count};})};
+  return {status:'OPERATOR_REVIEW_REQUIRED',modelInputAuthorized:false,executionAuthorized:false,atomicityVerified:false,cliCommands:3,snapshots:1,modelCallsFromProgram:0,observations:[...counts].map(([k,count])=>{const [role,name]=JSON.parse(k);return {role,name,count};})};
 }
 function nativeInvoker(path,s,dir){const config=join(dir,'agent-browser.json');writeFileSync(config,'{}',{flag:'wx'});const env={};const allow=new Set(['path','systemroot','windir','systemdrive','programfiles','programfiles(x86)','programw6432','localappdata','appdata','userprofile','home','tmp','temp','tmpdir','lang','lc_all']);for(const [k,v] of Object.entries(process.env))if(allow.has(k.toLowerCase())&&v!==undefined)env[k]=v;
   return cmd=>{if(!['get,url','snapshot'].includes(cmd.join(',')))fail('NATIVE_OPERATION_DENIED');const r=spawnSync(path,['--config',config,'--session',s.session,'--allowed-domains',s.host,'--json',...cmd],{shell:false,windowsHide:true,windowsVerbatimArguments:false,cwd:dir,env,encoding:'utf8',timeout:15000,maxBuffer:256*1024,killSignal:'SIGKILL',stdio:['ignore','pipe','pipe']});if(r.error?.code==='ETIMEDOUT')fail('ACTION_TIMEOUT');if(r.error||r.status!==0)fail('CLI_FAILED');return r.stdout;};}

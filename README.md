@@ -1,9 +1,9 @@
-# Business Automation V0.2.0 — 第一批 OpenCode 原生集成与业务资产草稿
+# Business Automation V0.2.1 — 第一批 R24–R28 定向整改 OpenCode 原生集成与业务资产草稿
 
 V0.1.11 用户报告真实 Windows Node24 complex 11阶段通过（76.732秒/159 CLI/14回读）。本批不改合成执行器；只交付 OpenCode 项目配置、Agent、2个 Command、4个公共 Skill、操作员辅助只读观察、登录/退出/会话契约及资产草稿脚手架。真实自动登录与通用业务执行待第二批，不开放正式执行、提交和审批。
 
-- 双击 `run-windows-opencode.cmd`，在项目根目录使用现有私有模型，确认 business-browser 与权限生效。真实 OpenCode 版本发现及权限需独立验收。
-- `/business-explore`：第一批由操作员先在授权隔离测试会话登录/导航，使用 `run-windows-explore-observe.cmd` 只读观察，人工脱敏后由 Agent 生成 DRAFT。
+- 双击 `run-windows-opencode.cmd`，在项目根目录使用现有私有模型，确认 business-browser 与权限生效。先完成 [R24 权限负例验收](docs/opencode-permission-review-v021.md)，实际 OpenCode 未通过前不开展真实探索。
+- 无参数 `/business-explore` 后使用普通消息提供脱敏结构：第一批由操作员先在授权隔离测试会话登录/导航，使用 `run-windows-explore-observe.cmd` 只读观察，按 [人工交接规范](docs/exploration-handoff-v021.md) 脱敏后由 Agent 生成 DRAFT；禁止自动读取原始 reports/。
 - `/business-execute`：明确禁用；不读取凭证、不操作真实浏览器。
 - 原有合成测试入口保留，Node >=22.16.0（含24.x），无新增运行依赖。
 
