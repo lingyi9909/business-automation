@@ -6,19 +6,22 @@ import { createHash, randomUUID } from 'node:crypto';
 import { realpathSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { basename, isAbsolute, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { readLimited, validateConfig, validateTask, configDigest, parameterField } from './config.js';
 import { RunnerError, fail, Locator } from './types.js';
+import { validateComplexPlan, fixtureSelector, ComplexStage } from './complex-fixture-plan.js';
 
 /** 仅合成页候选契约，不实现 mock BrowserAdapter 的原子快照接口。 */
-export type FixturePage = 'form' | 'other' | 'duplicate' | 'form10' | 'form20' | 'form30';
+export type FixturePage = 'form' | 'other' | 'duplicate' | 'form10' | 'form20' | 'form30' | 'complex-menu';
 type FixtureStrategy = 'baseline'|'batch'|'batch-probe'|'compact-probe';
-const fixturePages = ['form','other','duplicate','form10','form20','form30'];
+export type FixtureProgress = {phase:string;command:string|null;commandIndex:number;elapsedMs:number;target:string|null};
+const fixturePages = ['form','other','duplicate','form10','form20','form30','complex-menu'];
 export type OperatorApproval = {path:string;sha256:string;versionOutput:string;fixtureOnly:true};
 // 安装工具合成测试模式：由操作员确认，不是正式业务授权。
 type InstalledFixture = {path:string;fixtureOnly:true};
 type FixtureTool = OperatorApproval | InstalledFixture;
-export type FixtureOptions = {operationTimeoutMs?:number;stageTimeoutMs?:number;signal?:AbortSignal;page?:FixturePage;strategy?:FixtureStrategy;warmRuns?:number};
-type NativeCommand = {kind:'version'|'open'|'snapshot'|'compact'|'url'|'close'} | {kind:'value';ref:string} | {kind:'fill'|'select';ref:string;value:string};
+export type FixtureOptions = {operationTimeoutMs?:number;stageTimeoutMs?:number;signal?:AbortSignal;page?:FixturePage;strategy?:FixtureStrategy;warmRuns?:number;progress?:(event:FixtureProgress)=>void};
+type NativeCommand = {kind:'version'|'open'|'snapshot'|'compact'|'url'|'close'} | {kind:'value';ref:string} | {kind:'fill'|'select';ref:string;value:string} | {kind:'click'|'check'|'uncheck'|'checked'|'count'|'wait'|'wait-hidden';ref:string};
 type Ref = {role:string;name:string};
 type Metrics = {commands:number;batchCalls:number;batchCommands:number;snapshots:number;cliElapsedMs:number;writeAttempts:number;writeAcknowledged:number;readbacks:number;readbackPasses:number;digestChecks:number;digestElapsedMs:number;processElapsedMs:number;errors:number;retries:0};
 const cleanObject=(x:unknown): x is Record<string,unknown> => !!x && typeof x==='object' && !Array.isArray(x) && !types.isProxy(x) && (Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null);
@@ -68,7 +71,7 @@ function refs(data:Record<string,unknown>):Readonly<Record<string,Ref>> {
   }
   return Object.freeze(out);
 }
-function resolveUnique(map:Readonly<Record<string,Ref>>,l:Locator):string {
+function resolveUnique(map:Readonly<Record<string,Ref>>,l:Pick<Ref,"role"|"name">):string {
   const m=Object.keys(map).filter(k=>map[k].role===l.role&&map[k].name===l.name);
   if(m.length!==1)return err(m.length?'LOCATOR_AMBIGUOUS':'LOCATOR_NOT_FOUND');return m[0];
 }
@@ -83,7 +86,8 @@ function childEnv():NodeJS.ProcessEnv {
 /** 只支持专用、无凭证、与业务网络隔离的测试账户；不允许使用已有会话。 */
 class AgentBrowserAdapter {
   readonly #approval:Readonly<FixtureTool>;
-  readonly #url:string;
+  #url:string;
+  readonly #complex:boolean;
   readonly #dir:string;
   readonly #configPath:string;
   readonly #session='ba-fixture-'+randomUUID();
@@ -95,30 +99,43 @@ class AgentBrowserAdapter {
   #opened=false;
   #closed=false;
   #versionChecked=false;
+  #phase="startup";
+  #lastCommand:string|null=null;
+  #lastTarget:string|null=null;
+  #phaseDeadline=Infinity;
+  readonly #started=performance.now();
+  readonly #progress?:FixtureOptions["progress"];
   readonly #metrics:Metrics={commands:0,batchCalls:0,batchCommands:0,snapshots:0,cliElapsedMs:0,writeAttempts:0,writeAcknowledged:0,readbacks:0,readbackPasses:0,digestChecks:0,digestElapsedMs:0,processElapsedMs:0,errors:0,retries:0};
   constructor(raw:unknown,port:number,page:FixturePage,options:FixtureOptions={}) {
     this.#approval=approval(raw);
     if(!Number.isInteger(port)||port<1||port>65535||!fixturePages.includes(page))err('PARAMETER_INVALID');
     this.#url=`http://127.0.0.1:${port}/${page}.html`;
+    this.#complex=page==='complex-menu';
     this.#timeout=bounded(options.operationTimeoutMs,15000,60000);
     this.#deadline=performance.now()+bounded(options.stageTimeoutMs,180000,600000);
     this.#signal=options.signal;
+    this.#progress=options.progress;
     this.#dir=mkdtempSync(join(tmpdir(),'ba-native-fixture-'));
     this.#configPath=join(this.#dir,'agent-browser.json');
     try{writeFileSync(this.#configPath,'{}',{flag:'wx',mode:0o600});}catch(e){rmSync(this.#dir,{recursive:true,force:true});throw e;}
   }
   get session(){return this.#session;}
+  get diagnostic():FixtureProgress{return {phase:this.#phase,command:this.#lastCommand,commandIndex:this.#metrics.commands,target:this.#lastTarget,elapsedMs:Math.round(performance.now()-this.#started)};}
+  #notify(){this.#progress?.(this.diagnostic);}
+  #setPhase(phase:string){this.#phase=phase;this.#lastCommand=null;this.#lastTarget=null;this.#notify();}
   get metrics(){return Object.freeze({...this.#metrics,cliElapsedMs:Math.round(this.#metrics.cliElapsedMs),digestElapsedMs:Math.round(this.#metrics.digestElapsedMs),processElapsedMs:Math.round(this.#metrics.processElapsedMs)});}
   recordFailure(){this.#metrics.errors++;}
   get closeAcknowledged(){return this.#closed;}
   get sessionMayExist(){return this.#opened;}
   #check(end=this.#deadline):void {
     if(this.#signal?.aborted)err('CANCELLED');
-    if(performance.now()>=this.#deadline)err('STAGE_TIMEOUT');
+    if(performance.now()>=Math.min(this.#deadline,this.#phaseDeadline))err('STAGE_TIMEOUT');
     if(performance.now()>=end)err('ACTION_TIMEOUT');
     if(this.#stopped)err('ADAPTER_STOPPED');
   }
-  // 私有映射：没有传入任意 argv 的公开入口；不执行 eval、click、submit 或外部 URL；batch 仅复用此处内部结构化映射。
+  // 合成复杂页仅允许预设的非提交型操作。旧静态模式不开放点击/勾选/等待。
+  #target(v:string):string{return this.#complex&&v.startsWith('#')?fixtureSelector(v):refToken(v);}
+  // 私有结构化映射：没有任意 argv、eval、脚本或业务 URL 的入口。
   #args(c:NativeCommand):string[] {
     if(c.kind==='version')return ['--config',this.#configPath,'--version'];
     const prefix=['--config',this.#configPath,'--session',this.#session,'--allowed-domains','127.0.0.1','--json'];
@@ -127,8 +144,12 @@ class AgentBrowserAdapter {
       case 'snapshot':return [...prefix,'snapshot'];
       case 'compact':return [...prefix,'snapshot','-c'];
       case 'url':return [...prefix,'get','url'];
-      case 'value':return [...prefix,'get','value',refToken(c.ref)];
-      case 'fill':case 'select':return [...prefix,c.kind,refToken(c.ref),literal(c.value)];
+      case 'value':return [...prefix,'get','value',this.#target(c.ref)];
+      case 'fill':case 'select':return [...prefix,c.kind,this.#target(c.ref),literal(c.value)];
+      case 'click':case 'check':case 'uncheck':if(!this.#complex)return err('NATIVE_OPERATION_DENIED');return [...prefix,c.kind,refToken(c.ref)];
+      case 'checked':if(!this.#complex)return err('NATIVE_OPERATION_DENIED');return [...prefix,'is','checked',refToken(c.ref)];
+      case 'count':if(!this.#complex)return err('NATIVE_OPERATION_DENIED');return [...prefix,'get','count',fixtureSelector(c.ref)];
+      case 'wait':case 'wait-hidden':if(!this.#complex)return err('NATIVE_OPERATION_DENIED');return [...prefix,'wait',fixtureSelector(c.ref),...(c.kind==='wait-hidden'?['--state','hidden']:[])];
       case 'close':return [...prefix,'close'];
       default:return err('NATIVE_OPERATION_DENIED');
     }
@@ -147,9 +168,10 @@ class AgentBrowserAdapter {
         try{verifyExecutable(this.#approval);}finally{this.#metrics.digestElapsedMs+=performance.now()-digestStart;}
       }else verifyExecutable(this.#approval);
       this.#check(end);
-      this.#metrics.commands++;
+      this.#lastCommand=batch?"batch":c.kind;
+      this.#metrics.commands++;this.#notify();this.#check(end);
       if(batch){this.#metrics.batchCalls++;this.#metrics.batchCommands+=batch.length;}
-      for(const cmd of batch??[c]){if(cmd.kind==='snapshot'||cmd.kind==='compact')this.#metrics.snapshots++;if(cmd.kind==='open')this.#opened=true;if(cmd.kind==='fill'||cmd.kind==='select')this.#metrics.writeAttempts++;}
+      for(const cmd of batch??[c]){if(cmd.kind==='snapshot'||cmd.kind==='compact')this.#metrics.snapshots++;if(cmd.kind==='open')this.#opened=true;if(['fill','select','click','check','uncheck'].includes(cmd.kind))this.#metrics.writeAttempts++;}
       // batch 中 writeAttempts 是已派发的写意图数，实际执行数在失败时可能未知。
       const processStart=performance.now();
       const output=await new Promise<string>((resolve,reject)=>{
@@ -159,7 +181,8 @@ class AgentBrowserAdapter {
         const stop=(code:string)=>{if(settled||reason)return;reason=code;try{child.kill('SIGKILL');}catch{}child.stdout?.destroy();child.stderr?.destroy();grace=setTimeout(()=>{child.unref();finish(code);},1000);};
         const abort=()=>stop('CANCELLED');
         // 根据实际限制本次调用的截止时间分类，避免定时器毫秒舍入导致阶段超时误标。
-        const timer=setTimeout(()=>stop(this.#deadline<=end||performance.now()>=this.#deadline?'STAGE_TIMEOUT':'ACTION_TIMEOUT'),Math.max(1,Math.ceil(Math.min(end,this.#deadline)-performance.now())));
+        const stageEnd=Math.min(this.#deadline,this.#phaseDeadline);
+        const timer=setTimeout(()=>stop(stageEnd<=end||performance.now()>=stageEnd?'STAGE_TIMEOUT':'ACTION_TIMEOUT'),Math.max(1,Math.ceil(Math.min(end,stageEnd)-performance.now())));
         this.#signal?.addEventListener('abort',abort,{once:true});if(this.#signal?.aborted)abort();
         child.stdout?.on('data',(b:Buffer)=>{if(reason)return;size+=b.length;if(size>MAX_OUTPUT)stop('CLI_OUTPUT_LIMIT');else chunks.push(b);});
         child.stderr?.on('data',(b:Buffer)=>{if(reason)return;size+=b.length;if(size>MAX_OUTPUT)stop('CLI_OUTPUT_LIMIT');});
@@ -193,7 +216,7 @@ class AgentBrowserAdapter {
       const version=await this.#command({kind:'version'});
       if(version.trim()!==this.#approval.versionOutput){this.#stopped=true;err('CLI_VERSION_MISMATCH');}
     }
-    this.#versionChecked=true;await this.#data({kind:'open'});await this.#guardUrl();
+    this.#setPhase("open");this.#versionChecked=true;await this.#data({kind:'open'});await this.#guardUrl();
   }
   async resetForWarm(){await this.#data({kind:'open'});await this.#guardUrl();}
   async #capture(locators:Readonly<Record<string,Locator>>,batch=false,compact=false){
@@ -202,12 +225,13 @@ class AgentBrowserAdapter {
     if(batch){const rows=await this.#batch([{kind:'url'},{kind:compact?'compact':'snapshot'},{kind:'url'}]);this.#assertUrl(rows[0]);this.#assertUrl(rows[2]);map=refs(rows[1]);}
     else{await this.#guardUrl();map=refs(await this.#data({kind:compact?'compact':'snapshot'}));await this.#guardUrl();}
     const result:Record<string,string>=Object.create(null),seen=new Set<string>();
-    for(const [k,l] of Object.entries(locators)){const ref=resolveUnique(map,l);if(seen.has(ref))err('LOCATOR_AMBIGUOUS');seen.add(ref);result[k]=ref;}
-    return Object.freeze(result);
+    for(const [k,l] of Object.entries(locators)){this.#lastTarget=k;const ref=resolveUnique(map,l);if(seen.has(ref))err('LOCATOR_AMBIGUOUS');seen.add(ref);result[k]=ref;}
+    this.#lastTarget=null;return Object.freeze(result);
   }
   /** 独立合成验收：前后 URL + 唯一快照；不声称原子性，也不接受业务 URL、任意命令或外部任务。 */
   async verifyForm(rawConfig:unknown,rawData:unknown,strategy:FixtureStrategy,fieldCount:number){
     try {
+      this.#setPhase("configuration");
       const c=validateConfig(rawConfig);
       // 固定合成页的安全范围。可选字段本轮明确排除在验证范围；页面无持久化。
       // 独立固定定位约束，不能用同一个可编辑配置自证正确性。
@@ -227,21 +251,23 @@ class AgentBrowserAdapter {
       if(strategy==='compact-probe'){await this.#capture(c.locators,false,true);await this.#capture(c.locators);}
       if(optimized){
         // 仅固定无脚本静态页。批内原生 --bail 只处理 CLI 失败；值/URL 比对在批次边界执行，非原子保证。
+        this.#setPhase("initial-snapshot");
         const initial=await this.#capture(c.locators,true);
         if(strategy==='batch-probe'){
           // 专用只读预探测：不存在的 ref 失败后必须停止，第三条为无副作用读取。
           const rows=await this.#batch([{kind:'url'},{kind:'value',ref:'@e999999999'},{kind:'value',ref:initial.code}],true);this.#assertUrl(rows[0]);
         }
         const writes:NativeCommand[]=c.steps.map(s=>{if(s.action!=='fill'&&s.action!=='select')return err('NATIVE_OPERATION_DENIED');return {kind:s.action,ref:initial[s.target],value:task.businessData[parameterField(s.value)]};});
-        await this.#guardUrl();await this.#batch(writes);this.#metrics.writeAcknowledged+=writes.length;await this.#guardUrl();
-        const before=await this.#capture(c.locators,true);
+        this.#setPhase("write-batch");await this.#guardUrl();await this.#batch(writes);this.#metrics.writeAcknowledged+=writes.length;await this.#guardUrl();
+        this.#setPhase("post-write-snapshot");const before=await this.#capture(c.locators,true);
         if(Object.keys(initial).some(k=>initial[k]!==before[k]))err('STALE_REFERENCE');
         let current=before;
         for(let pass=0;pass<2;pass++){
+          this.#setPhase(`readback-${pass+1}`);
           const fields=Object.entries(task.businessData);
           const rows=await this.#batch([{kind:'url'},...fields.map(([field]):NativeCommand=>({kind:'value',ref:current[c.fields[field].target]})),{kind:'url'}]);
           this.#assertUrl(rows[0]);this.#assertUrl(rows.at(-1)!);
-          for(let i=0;i<fields.length;i++){if(typeof rows[i+1].value!=='string')err('CLI_OUTPUT_UNSUPPORTED');if(rows[i+1].value!==fields[i][1])err('VALIDATION_FAILED');this.#metrics.readbacks++;}
+          for(let i=0;i<fields.length;i++){this.#lastTarget=fields[i][0];if(typeof rows[i+1].value!=='string')err('CLI_OUTPUT_UNSUPPORTED');if(rows[i+1].value!==fields[i][1])err('VALIDATION_FAILED');this.#metrics.readbacks++;}
           const after=await this.#capture(c.locators,true);
           if(Object.keys(before).some(k=>before[k]!==after[k]))err('STALE_REFERENCE');
           current=after;this.#metrics.readbackPasses++;
@@ -249,19 +275,21 @@ class AgentBrowserAdapter {
 
       }else{
       // 第一次统一预检所有字段；后续每次写前重新获取引用，绝不复用旧引用。
-      for(const s of c.steps){
+      for(const [index,s] of c.steps.entries()){
+        this.#setPhase(`write-${index+1}`);
         if(s.action!=='fill'&&s.action!=='select')return err('NATIVE_OPERATION_DENIED');
-        const current=await this.#capture(c.locators);await this.#guardUrl();
+        const current=await this.#capture(c.locators);this.#lastTarget=s.target;await this.#guardUrl();
         await this.#data({kind:s.action,ref:current[s.target],value:task.businessData[parameterField(s.value)]});
         this.#metrics.writeAcknowledged++;await this.#guardUrl();
       }
       // R18：两轮完整回读各自与原始输入严格比较，并检查快照引用。
       // 只能发现持续变化，不能证明字段在同一时刻一致；禁止据此授权真实业务。
-      const before=await this.#capture(c.locators);
+      this.#setPhase("post-write-snapshot");const before=await this.#capture(c.locators);
       let current=before;
       for(let pass=0;pass<2;pass++){
+        this.#setPhase(`readback-${pass+1}`);
         for(const [field,value] of Object.entries(task.businessData)){
-          await this.#guardUrl();const actual=await this.#data({kind:'value',ref:current[c.fields[field].target]});
+          this.#lastTarget=field;await this.#guardUrl();const actual=await this.#data({kind:'value',ref:current[c.fields[field].target]});
           if(typeof actual.value!=='string')err('CLI_OUTPUT_UNSUPPORTED');
           if(actual.value!==value)err('VALIDATION_FAILED');this.#metrics.readbacks++;
         }
@@ -274,21 +302,79 @@ class AgentBrowserAdapter {
       return {verified:true,configDigest:task.configDigest};
     }catch(e){this.#stopped=true;throw e;}
   }
-  async closeAfterSuccess(){await this.#data({kind:'close'});this.#check();this.#closed=true;this.#stopped=true;}
+  // 每阶段重新解析可访问性快照；日期/时间等原生控件以受限固定 selector + count 定位。
+  async #complexCapture(stage:ComplexStage){
+    await this.#guardUrl();const map=refs(await this.#data({kind:'snapshot'}));await this.#guardUrl();
+    const found:Record<string,string>=Object.create(null),seen=new Set<string>();
+    for(const [key,locator] of Object.entries(stage.locators)){
+      this.#lastTarget=key;
+      if('selector' in locator){
+        const count=await this.#data({kind:'count',ref:locator.selector});
+        if(typeof count.count!=='number')err('CLI_OUTPUT_UNSUPPORTED');
+        if(count.count!==1)err(count.count===0?'LOCATOR_NOT_FOUND':'LOCATOR_AMBIGUOUS');
+        found[key]=fixtureSelector(locator.selector);
+      }else found[key]=resolveUnique(map,locator);
+      if(seen.has(found[key]))err('LOCATOR_AMBIGUOUS');seen.add(found[key]);
+    }
+    this.#lastTarget=null;await this.#guardUrl();return Object.freeze(found);
+  }
+  // 配置定义页面、阶段依赖、稳定批次、结构变化及两轮最终回读；仅供合成页候选验证。
+  async verifyComplex(){
+    if(!this.#complex)err('FIXTURE_CONFIG_ONLY');
+    this.#setPhase('complex-configuration');
+    const plan=validateComplexPlan(readLimited(fileURLToPath(new URL('../examples/native-fixture/complex-plan.json',import.meta.url)),64000).toString('utf8'));
+    // 路径从固定本地资源取得；不接受外部业务地址、脚本、任意命令。
+    const completed=new Set<string>();
+    for(const stage of plan.stages){
+      this.#phaseDeadline=performance.now()+stage.timeoutMs;this.#setPhase('complex-'+stage.id);
+      if(stage.dependsOn.some(id=>!completed.has(id))||new URL(this.#url).pathname!==`/${stage.page}.html`)err('PAGE_MISMATCH');
+      if(stage.waitFor){await this.#guardUrl();await this.#data({kind:'wait',ref:stage.waitFor});await this.#guardUrl();}
+      if(stage.waitHidden){await this.#guardUrl();await this.#data({kind:'wait-hidden',ref:stage.waitHidden});await this.#guardUrl();}
+      const current=await this.#complexCapture(stage);
+      if(stage.mode==='verify'){
+        // 两轮均重新定位，且各轮前后检查引用；不声称原子一致性。
+        let before=current;
+        for(let i=0;i<2;i++){
+          for(const r of stage.reads){
+            this.#lastTarget=r.target;await this.#guardUrl();const actual=await this.#data({kind:r.kind,ref:before[r.target]});
+            const value=r.kind==='checked'?actual.checked:actual.value;
+            if(typeof value!==typeof plan.data[r.parameter])err('CLI_OUTPUT_UNSUPPORTED');
+            if(value!==plan.data[r.parameter])err('VALIDATION_FAILED');this.#metrics.readbacks++;
+          }
+          const after=await this.#complexCapture(stage);
+          if(Object.keys(before).some(k=>before[k]!==after[k]))err('STALE_REFERENCE');
+          before=after;this.#metrics.readbackPasses++;
+        }
+      }else{
+        const actions:NativeCommand[]=stage.actions.map(a=>a.kind==='fill'||a.kind==='select'?{kind:a.kind,ref:current[a.target],value:literal(plan.data[a.parameter])}:{kind:a.kind,ref:current[a.target]});
+        await this.#guardUrl();
+        if(stage.mode==='batch')await this.#batch(actions);else await this.#data(actions[0]);
+        this.#metrics.writeAcknowledged+=actions.length;
+        // 只有配置声明的本地导航能够变更预期 URL。等待后再重新定位，绝不沿用前页引用。
+        if(stage.nextPage){this.#url=new URL(`/${stage.nextPage}.html`,this.#url).href;await this.#data({kind:'wait',ref:'#fixture-form-heading'});}
+        await this.#guardUrl();
+      }
+      completed.add(stage.id);this.#check();this.#phaseDeadline=Infinity;
+    }
+    this.#check();return {verified:true,configDigest:createHash('sha256').update(JSON.stringify(plan)).digest('hex')};
+  }
+  async closeAfterSuccess(){this.#setPhase("close");await this.#data({kind:'close'});this.#check();this.#closed=true;this.#stopped=true;}
   // 失败时不再发浏览器指令；终止 CLI 不代表 daemon 停止。专用会话需人工隔离清理。
   dispose(){this.#stopped=true;try{rmSync(this.#dir,{recursive:true,force:true});}catch{ /* 本地临时文件由操作员清理 */ }}
 }
 
 /** 同一个模块创建测试服务，外部不能传入任意端口/URL、会话、命令或业务数据。 */
 export function createFixtureServer(){
-  const pages=['/form.html','/other.html','/duplicate.html'];
+  const pages=['/form.html','/other.html','/duplicate.html','/complex-menu.html','/complex-form.html'];
   const routes=new Map(pages.map(path=>[path,readFileSync(new URL('../examples/native-fixture'+path,import.meta.url))]));
   for(const n of [10,20,30])routes.set(`/form${n}.html`,Buffer.from(fixtureDefinition(n).html!));
   const headers={'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
   return createServer((req,res)=>{
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{'Allow':'GET, HEAD'}).end();return;}
     const content=routes.get(req.url??'');if(!content){res.writeHead(404).end();return;}
-    res.writeHead(200,headers).end(req.method==='HEAD'?undefined:content);
+    // 复杂页只用本地声明式 CSS 展示联动区域，脚本和表单提交仍严格禁止。
+    const h=req.url==='/complex-form.html'?{...headers,'Content-Security-Policy':headers['Content-Security-Policy']+"; style-src 'unsafe-inline'"}:headers;
+    res.writeHead(200,h).end(req.method==='HEAD'?undefined:content);
   });
 }
 const sample=Object.freeze({code:'TEST001',name:'合成 中文 "A&B" 100% (测试)',category:'enterprise'});
@@ -306,7 +392,7 @@ function fixtureDefinition(n:number){
     config.locators[key]={role:select?'combobox':'textbox',name,match:'exact',requiredMatches:1};
     config.steps.push({action:select?'select':'fill',target:key,value:'${businessData.'+key+'}'});
     data[key]=select?'b':`TEST-${i}`;
-    additions+=`<label for="${key}">${name}</label>`+(select?`<select id="${key}"><option value="a">A</option><option value="b">B</option></select>`:`<input id="${key}" type="text" autocomplete="off">`);
+    additions+=`<label for="${key}">${name}</label>`+(select?`<select id="${key}" aria-label="${name}"><option value="a">A</option><option value="b">B</option></select>`:`<input id="${key}" aria-label="${name}" type="text" autocomplete="off">`);
   }
   html=html.replace('</body>',additions+'</body>');return {config,data,html};
 }
@@ -318,6 +404,7 @@ export async function runFixture(rawApproval:unknown,page:unknown='form',options
     if(typeof page!=='string'||!fixturePages.includes(page))return err('FIXTURE_CONFIG_ONLY');
     strategy=options.strategy??'baseline';if(!['baseline','batch','batch-probe','compact-probe'].includes(strategy))return err('PARAMETER_INVALID');
     const warm=options.warmRuns??0;if(!Number.isInteger(warm)||warm<0||warm>10||(warm>0&&(page!=='form'||!['baseline','batch'].includes(strategy))))return err('PARAMETER_INVALID');
+    if(page==='complex-menu'&&(warm!==0||strategy!=='baseline'))return err('FIXTURE_CONFIG_ONLY');
     const count=page==='form10'?10:page==='form20'?20:page==='form30'?30:3;
     const approved=approval(rawApproval);
     const {config,data}=fixtureDefinition(count);
@@ -328,11 +415,11 @@ export async function runFixture(rawApproval:unknown,page:unknown='form',options
     for(let i=0;i<=warm;i++){
       const begin=performance.now(),before=adapter.metrics;
       if(i===0)await adapter.start();else await adapter.resetForWarm();
-      const r=await adapter.verifyForm(config,data,strategy,count);digest=r.configDigest;
+      const r=page==='complex-menu'?await adapter.verifyComplex():await adapter.verifyForm(config,data,strategy,count);digest=r.configDigest;
       const after=adapter.metrics; samples.push({durationMs:Math.round(performance.now()-begin),metrics:Object.fromEntries(Object.keys(after).map(k=>[k,after[k as keyof Metrics]-before[k as keyof Metrics]]))});
     }
     await adapter.closeAfterSuccess();verified=true;
   }catch(e){adapter?.recordFailure();error=e instanceof RunnerError?e.code:'FIXTURE_RUN_FAILED';}
   finally{adapter?.dispose();if(server?.listening){const local=server;await new Promise<void>(resolve=>{local.close(()=>resolve());local.closeAllConnections();});}}
-  return {mode:'native-fixture-candidate',strategy,samples,status:verified?'FIXTURE_VERIFIED':'FAILED',checkpoint:'NONE',businessStatus:'NOT_CONFIRMED',executeAuthorized:false,atomicityVerified:false,fieldConsistency:verified?'REPEATED_READBACK_ONLY':'NOT_VERIFIED',configDigest:digest,error,session:adapter?.session,sessionCloseAcknowledged:adapter?.closeAcknowledged??false,cleanupStatus:adapter?.sessionMayExist?'UNCONFIRMED':'NOT_NEEDED',modelCallsFromProgram:0,externalModelCalls:'NOT_OBSERVED',durationMs:Math.round(performance.now()-start),metrics:adapter?.metrics??null};
+  return {mode:'native-fixture-candidate',strategy,samples,status:verified?'FIXTURE_VERIFIED':'FAILED',checkpoint:'NONE',businessStatus:'NOT_CONFIRMED',executeAuthorized:false,atomicityVerified:false,fieldConsistency:verified?'REPEATED_READBACK_ONLY':'NOT_VERIFIED',configDigest:digest,error,session:adapter?.session,sessionCloseAcknowledged:adapter?.closeAcknowledged??false,cleanupStatus:adapter?.sessionMayExist?'UNCONFIRMED':'NOT_NEEDED',modelCallsFromProgram:0,externalModelCalls:'NOT_OBSERVED',diagnostic:adapter?.diagnostic??{phase:"setup",command:null,commandIndex:0,elapsedMs:0,target:null},durationMs:Math.round(performance.now()-start),metrics:adapter?.metrics??null};
 }

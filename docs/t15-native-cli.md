@@ -48,3 +48,7 @@
 ## V0.1.9 候选边界
 
 上表描述 V0.1.3 的受控探测模块，非当前合成适配器全部能力。V0.1.9 静态合成测试增加内部白名单 batch：只使用已结构化的 url/snapshot/fill/select/value 原生命令，固定 JSON stdin + `--bail`，禁止外部 argv/命令脚本，不接受 eval、click、CDP 或真实业务 URL。性能入口先验证实际协议再开始比较；batch 中的引用复用只限固定无脚本静态合成页面。真实能力及契约仍待独立验收，正式执行/审批关闭。详见 performance-v019.md。
+
+## V0.1.10 复杂合成页候选边界
+
+V0.1.9 的三字段 batch 已由用户在 Windows Node24 真实验证。V0.1.10 在原独立合成入口中新增配置化复杂测试，额外白名单为原生 click/check/uncheck/is checked/get count/wait（只允许固定本地合成选择器与原生引用），不接受任意脚本或命令。稳定字段 batch 仍仅 fill/select；导航、勾选、条件显示和弹窗变化独立阶段并重新定位。HTML/CSS 声明式交互无脚本、无真实提交。实际新命令及输出协议尚待内网验收；失败停止，不启用其他通道。详见 `performance-v0110.md`。正式权限及真实业务仍关闭，强原子性未证实。

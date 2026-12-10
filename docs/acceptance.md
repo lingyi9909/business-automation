@@ -1,3 +1,9 @@
+# V0.1.10 当前验收边界
+
+V0.1.9 用户反馈已真实验证三字段 batch（22200ms → 8188ms，42 → 12 CLI，6 → 4 快照），10字段 baseline 的 EXTENDED_RUN_FAILED 仍待精确错误证据。V0.1.10 拆分 quick/standard/extended、逐轮落盘、进度心跳、扩展 baseline 回归及复杂页配置候选，真实 Windows 仍待独立验收。复杂页仅固定合成范围，日期/时间、勾选、等待、动态元素、popover 真实协议待测；AJAX 局部刷新及真实自定义组件未实现专用测试。参见 [V0.1.10 指南](performance-v0110.md)。T15、正式执行禁用、M03 门禁不变。
+
+## 历史验收边界（保留）
+
 # V0.1.8 当前验收边界
 
 第三轮独立审核 PASS 仅限 V0.1.2 Mock。第四轮对 V0.1.4 原生 CLI 候选 CONDITIONAL PASS；研发89项在审核环境71通过、18平台跳过，独立诊断16项通过。真实 agent-browser/Chrome 尚未集成验收。

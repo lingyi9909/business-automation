@@ -6,7 +6,7 @@ cd /d "%~dp0"
 set "BA_NODE="
 for %%I in (node.exe) do set "BA_NODE=%%~$PATH:I"
 if not defined BA_NODE goto missingnode
-echo Business Automation - local synthetic performance comparison (10 runs per mode and session type).
+echo Business Automation - local synthetic performance comparison (10 runs per mode).
 echo Use your existing agent-browser and isolated Chrome. No business URLs or credentials.
 "%BA_NODE%" "%~dp0scripts\windows-fixture-suite.mjs" --performance
 set "RC=%ERRORLEVEL%"

@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>复杂测试表单</title>
+<style>#fixture-extra {display:none} #fixture-toggle:checked ~ #fixture-extra {display:block} #fixture-confirmed {display:none} #fixture-confirmation:checked ~ #fixture-confirmed {display:block}</style></head><body>
+<h1 id="fixture-form-heading">复杂测试表单</h1><h2>隔离复杂测试区</h2>
+<label for="business-name">合成名称</label><input id="business-name" type="text" autocomplete="off">
+<label for="business-type">合成类型</label><select id="business-type"><option value="a">A</option><option value="b">B</option></select>
+<label><input type="radio" name="type" value="a" checked>合成选项 A</label><label><input type="radio" name="type" value="b">合成选项 B</label>
+<label for="fixture-toggle">显示联动字段</label><input id="fixture-toggle" type="checkbox">
+<section id="fixture-extra"><h3>联动区域已显示</h3><label for="extra-note">合成补充</label><input id="extra-note" type="text" autocomplete="off"></section>
+<label for="fixture-date">合成日期</label><input id="fixture-date" type="date">
+<label for="fixture-time">合成时间</label><input id="fixture-time" type="time" step="60">
+<button type="button" popovertarget="fixture-popup">打开本地确认框</button>
+<div id="fixture-popup" popover><h3 id="fixture-popup-heading">合成确认框</h3><p>本地确认，不提交数据。</p>
+<label for="fixture-confirmation">确认仅为测试</label><input id="fixture-confirmation" type="checkbox"><p id="fixture-confirmed">已勾选测试确认</p>
+<button type="button" popovertarget="fixture-popup" popovertargetaction="hide">关闭确认框</button></div>
+</body></html>

@@ -4,12 +4,12 @@ import {randomUUID} from 'node:crypto';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runFixture} from '../dist/agent-browser-adapter.js';
-import {runPerformance} from './windows-fixture-performance.mjs';
+import {runComparison,extendedChoices} from './windows-fixture-performance.mjs';
 import {discoverWindowsEnvironment,observeTool} from './windows-fixture-preflight.mjs';
 import {createInterface} from 'node:readline/promises';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const cases=[['form',null],['other','LOCATOR_NOT_FOUND'],['duplicate','LOCATOR_AMBIGUOUS']];
-const codes=new Set('WINDOWS_REQUIRED NODE_VERSION_UNSUPPORTED TRUSTED_APPROVAL_REQUIRED TRUSTED_APPROVAL_INVALID AGENT_BROWSER_NOT_FOUND CHROME_NOT_FOUND CLI_VERSION_PROBE_FAILED LOCAL_APPROVAL_REQUIRED NATIVE_EXECUTABLE_DENIED NATIVE_DIGEST_MISMATCH ISOLATED_TEST_CONFIRMATION_REQUIRED REPORT_DIRECTORY_UNSAFE FIXTURE_RUN_FAILED PARAMETER_INVALID STALE_REFERENCE UNSUPPORTED_LITERAL CLI_OUTPUT_UNSUPPORTED CLI_REJECTED LOCATOR_AMBIGUOUS LOCATOR_NOT_FOUND CANCELLED STAGE_TIMEOUT ACTION_TIMEOUT ADAPTER_STOPPED NATIVE_OPERATION_DENIED ADAPTER_BUSY CLI_OUTPUT_LIMIT CLI_START_FAILED CLI_EXIT_FAILED PAGE_MISMATCH CLI_VERSION_MISMATCH FIXTURE_CONFIG_ONLY VALIDATION_FAILED FIXTURE_SERVER_FAILED CONFIG_INVALID'.split(' '));
+const codes=new Set('WINDOWS_REQUIRED NODE_VERSION_UNSUPPORTED TRUSTED_APPROVAL_REQUIRED TRUSTED_APPROVAL_INVALID AGENT_BROWSER_NOT_FOUND CHROME_NOT_FOUND CLI_VERSION_PROBE_FAILED LOCAL_APPROVAL_REQUIRED NATIVE_EXECUTABLE_DENIED NATIVE_DIGEST_MISMATCH ISOLATED_TEST_CONFIRMATION_REQUIRED REPORT_DIRECTORY_UNSAFE REPORT_WRITE_FAILED COMPLEX_CONFIG_INVALID FIXTURE_RUN_FAILED PARAMETER_INVALID STALE_REFERENCE UNSUPPORTED_LITERAL CLI_OUTPUT_UNSUPPORTED CLI_REJECTED LOCATOR_AMBIGUOUS LOCATOR_NOT_FOUND CANCELLED STAGE_TIMEOUT ACTION_TIMEOUT ADAPTER_STOPPED NATIVE_OPERATION_DENIED ADAPTER_BUSY CLI_OUTPUT_LIMIT CLI_START_FAILED CLI_EXIT_FAILED PAGE_MISMATCH CLI_VERSION_MISMATCH FIXTURE_CONFIG_ONLY VALIDATION_FAILED FIXTURE_SERVER_FAILED CONFIG_INVALID'.split(' '));
 const safeCode=e=>codes.has(e)?e:'UNKNOWN_FAILURE';
 // 只输出固定指标；不传递原始 CLI 输出、业务参数、路径、快照或环境变量。
 export function summarizeCase(page,expected,r){
@@ -29,12 +29,15 @@ export async function runSuite(approval,signal,invoke=runFixture){
   return {status:results.every(r=>r.outcome==='PASS')?'SUITE_PASSED':'SUITE_FAILED',results};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const start=performance.now(),controller=new AbortController();const cancel=()=>controller.abort();
+  const start=performance.now(),controller=new AbortController();
+  const reportId=randomUUID();let checkpointIndex=0;
+  const reportDirectory=()=>{const dir=join(root,'reports');mkdirSync(dir,{recursive:true});if(!lstatSync(dir).isDirectory()||lstatSync(dir).isSymbolicLink()||realpathSync(dir)!==dir)throw Error('REPORT_DIRECTORY_UNSAFE');return dir;};
+  const persist=(data,suffix)=>{const name=`fixture-${reportId}${suffix}.json`;try{writeFileSync(join(reportDirectory(),name),JSON.stringify(data,null,2)+'\n',{flag:'wx',flush:true});}catch{throw Error('REPORT_WRITE_FAILED');}return name;};const cancel=()=>controller.abort();
   process.once('SIGINT',cancel);process.once('SIGTERM',cancel);
-  const report={schemaVersion:1,packageVersion:'0.1.9',mode:'windows-native-fixture',platform:process.platform,nodeVersion:process.versions.node,executeAuthorized:false,atomicityVerified:false,modelCallsFromProgram:0,externalModelCalls:'NOT_OBSERVED',environment:{chrome:'OPERATOR_CONFIRMATION_REQUIRED',networkIsolation:'OPERATOR_CONFIRMATION_REQUIRED'},status:'SUITE_FAILED',results:[]};
+  const report={schemaVersion:1,packageVersion:'0.1.10',mode:'windows-native-fixture',platform:process.platform,nodeVersion:process.versions.node,executeAuthorized:false,atomicityVerified:false,modelCallsFromProgram:0,externalModelCalls:'NOT_OBSERVED',environment:{chrome:'OPERATOR_CONFIRMATION_REQUIRED',networkIsolation:'OPERATOR_CONFIRMATION_REQUIRED'},status:'SUITE_FAILED',results:[]};
   try{
-    const args=process.argv.slice(2);if(args.length!==1||!['--check','--interactive','--performance'].includes(args[0]))throw Error('ISOLATED_TEST_CONFIRMATION_REQUIRED');
-    const interactive=args[0]!=='--check';const performanceMode=args[0]==='--performance';let io;
+    const args=process.argv.slice(2);if(args.length!==1||!['--check','--interactive','--quick','--performance','--extended'].includes(args[0]))throw Error('ISOLATED_TEST_CONFIRMATION_REQUIRED');
+    const interactive=args[0]!=='--check';const performanceMode=['--quick','--performance','--extended'].includes(args[0]);let io;
     try{
       let discovered;
       try{discovered=discoverWindowsEnvironment();}catch(e){
@@ -52,22 +55,36 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
         if(environment.chromeDiscovery!=='FOUND_PATH_OR_STANDARD_LOCATION')console.log('Chrome not found in standard locations. Confirm your existing isolated Chrome installation.');
         const answer=await io.question('Confirm this installed agent-browser and isolated Chrome (no real business sessions, credentials or network access), run fixture tests? [Y/N] ',{signal:controller.signal});
         if(answer.trim().toUpperCase()!=='Y'||controller.signal.aborted)throw Error('CANCELLED');
+        let selection='all';
+        if(args[0]==='--extended'){
+          const choice=await io.question('Extended scale [10/20/30/all/complex; optional 10-baseline or 10-batch, etc.; Enter=all]: ',{signal:controller.signal});
+          selection=choice.trim().toLowerCase()||'all';if(!extendedChoices.includes(selection))throw Error('PARAMETER_INVALID');
+        }
         io.close();io=undefined;
         report.environment.isolationAcknowledgedByOperator=true;
         Object.assign(report.environment,observeTool(a.path));
-        const executionStart=performance.now();if(performanceMode){report.mode='windows-native-performance';Object.assign(report,await runPerformance(a,controller.signal,runFixture,m=>console.log(m)));}else Object.assign(report,await runSuite(a,controller.signal));
+        const executionStart=performance.now();if(performanceMode){
+          report.mode='windows-native-performance';const kind=args[0]==='--quick'?'quick':args[0]==='--extended'?'extended':'standard';
+          let latest=null,lastKey='',roundStart=performance.now();
+          const show=()=>{if(!latest)return;const d=latest.diagnostic;console.log(`[${latest.index}/${latest.total}] ${latest.page} ${latest.strategy} ${d?.phase??latest.event} ${d?.command??''} #${d?.commandIndex??0} ${d?.target??''} | round ${Math.round((performance.now()-roundStart)/1000)}s | total ${Math.round((performance.now()-executionStart)/1000)}s`);};
+          const timer=setInterval(show,5000);try{
+            Object.assign(report,await runComparison(a,controller.signal,{kind,selection,progress:event=>{latest=event;if(event.event==='start'){roundStart=performance.now();lastKey='';show();}else if(event.event==='complete'){console.log(`[${event.index}/${event.total}] ${event.outcome} ${event.durationMs??'?'}ms ${event.error??''}`);latest=null;}else if(event.diagnostic?.phase!==lastKey){lastKey=event.diagnostic?.phase;show();}},checkpoint:partial=>{
+              Object.assign(report,partial);const name=persist({...report,executionElapsedMs:Math.round(performance.now()-executionStart)},`-checkpoint-${String(++checkpointIndex).padStart(3,'0')}`);console.log(`Checkpoint: reports/${name}`);
+            }}));
+          }finally{clearInterval(timer);}
+        }else Object.assign(report,await runSuite(a,controller.signal));
         report.executionElapsedMs=Math.round(performance.now()-executionStart);
-        const rows=performanceMode?[...report.checks,...report.cold.baseline,...report.cold.batch,...Object.values(report.warm).filter(Boolean),...report.extended]:report.results;
-        // 不把 performance 的空 results 数组当成零调用；warm 汇总只计一次。
+        const rows=report.results;
+        // 汇总已经完成的独立样本；未运行样本不计入。
         const observed=rows.filter(r=>r.metrics);
         report.browserMetrics=observed.length?Object.fromEntries(['commands','batchCalls','batchCommands','snapshots','cliElapsedMs','processElapsedMs','readbacks','errors','retries'].map(k=>[k,observed.every(r=>typeof r.metrics[k]==='number')?observed.reduce((n,r)=>n+r.metrics[k],0):null])):null;
       }
     }finally{io?.close();}
   }catch(e){report.error=controller.signal.aborted?'CANCELLED':safeCode(e?.message);process.exitCode=2;if(report.error==='NODE_VERSION_UNSUPPORTED')console.error('Node.js >=22.16.0 required (24.x supported). Detected: '+process.versions.node);if(report.error==='WINDOWS_REQUIRED')console.error('Windows is required for this fixture launcher.');}
-  finally{process.removeListener('SIGINT',cancel);process.removeListener('SIGTERM',cancel);}
+  finally{process.removeListener('SIGINT',cancel);process.removeListener('SIGTERM',cancel);if(report.status==='PERFORMANCE_RUNNING'){report.status='PERFORMANCE_FAILED';report.stopReason=report.error??'REPORT_WRITE_FAILED';}}
   report.durationMs=Math.round(performance.now()-start);
   // 每次新建报告，不覆盖之前的实际证据。仅固定安全目录，无任意输出路径参数。
-  try{const dir=join(root,'reports');mkdirSync(dir,{recursive:true});if(!lstatSync(dir).isDirectory()||lstatSync(dir).isSymbolicLink()||realpathSync(dir)!==dir)throw Error('REPORT_DIRECTORY_UNSAFE');const name=`fixture-${randomUUID()}.json`;writeFileSync(join(dir,name),JSON.stringify(report,null,2)+'\n',{flag:'wx'});console.log(`Report: reports/${name}`);}catch{console.error('REPORT_WRITE_FAILED');process.exitCode=2;}
+  try{const name=persist(report,'');console.log(`Report: reports/${name}`);}catch{console.error('REPORT_WRITE_FAILED');process.exitCode=2;}
   console.log(JSON.stringify(report,null,2));
   if(report.status!=='SUITE_PASSED'&&report.status!=='PREFLIGHT_PASSED'&&report.status!=='PERFORMANCE_PASSED')process.exitCode=process.exitCode||1;
 }

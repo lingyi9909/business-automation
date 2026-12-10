@@ -1,25 +1,19 @@
-# Business Automation V0.1.9 — Windows 确定性执行性能对比包
+# Business Automation V0.1.10 — 独立测试入口与复杂页面候选
 
-第四轮对 V0.1.4 原生 CLI 候选适配器 CONDITIONAL PASS。用户报告 V0.1.8 在 Windows/Node 24/真实 agent-browser 已 SUITE_PASSED：正常表单 22451ms、42 次 CLI、6 次快照、CLI 累计 22367ms、程序模型调用0。V0.1.9 保留基线路径并增加静态合成页 batch 候选及对比入口；新能力尚未真实内网实测。完整 M02 未通过，不进入 M03，不合并 main，不开放正式 Execute Mode 或真实提交审批。
+用户报告 V0.1.8 Windows Node24 三例 SUITE_PASSED；V0.1.9 原生 batch 已实测，三字段 baseline 22200ms / 42 CLI / 6快照，batch 8188ms / 12 CLI / 4快照。10字段 baseline 扩展失败（EXTENDED_RUN_FAILED），实际具体错误未取得。V0.1.10 新增独立测试、逐轮报告、扩展回归及复杂页配置候选。完整 M02 尚未验收，不进入 M03，不合并 main，不开放正式 Execute Mode 或真实提交审批。
 
-## Windows 快速开始（无需配置 JSON、npm 安装或管理员预配置）
+## Windows 快速开始（无需新增配置或 npm 依赖）
 
-1. 解压完整包；使用已经安装的 Node.js 22.16.0 及以上（含 24.x）、原生 agent-browser.exe、Chrome。
-2. 双击 `run-windows-performance.cmd` 执行性能对比；`run-windows-fixture.cmd` 保留原三例基线路径。自动从 PATH 查找工具，找不到 agent-browser.exe 才询问安装绝对路径。Chrome 常见位置检测仅供提示，不要求重新安装。确认当前工具和隔离测试环境，输入 Y。
-3. 自动执行正常、错误页面、重复定位三例。报告保存在 `reports/fixture-*.json`，包含实际 CLI、快照、运行耗时和程序模型调用数。版本及 SHA256 仅一次性采集，不匹配预设批准记录，采集失败不阻塞。`check-windows-environment.cmd` 可选，不启动浏览器。
+解压后使用已有 Node.js >=22.16.0（含24.x）、agent-browser.exe 及隔离 Chrome，双击相应入口并输入 Y：
 
-不需要 trusted-agent-browser.json、native-fixture-approval.local.json、管理员预配置或固定版本；仅限本地无副作用合成测试，不代表正式业务执行授权。旧独立诊断入口的严格摘要校验保持不变。
+- `run-windows-quick.cmd`：原模式与优化模式各一次。
+- `run-windows-performance.cmd`：两个模式各10次，统计中位数及 P95，不串联扩展。
+- `run-windows-extended.cmd`：选10/20/30/all、10-baseline/10-batch（20/30同理），或 complex 测试复杂页。
+- `run-windows-fixture.cmd`：保留原三例独立测试。
 
-详见 [Windows 使用及审核说明](docs/windows-fixture-guide.md)。测试只允许程序生成的回环合成页，无真实业务 URL、账号、提交、自动保存、模型调用或浏览器旁路。`FIXTURE_VERIFIED` 仅代表两轮逐项回读观察一致；非原子快照，不证明字段同时一致。测试失败不继续该会话；报告 `cleanupStatus:UNCONFIRMED` 时由操作员本地确认清理。不得将 `SUITE_PASSED` 当作完整 M02 验收。
+运行时打印阶段、命令编号及耗时，每轮写入 reports 下 checkpoint，最终报告保留部分统计。无需管理员批准文件、手工 JSON 或新工具配置。Chrome/agent-browser 必须与真实业务会话及网络隔离；失败后不复用失败会话，后台清理仍需检查。
 
-| 能力 | 当前证据 |
-|---|---|
-| 确定性执行器、字段绑定、签名验证原型 | Mock；V0.1.2 独立审核 PASS |
-| 原生 CLI 参数映射、定位、回读、超时及拒绝 | 候选代码 + Linux CLI 进程替身；V0.1.4 第四轮条件通过 |
-| Windows 一键入口、报告与负例 | V0.1.8 用户报告真实通过；V0.1.9 新入口待实测 |
-| 实际 agent-browser/Chrome | 用户确认基础命令；本项目实际适配、结构化输出及性能待验收 |
-| 原子性、batch 实际能力、后台 daemon 清理、Windows 权限 | 未验证；R18/R19 待能力证据及审核 |
-| 真实业务、TeamAI、正式 Execute Mode | 未开放；M03–M06 未启动 |
+详见 [V0.1.10 使用与验收指南](docs/performance-v0110.md)、[真实业务试点接入规范](docs/business-pilot-onboarding-v0110.md)。本轮复杂页候选配置 `examples/native-fixture/complex-plan.json`，仅本地无脚本合成测试，未证明原子一致性、未验证实际复杂组件或真实 Windows 扩展失败根因。严格 T15：只使用 agent-browser 原生 CLI；禁止浏览器 JS 注入、eval、DOM/CDP 等旁路、真实提交审批。
 
 ## 离线模拟运行
 

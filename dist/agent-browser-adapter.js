@@ -6,9 +6,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import { realpathSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { basename, isAbsolute, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { readLimited, validateConfig, validateTask, configDigest, parameterField } from './config.js';
 import { RunnerError, fail } from './types.js';
-const fixturePages = ['form', 'other', 'duplicate', 'form10', 'form20', 'form30'];
+import { validateComplexPlan, fixtureSelector } from './complex-fixture-plan.js';
+const fixturePages = ['form', 'other', 'duplicate', 'form10', 'form20', 'form30', 'complex-menu'];
 const cleanObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && !types.isProxy(x) && (Object.getPrototypeOf(x) === Object.prototype || Object.getPrototypeOf(x) === null);
 const err = (code) => fail(code, code);
 const MAX_OUTPUT = 256 * 1024;
@@ -99,6 +101,7 @@ function childEnv() {
 class AgentBrowserAdapter {
     #approval;
     #url;
+    #complex;
     #dir;
     #configPath;
     #session = 'ba-fixture-' + randomUUID();
@@ -110,15 +113,23 @@ class AgentBrowserAdapter {
     #opened = false;
     #closed = false;
     #versionChecked = false;
+    #phase = "startup";
+    #lastCommand = null;
+    #lastTarget = null;
+    #phaseDeadline = Infinity;
+    #started = performance.now();
+    #progress;
     #metrics = { commands: 0, batchCalls: 0, batchCommands: 0, snapshots: 0, cliElapsedMs: 0, writeAttempts: 0, writeAcknowledged: 0, readbacks: 0, readbackPasses: 0, digestChecks: 0, digestElapsedMs: 0, processElapsedMs: 0, errors: 0, retries: 0 };
     constructor(raw, port, page, options = {}) {
         this.#approval = approval(raw);
         if (!Number.isInteger(port) || port < 1 || port > 65535 || !fixturePages.includes(page))
             err('PARAMETER_INVALID');
         this.#url = `http://127.0.0.1:${port}/${page}.html`;
+        this.#complex = page === 'complex-menu';
         this.#timeout = bounded(options.operationTimeoutMs, 15000, 60000);
         this.#deadline = performance.now() + bounded(options.stageTimeoutMs, 180000, 600000);
         this.#signal = options.signal;
+        this.#progress = options.progress;
         this.#dir = mkdtempSync(join(tmpdir(), 'ba-native-fixture-'));
         this.#configPath = join(this.#dir, 'agent-browser.json');
         try {
@@ -130,6 +141,9 @@ class AgentBrowserAdapter {
         }
     }
     get session() { return this.#session; }
+    get diagnostic() { return { phase: this.#phase, command: this.#lastCommand, commandIndex: this.#metrics.commands, target: this.#lastTarget, elapsedMs: Math.round(performance.now() - this.#started) }; }
+    #notify() { this.#progress?.(this.diagnostic); }
+    #setPhase(phase) { this.#phase = phase; this.#lastCommand = null; this.#lastTarget = null; this.#notify(); }
     get metrics() { return Object.freeze({ ...this.#metrics, cliElapsedMs: Math.round(this.#metrics.cliElapsedMs), digestElapsedMs: Math.round(this.#metrics.digestElapsedMs), processElapsedMs: Math.round(this.#metrics.processElapsedMs) }); }
     recordFailure() { this.#metrics.errors++; }
     get closeAcknowledged() { return this.#closed; }
@@ -137,14 +151,16 @@ class AgentBrowserAdapter {
     #check(end = this.#deadline) {
         if (this.#signal?.aborted)
             err('CANCELLED');
-        if (performance.now() >= this.#deadline)
+        if (performance.now() >= Math.min(this.#deadline, this.#phaseDeadline))
             err('STAGE_TIMEOUT');
         if (performance.now() >= end)
             err('ACTION_TIMEOUT');
         if (this.#stopped)
             err('ADAPTER_STOPPED');
     }
-    // 私有映射：没有传入任意 argv 的公开入口；不执行 eval、click、submit 或外部 URL；batch 仅复用此处内部结构化映射。
+    // 合成复杂页仅允许预设的非提交型操作。旧静态模式不开放点击/勾选/等待。
+    #target(v) { return this.#complex && v.startsWith('#') ? fixtureSelector(v) : refToken(v); }
+    // 私有结构化映射：没有任意 argv、eval、脚本或业务 URL 的入口。
     #args(c) {
         if (c.kind === 'version')
             return ['--config', this.#configPath, '--version'];
@@ -154,9 +170,28 @@ class AgentBrowserAdapter {
             case 'snapshot': return [...prefix, 'snapshot'];
             case 'compact': return [...prefix, 'snapshot', '-c'];
             case 'url': return [...prefix, 'get', 'url'];
-            case 'value': return [...prefix, 'get', 'value', refToken(c.ref)];
+            case 'value': return [...prefix, 'get', 'value', this.#target(c.ref)];
             case 'fill':
-            case 'select': return [...prefix, c.kind, refToken(c.ref), literal(c.value)];
+            case 'select': return [...prefix, c.kind, this.#target(c.ref), literal(c.value)];
+            case 'click':
+            case 'check':
+            case 'uncheck':
+                if (!this.#complex)
+                    return err('NATIVE_OPERATION_DENIED');
+                return [...prefix, c.kind, refToken(c.ref)];
+            case 'checked':
+                if (!this.#complex)
+                    return err('NATIVE_OPERATION_DENIED');
+                return [...prefix, 'is', 'checked', refToken(c.ref)];
+            case 'count':
+                if (!this.#complex)
+                    return err('NATIVE_OPERATION_DENIED');
+                return [...prefix, 'get', 'count', fixtureSelector(c.ref)];
+            case 'wait':
+            case 'wait-hidden':
+                if (!this.#complex)
+                    return err('NATIVE_OPERATION_DENIED');
+                return [...prefix, 'wait', fixtureSelector(c.ref), ...(c.kind === 'wait-hidden' ? ['--state', 'hidden'] : [])];
             case 'close': return [...prefix, 'close'];
             default: return err('NATIVE_OPERATION_DENIED');
         }
@@ -188,7 +223,10 @@ class AgentBrowserAdapter {
             else
                 verifyExecutable(this.#approval);
             this.#check(end);
+            this.#lastCommand = batch ? "batch" : c.kind;
             this.#metrics.commands++;
+            this.#notify();
+            this.#check(end);
             if (batch) {
                 this.#metrics.batchCalls++;
                 this.#metrics.batchCommands += batch.length;
@@ -198,7 +236,7 @@ class AgentBrowserAdapter {
                     this.#metrics.snapshots++;
                 if (cmd.kind === 'open')
                     this.#opened = true;
-                if (cmd.kind === 'fill' || cmd.kind === 'select')
+                if (['fill', 'select', 'click', 'check', 'uncheck'].includes(cmd.kind))
                     this.#metrics.writeAttempts++;
             }
             // batch 中 writeAttempts 是已派发的写意图数，实际执行数在失败时可能未知。
@@ -220,7 +258,8 @@ class AgentBrowserAdapter {
                 catch { } child.stdout?.destroy(); child.stderr?.destroy(); grace = setTimeout(() => { child.unref(); finish(code); }, 1000); };
                 const abort = () => stop('CANCELLED');
                 // 根据实际限制本次调用的截止时间分类，避免定时器毫秒舍入导致阶段超时误标。
-                const timer = setTimeout(() => stop(this.#deadline <= end || performance.now() >= this.#deadline ? 'STAGE_TIMEOUT' : 'ACTION_TIMEOUT'), Math.max(1, Math.ceil(Math.min(end, this.#deadline) - performance.now())));
+                const stageEnd = Math.min(this.#deadline, this.#phaseDeadline);
+                const timer = setTimeout(() => stop(stageEnd <= end || performance.now() >= stageEnd ? 'STAGE_TIMEOUT' : 'ACTION_TIMEOUT'), Math.max(1, Math.ceil(Math.min(end, stageEnd) - performance.now())));
                 this.#signal?.addEventListener('abort', abort, { once: true });
                 if (this.#signal?.aborted)
                     abort();
@@ -305,6 +344,7 @@ class AgentBrowserAdapter {
                 err('CLI_VERSION_MISMATCH');
             }
         }
+        this.#setPhase("open");
         this.#versionChecked = true;
         await this.#data({ kind: 'open' });
         await this.#guardUrl();
@@ -327,17 +367,20 @@ class AgentBrowserAdapter {
         }
         const result = Object.create(null), seen = new Set();
         for (const [k, l] of Object.entries(locators)) {
+            this.#lastTarget = k;
             const ref = resolveUnique(map, l);
             if (seen.has(ref))
                 err('LOCATOR_AMBIGUOUS');
             seen.add(ref);
             result[k] = ref;
         }
+        this.#lastTarget = null;
         return Object.freeze(result);
     }
     /** 独立合成验收：前后 URL + 唯一快照；不声称原子性，也不接受业务 URL、任意命令或外部任务。 */
     async verifyForm(rawConfig, rawData, strategy, fieldCount) {
         try {
+            this.#setPhase("configuration");
             const c = validateConfig(rawConfig);
             // 固定合成页的安全范围。可选字段本轮明确排除在验证范围；页面无持久化。
             // 独立固定定位约束，不能用同一个可编辑配置自证正确性。
@@ -373,6 +416,7 @@ class AgentBrowserAdapter {
             }
             if (optimized) {
                 // 仅固定无脚本静态页。批内原生 --bail 只处理 CLI 失败；值/URL 比对在批次边界执行，非原子保证。
+                this.#setPhase("initial-snapshot");
                 const initial = await this.#capture(c.locators, true);
                 if (strategy === 'batch-probe') {
                     // 专用只读预探测：不存在的 ref 失败后必须停止，第三条为无副作用读取。
@@ -381,20 +425,24 @@ class AgentBrowserAdapter {
                 }
                 const writes = c.steps.map(s => { if (s.action !== 'fill' && s.action !== 'select')
                     return err('NATIVE_OPERATION_DENIED'); return { kind: s.action, ref: initial[s.target], value: task.businessData[parameterField(s.value)] }; });
+                this.#setPhase("write-batch");
                 await this.#guardUrl();
                 await this.#batch(writes);
                 this.#metrics.writeAcknowledged += writes.length;
                 await this.#guardUrl();
+                this.#setPhase("post-write-snapshot");
                 const before = await this.#capture(c.locators, true);
                 if (Object.keys(initial).some(k => initial[k] !== before[k]))
                     err('STALE_REFERENCE');
                 let current = before;
                 for (let pass = 0; pass < 2; pass++) {
+                    this.#setPhase(`readback-${pass + 1}`);
                     const fields = Object.entries(task.businessData);
                     const rows = await this.#batch([{ kind: 'url' }, ...fields.map(([field]) => ({ kind: 'value', ref: current[c.fields[field].target] })), { kind: 'url' }]);
                     this.#assertUrl(rows[0]);
                     this.#assertUrl(rows.at(-1));
                     for (let i = 0; i < fields.length; i++) {
+                        this.#lastTarget = fields[i][0];
                         if (typeof rows[i + 1].value !== 'string')
                             err('CLI_OUTPUT_UNSUPPORTED');
                         if (rows[i + 1].value !== fields[i][1])
@@ -410,10 +458,12 @@ class AgentBrowserAdapter {
             }
             else {
                 // 第一次统一预检所有字段；后续每次写前重新获取引用，绝不复用旧引用。
-                for (const s of c.steps) {
+                for (const [index, s] of c.steps.entries()) {
+                    this.#setPhase(`write-${index + 1}`);
                     if (s.action !== 'fill' && s.action !== 'select')
                         return err('NATIVE_OPERATION_DENIED');
                     const current = await this.#capture(c.locators);
+                    this.#lastTarget = s.target;
                     await this.#guardUrl();
                     await this.#data({ kind: s.action, ref: current[s.target], value: task.businessData[parameterField(s.value)] });
                     this.#metrics.writeAcknowledged++;
@@ -421,10 +471,13 @@ class AgentBrowserAdapter {
                 }
                 // R18：两轮完整回读各自与原始输入严格比较，并检查快照引用。
                 // 只能发现持续变化，不能证明字段在同一时刻一致；禁止据此授权真实业务。
+                this.#setPhase("post-write-snapshot");
                 const before = await this.#capture(c.locators);
                 let current = before;
                 for (let pass = 0; pass < 2; pass++) {
+                    this.#setPhase(`readback-${pass + 1}`);
                     for (const [field, value] of Object.entries(task.businessData)) {
+                        this.#lastTarget = field;
                         await this.#guardUrl();
                         const actual = await this.#data({ kind: 'value', ref: current[c.fields[field].target] });
                         if (typeof actual.value !== 'string')
@@ -448,7 +501,101 @@ class AgentBrowserAdapter {
             throw e;
         }
     }
-    async closeAfterSuccess() { await this.#data({ kind: 'close' }); this.#check(); this.#closed = true; this.#stopped = true; }
+    // 每阶段重新解析可访问性快照；日期/时间等原生控件以受限固定 selector + count 定位。
+    async #complexCapture(stage) {
+        await this.#guardUrl();
+        const map = refs(await this.#data({ kind: 'snapshot' }));
+        await this.#guardUrl();
+        const found = Object.create(null), seen = new Set();
+        for (const [key, locator] of Object.entries(stage.locators)) {
+            this.#lastTarget = key;
+            if ('selector' in locator) {
+                const count = await this.#data({ kind: 'count', ref: locator.selector });
+                if (typeof count.count !== 'number')
+                    err('CLI_OUTPUT_UNSUPPORTED');
+                if (count.count !== 1)
+                    err(count.count === 0 ? 'LOCATOR_NOT_FOUND' : 'LOCATOR_AMBIGUOUS');
+                found[key] = fixtureSelector(locator.selector);
+            }
+            else
+                found[key] = resolveUnique(map, locator);
+            if (seen.has(found[key]))
+                err('LOCATOR_AMBIGUOUS');
+            seen.add(found[key]);
+        }
+        this.#lastTarget = null;
+        await this.#guardUrl();
+        return Object.freeze(found);
+    }
+    // 配置定义页面、阶段依赖、稳定批次、结构变化及两轮最终回读；仅供合成页候选验证。
+    async verifyComplex() {
+        if (!this.#complex)
+            err('FIXTURE_CONFIG_ONLY');
+        this.#setPhase('complex-configuration');
+        const plan = validateComplexPlan(readLimited(fileURLToPath(new URL('../examples/native-fixture/complex-plan.json', import.meta.url)), 64000).toString('utf8'));
+        // 路径从固定本地资源取得；不接受外部业务地址、脚本、任意命令。
+        const completed = new Set();
+        for (const stage of plan.stages) {
+            this.#phaseDeadline = performance.now() + stage.timeoutMs;
+            this.#setPhase('complex-' + stage.id);
+            if (stage.dependsOn.some(id => !completed.has(id)) || new URL(this.#url).pathname !== `/${stage.page}.html`)
+                err('PAGE_MISMATCH');
+            if (stage.waitFor) {
+                await this.#guardUrl();
+                await this.#data({ kind: 'wait', ref: stage.waitFor });
+                await this.#guardUrl();
+            }
+            if (stage.waitHidden) {
+                await this.#guardUrl();
+                await this.#data({ kind: 'wait-hidden', ref: stage.waitHidden });
+                await this.#guardUrl();
+            }
+            const current = await this.#complexCapture(stage);
+            if (stage.mode === 'verify') {
+                // 两轮均重新定位，且各轮前后检查引用；不声称原子一致性。
+                let before = current;
+                for (let i = 0; i < 2; i++) {
+                    for (const r of stage.reads) {
+                        this.#lastTarget = r.target;
+                        await this.#guardUrl();
+                        const actual = await this.#data({ kind: r.kind, ref: before[r.target] });
+                        const value = r.kind === 'checked' ? actual.checked : actual.value;
+                        if (typeof value !== typeof plan.data[r.parameter])
+                            err('CLI_OUTPUT_UNSUPPORTED');
+                        if (value !== plan.data[r.parameter])
+                            err('VALIDATION_FAILED');
+                        this.#metrics.readbacks++;
+                    }
+                    const after = await this.#complexCapture(stage);
+                    if (Object.keys(before).some(k => before[k] !== after[k]))
+                        err('STALE_REFERENCE');
+                    before = after;
+                    this.#metrics.readbackPasses++;
+                }
+            }
+            else {
+                const actions = stage.actions.map(a => a.kind === 'fill' || a.kind === 'select' ? { kind: a.kind, ref: current[a.target], value: literal(plan.data[a.parameter]) } : { kind: a.kind, ref: current[a.target] });
+                await this.#guardUrl();
+                if (stage.mode === 'batch')
+                    await this.#batch(actions);
+                else
+                    await this.#data(actions[0]);
+                this.#metrics.writeAcknowledged += actions.length;
+                // 只有配置声明的本地导航能够变更预期 URL。等待后再重新定位，绝不沿用前页引用。
+                if (stage.nextPage) {
+                    this.#url = new URL(`/${stage.nextPage}.html`, this.#url).href;
+                    await this.#data({ kind: 'wait', ref: '#fixture-form-heading' });
+                }
+                await this.#guardUrl();
+            }
+            completed.add(stage.id);
+            this.#check();
+            this.#phaseDeadline = Infinity;
+        }
+        this.#check();
+        return { verified: true, configDigest: createHash('sha256').update(JSON.stringify(plan)).digest('hex') };
+    }
+    async closeAfterSuccess() { this.#setPhase("close"); await this.#data({ kind: 'close' }); this.#check(); this.#closed = true; this.#stopped = true; }
     // 失败时不再发浏览器指令；终止 CLI 不代表 daemon 停止。专用会话需人工隔离清理。
     dispose() { this.#stopped = true; try {
         rmSync(this.#dir, { recursive: true, force: true });
@@ -457,7 +604,7 @@ class AgentBrowserAdapter {
 }
 /** 同一个模块创建测试服务，外部不能传入任意端口/URL、会话、命令或业务数据。 */
 export function createFixtureServer() {
-    const pages = ['/form.html', '/other.html', '/duplicate.html'];
+    const pages = ['/form.html', '/other.html', '/duplicate.html', '/complex-menu.html', '/complex-form.html'];
     const routes = new Map(pages.map(path => [path, readFileSync(new URL('../examples/native-fixture' + path, import.meta.url))]));
     for (const n of [10, 20, 30])
         routes.set(`/form${n}.html`, Buffer.from(fixtureDefinition(n).html));
@@ -472,7 +619,9 @@ export function createFixtureServer() {
             res.writeHead(404).end();
             return;
         }
-        res.writeHead(200, headers).end(req.method === 'HEAD' ? undefined : content);
+        // 复杂页只用本地声明式 CSS 展示联动区域，脚本和表单提交仍严格禁止。
+        const h = req.url === '/complex-form.html' ? { ...headers, 'Content-Security-Policy': headers['Content-Security-Policy'] + "; style-src 'unsafe-inline'" } : headers;
+        res.writeHead(200, h).end(req.method === 'HEAD' ? undefined : content);
     });
 }
 const sample = Object.freeze({ code: 'TEST001', name: '合成 中文 "A&B" 100% (测试)', category: 'enterprise' });
@@ -492,7 +641,7 @@ function fixtureDefinition(n) {
         config.locators[key] = { role: select ? 'combobox' : 'textbox', name, match: 'exact', requiredMatches: 1 };
         config.steps.push({ action: select ? 'select' : 'fill', target: key, value: '${businessData.' + key + '}' });
         data[key] = select ? 'b' : `TEST-${i}`;
-        additions += `<label for="${key}">${name}</label>` + (select ? `<select id="${key}"><option value="a">A</option><option value="b">B</option></select>` : `<input id="${key}" type="text" autocomplete="off">`);
+        additions += `<label for="${key}">${name}</label>` + (select ? `<select id="${key}" aria-label="${name}"><option value="a">A</option><option value="b">B</option></select>` : `<input id="${key}" aria-label="${name}" type="text" autocomplete="off">`);
     }
     html = html.replace('</body>', additions + '</body>');
     return { config, data, html };
@@ -511,6 +660,8 @@ export async function runFixture(rawApproval, page = 'form', options = {}) {
         const warm = options.warmRuns ?? 0;
         if (!Number.isInteger(warm) || warm < 0 || warm > 10 || (warm > 0 && (page !== 'form' || !['baseline', 'batch'].includes(strategy))))
             return err('PARAMETER_INVALID');
+        if (page === 'complex-menu' && (warm !== 0 || strategy !== 'baseline'))
+            return err('FIXTURE_CONFIG_ONLY');
         const count = page === 'form10' ? 10 : page === 'form20' ? 20 : page === 'form30' ? 30 : 3;
         const approved = approval(rawApproval);
         const { config, data } = fixtureDefinition(count);
@@ -527,7 +678,7 @@ export async function runFixture(rawApproval, page = 'form', options = {}) {
                 await adapter.start();
             else
                 await adapter.resetForWarm();
-            const r = await adapter.verifyForm(config, data, strategy, count);
+            const r = page === 'complex-menu' ? await adapter.verifyComplex() : await adapter.verifyForm(config, data, strategy, count);
             digest = r.configDigest;
             const after = adapter.metrics;
             samples.push({ durationMs: Math.round(performance.now() - begin), metrics: Object.fromEntries(Object.keys(after).map(k => [k, after[k] - before[k]])) });
@@ -546,5 +697,5 @@ export async function runFixture(rawApproval, page = 'form', options = {}) {
             await new Promise(resolve => { local.close(() => resolve()); local.closeAllConnections(); });
         }
     }
-    return { mode: 'native-fixture-candidate', strategy, samples, status: verified ? 'FIXTURE_VERIFIED' : 'FAILED', checkpoint: 'NONE', businessStatus: 'NOT_CONFIRMED', executeAuthorized: false, atomicityVerified: false, fieldConsistency: verified ? 'REPEATED_READBACK_ONLY' : 'NOT_VERIFIED', configDigest: digest, error, session: adapter?.session, sessionCloseAcknowledged: adapter?.closeAcknowledged ?? false, cleanupStatus: adapter?.sessionMayExist ? 'UNCONFIRMED' : 'NOT_NEEDED', modelCallsFromProgram: 0, externalModelCalls: 'NOT_OBSERVED', durationMs: Math.round(performance.now() - start), metrics: adapter?.metrics ?? null };
+    return { mode: 'native-fixture-candidate', strategy, samples, status: verified ? 'FIXTURE_VERIFIED' : 'FAILED', checkpoint: 'NONE', businessStatus: 'NOT_CONFIRMED', executeAuthorized: false, atomicityVerified: false, fieldConsistency: verified ? 'REPEATED_READBACK_ONLY' : 'NOT_VERIFIED', configDigest: digest, error, session: adapter?.session, sessionCloseAcknowledged: adapter?.closeAcknowledged ?? false, cleanupStatus: adapter?.sessionMayExist ? 'UNCONFIRMED' : 'NOT_NEEDED', modelCallsFromProgram: 0, externalModelCalls: 'NOT_OBSERVED', diagnostic: adapter?.diagnostic ?? { phase: "setup", command: null, commandIndex: 0, elapsedMs: 0, target: null }, durationMs: Math.round(performance.now() - start), metrics: adapter?.metrics ?? null };
 }

@@ -1,6 +1,13 @@
 /** 仅合成页候选契约，不实现 mock BrowserAdapter 的原子快照接口。 */
-export type FixturePage = 'form' | 'other' | 'duplicate' | 'form10' | 'form20' | 'form30';
+export type FixturePage = 'form' | 'other' | 'duplicate' | 'form10' | 'form20' | 'form30' | 'complex-menu';
 type FixtureStrategy = 'baseline' | 'batch' | 'batch-probe' | 'compact-probe';
+export type FixtureProgress = {
+    phase: string;
+    command: string | null;
+    commandIndex: number;
+    elapsedMs: number;
+    target: string | null;
+};
 export type OperatorApproval = {
     path: string;
     sha256: string;
@@ -14,6 +21,7 @@ export type FixtureOptions = {
     page?: FixturePage;
     strategy?: FixtureStrategy;
     warmRuns?: number;
+    progress?: (event: FixtureProgress) => void;
 };
 /** 同一个模块创建测试服务，外部不能传入任意端口/URL、会话、命令或业务数据。 */
 export declare function createFixtureServer(): import("http").Server<typeof import("http").IncomingMessage, typeof import("http").ServerResponse>;
@@ -37,6 +45,7 @@ export declare function runFixture(rawApproval: unknown, page?: unknown, options
     cleanupStatus: string;
     modelCallsFromProgram: number;
     externalModelCalls: string;
+    diagnostic: FixtureProgress;
     durationMs: number;
     metrics: Readonly<{
         cliElapsedMs: number;
