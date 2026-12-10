@@ -1,8 +1,6 @@
 ---
 name: business-logout
-description: 公共退出、身份切换、会话过期识别及退出验证契约。
+description: V0.2.2 测试会话退出及系统级草稿沉淀。
 ---
-# 退出及会话契约
-第一批由操作员退出登录，记录退出入口/确认框、退出成功页的独立特征以及无法确认退出时的停止条件；不收集身份真实值。未来执行器需绑定 taskId/systemId/environment/userRef/sessionId，禁止共享或猜测会话；退出前校验任务和身份，只点击一次已审核退出动作，等待并验证登录状态已失效及退出标记；未知/过期/不匹配停止，不直接在同一会话替换凭证。A/B 账号分别独立授权、会话绑定，不允许同时复用，不开放创建/提交/审批。失败或取消后的 daemon/浏览器清理需本地检查，不将 CLI close 应答等同退出证明。
-
-交接只记录脱敏页面引用、退出前身份状态、退出动作及确认后状态证据；不保存实际用户标识或原始报告。未知或无证据标为 UNVERIFIED。
+# 主动退出
+使用 observe 获取最新 refs，识别明确退出/注销控件。运行 node scripts/business-explore.mjs logout <systemId> <session> <退出ref>。程序验证当前身份后点击一次；若出现明确退出确认框且按钮已在本地 safeButtons 预授权，运行 logout-confirm <systemId> <session> <确认ref> 一次。未知/可能是业务提交确认时停止。待登录页恢复后运行 logout-verify <systemId> <session>，只有身份消失且登录页标记恢复才成功；record-logout <systemId> <session> <businessId> 自动记录退出资产。最后 close <systemId> <session> 关闭专用浏览器，close 不等同退出验证。失败不重试，不切换审批账号。
