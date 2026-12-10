@@ -1,0 +1,113 @@
+// Native CLI only. All state and credentials remain in local ignored directories.
+import {spawnSync} from 'node:child_process';
+import {readFileSync,writeFileSync,mkdirSync,existsSync,rmSync,mkdtempSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {tmpdir} from 'node:os';
+import {randomUUID} from 'node:crypto';
+import {discoverWindowsEnvironment} from './windows-fixture-preflight.mjs';
+import {checkCommand,redactRefs,allowTarget} from './business-explore-core.mjs';
+const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
+const fail=code=>{throw Error(code)};
+const id=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(s)&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(s);
+const load=p=>JSON.parse(readFileSync(p,'utf8'));
+const save=(p,o)=>writeFileSync(p,JSON.stringify(o,null,2)+'\n',{mode:0o600});
+const originOf=s=>{try{const u=new URL(s);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.origin:null}catch{return null}};
+const refOk=s=>/^@e[1-9][0-9]{0,8}$/.test(s);
+const known=new Set(['INVALID_ARGUMENTS','TEST_SCOPE_INVALID','SESSION_NOT_FOUND','SESSION_STOPPED','LOGIN_REQUIRED','FIELD_ROLE_UNSUPPORTED','EXPLORATION_ACTION_DENIED','STALE_REFERENCE','PERSISTENT_OR_LOGIN_ACTION_DENIED','BUTTON_NOT_CONFIRMED_SAFE','SNAPSHOT_INVALID','CLI_FAILED','CLI_OUTPUT_UNSUPPORTED','PAGE_SCOPE_MISMATCH','CREDENTIAL_INVALID','LOGIN_MARKER_REQUIRED','CAPTCHA_ALREADY_READY','CAPTCHA_NOT_READY','LOGIN_FAILED','IDENTITY_MISMATCH','LOGIN_PHASE_INVALID','BATCH_LIMIT','READBACK_MISMATCH','SECRET_IN_INPUT','SESSION_BUSY','WINDOWS_REQUIRED','AGENT_BROWSER_NOT_FOUND','NODE_VERSION_UNSUPPORTED']);
+function decode(s){let r;try{r=JSON.parse(s)}catch{fail('CLI_OUTPUT_UNSUPPORTED')}return r}
+function data(r){if(r?.success!==true||!r.data||typeof r.data!=='object'||Array.isArray(r.data))fail('CLI_FAILED');return r.data}
+function safeEnv(){const o={};for(const [k,v] of Object.entries(process.env))if(/^(path|systemroot|windir|systemdrive|programfiles(?:\(x86\))?|programw6432|localappdata|appdata|userprofile|home|tmp|temp|tmpdir|lang|lc_all)$/i.test(k))o[k]=v;return o}
+function native(exe,dir,state,origin){
+ const prefix=['--config',join(dir,'agent-browser.json'),'--session',state.session,'--allowed-domains',new URL(origin).hostname,'--json'];
+ const call=(args,input)=>{state.cliCalls++;const r=spawnSync(exe,[...prefix,...args],{input,shell:false,windowsHide:true,cwd:dir,env:safeEnv(),encoding:'utf8',timeout:15000,maxBuffer:256*1024,stdio:[input===undefined?'ignore':'pipe','pipe','pipe']});if(r.error||r.status!==0)fail('CLI_FAILED');return decode(r.stdout)};
+ const invoke=args=>data(call(args));
+ const scope=()=>{if(originOf(invoke(['get','url']).url)!==origin)fail('PAGE_SCOPE_MISMATCH')};
+ const snapshot=()=>{scope();state.snapshots++;const d=invoke(['snapshot']);scope();if(!d.refs||typeof d.refs!=='object'||Array.isArray(d.refs))fail('SNAPSHOT_INVALID');return d.refs};
+ const batch=cmds=>{if(!cmds.length||cmds.length>30)fail('BATCH_LIMIT');state.batches++;const rows=call(['batch','--bail'],JSON.stringify(cmds));if(!Array.isArray(rows)||rows.length!==cmds.length)fail('CLI_OUTPUT_UNSUPPORTED');return rows.map((r,i)=>{if(JSON.stringify(r.command)!==JSON.stringify(cmds[i]))fail('CLI_OUTPUT_UNSUPPORTED');return data(r)})};
+ return {invoke,scope,snapshot,batch};
+}
+function main(){
+ const [op,systemId,session,...args]=process.argv.slice(2);
+ if(!id(systemId)||!op)fail('INVALID_ARGUMENTS');
+ const c=load(join(root,'config','local','systems',systemId+'.json'));
+ if(c?.environment!=='test'||c.systemId!==systemId||originOf(c.origin)!==c.origin||originOf(c.startUrl??c.origin)!==c.origin)fail('TEST_SCOPE_INVALID');
+ const secrets=['username','password','captcha','expectedIdentity'].map(k=>c.credential?.[k]);
+ if(secrets.some(s=>typeof s!=='string'||!s.length||s.length>256||s.startsWith('-')||/[\x00-\x1f\x7f]/.test(s)))fail('CREDENTIAL_INVALID');
+ const dir=mkdtempSync(join(tmpdir(),'ba-explore-'));
+ let state,path,locked=false;
+ try{
+ writeFileSync(join(dir,'agent-browser.json'),'{}',{flag:'wx',mode:0o600});
+ const exe=discoverWindowsEnvironment(c.agentBrowserPath).approval.path;
+ const sd=join(root,'config','local','exploration');mkdirSync(sd,{recursive:true});
+ if(op==='start'){
+ if(session!==undefined)fail('INVALID_ARGUMENTS');
+ state={session:'ba-explore-'+randomUUID(),systemId,phase:'LOGIN_PAGE',startedAt:Date.now(),cliCalls:0,snapshots:0,batches:0,readbacks:0,modelCalls:null};
+ path=join(sd,state.session+'.json');writeFileSync(path,JSON.stringify(state),{flag:'wx',mode:0o600});
+ }else{
+ if(!/^ba-explore-[a-z0-9-]{8,64}$/.test(session??''))fail('INVALID_ARGUMENTS');
+ path=join(sd,session+'.json');if(!existsSync(path))fail('SESSION_NOT_FOUND');
+ writeFileSync(path+'.lock','',{flag:'wx'});locked=true;
+ state=load(path);if(state.systemId!==systemId||state.session!==session)fail('SESSION_NOT_FOUND');
+ if(state.phase==='STOPPED'&&op!=='close')fail('SESSION_STOPPED');
+ }
+ const n=native(exe,dir,state,c.origin);
+ const refsOut=r=>({status:state.phase,session:state.session,refs:redactRefs(r,secrets)});
+ const pick=(r,t)=>{if(!refOk(t??'')||!r[t.slice(1)])fail('STALE_REFERENCE');return r[t.slice(1)]};
+ const key=r=>JSON.stringify([r.role,r.name]);
+ const sameRef=(rs,desc)=>{const hits=Object.entries(rs).filter(([,r])=>key(r)===key(desc));if(hits.length!==1)fail('LOGIN_MARKER_REQUIRED');return '@'+hits[0][0]};
+ const compare=(actual,expected)=>actual===expected;
+ const checkIdentity=rs=>{const hits=Object.entries(rs).filter(([,r])=>r.name===c.credential.expectedIdentity);if(hits.length!==1)fail('IDENTITY_MISMATCH');const text=n.invoke(['get','text','@'+hits[0][0]]).text;if(text!==c.credential.expectedIdentity)fail('IDENTITY_MISMATCH');n.scope();return true};
+ const metrics=()=>({cliCalls:state.cliCalls,snapshots:state.snapshots,batches:state.batches,readbacks:state.readbacks,modelCalls:null,durationMs:Date.now()-state.startedAt});
+ let output;
+ if(op==='start'){n.invoke(['open',c.startUrl??c.origin]);output=refsOut(n.snapshot())}
+ else if(op==='close'){n.invoke(['close']);state.phase='CLOSED';output={status:'CLOSED',session:state.session}}
+ else if(state.phase==='CLOSED')fail('SESSION_STOPPED');
+ else if(op==='observe'&&args.length===0){output=refsOut(n.snapshot())}
+ else if(op==='login-start'){
+ if(state.phase!=='LOGIN_PAGE'||args.length!==5||new Set(args).size!==5)fail('LOGIN_PHASE_INVALID');
+ const rs=n.snapshot();const [u,p,get,code,login]=args.map(a=>pick(rs,a));
+ if(!['textbox','searchbox'].includes(u.role)||p.role!=='textbox'||code.role!=='textbox'||get.role!=='button'||login.role!=='button'||!/验证码|captcha|verification code/i.test(get.name)||!/登录|log in|sign in/i.test(login.name))fail('LOGIN_MARKER_REQUIRED');
+ state.beforeKeys=Object.values(rs).map(key);state.loginLocators={username:u,password:p,captchaRequest:get,captcha:code,login};state.phase='LOGIN_IN_PROGRESS';save(path,state);
+ n.batch([['fill',sameRef(rs,u),secrets[0]],['fill',sameRef(rs,p),secrets[1]]]);const after=n.snapshot();n.invoke(['click',sameRef(after,get)]);state.phase='CAPTCHA_REQUESTED';output=refsOut(n.snapshot());
+ }
+ else if(op==='login-complete'){
+ if(state.phase!=='CAPTCHA_REQUESTED'||args.length!==1)fail('LOGIN_PHASE_INVALID');
+ const rs=n.snapshot(),marker=pick(rs,args[0]);
+ if(state.beforeKeys.includes(key(marker))||Object.values(state.loginLocators).some(x=>key(x)===key(marker)))fail('CAPTCHA_NOT_READY');
+ state.phase='LOGIN_IN_PROGRESS';state.captchaReady=marker;save(path,state);
+ n.batch([['fill',sameRef(rs,state.loginLocators.captcha),secrets[2]]]);const after=n.snapshot();sameRef(after,marker);n.invoke(['click',sameRef(after,state.loginLocators.login)]);state.phase='LOGIN_SUBMITTED';output=refsOut(n.snapshot());
+ }
+ else if(op==='login-verify'&&args.length===0){
+ if(state.phase!=='LOGIN_SUBMITTED')fail('LOGIN_PHASE_INVALID');
+ const rs=n.snapshot();checkIdentity(rs);state.phase='AUTHENTICATED';output=refsOut(rs);
+ }
+ else if(op==='reuse-login'&&args.length===0){
+ if(state.phase!=='LOGIN_PAGE')fail('LOGIN_PHASE_INVALID');const rs=n.snapshot();checkIdentity(rs);state.phase='AUTHENTICATED';output=refsOut(rs)
+ }
+ else if(op==='logout'&&args.length===1){
+ if(state.phase!=='AUTHENTICATED')fail('LOGIN_REQUIRED');const rs=n.snapshot();checkIdentity(rs);const r=pick(rs,args[0]);if(!/退出|注销|sign out|log out/i.test(r.name))fail('EXPLORATION_ACTION_DENIED');
+ n.invoke(['click',args[0]]);state.phase='LOGOUT_PENDING';output=refsOut(n.snapshot());
+ }
+ else if(op==='logout-verify'&&args.length===0){
+ if(state.phase!=='LOGOUT_PENDING')fail('LOGIN_PHASE_INVALID');const rs=n.snapshot();if(Object.values(rs).some(r=>r.name===secrets[3])||!state.loginLocators)fail('IDENTITY_MISMATCH');sameRef(rs,state.loginLocators.username);sameRef(rs,state.loginLocators.login);state.phase='LOGGED_OUT';output=refsOut(rs)
+ }
+ else{
+ if(state.phase!=='AUTHENTICATED')fail('LOGIN_REQUIRED');
+ const rs=n.snapshot();const approved=Array.isArray(c.safeButtons)?c.safeButtons:[];
+ const validate=(kind,a)=>{const cmd=checkCommand(kind,a),r=pick(rs,a[0]);allowTarget(kind,r,approved);if(a.slice(1).some(x=>secrets.includes(x)))fail('SECRET_IN_INPUT');return cmd};
+ if(op==='batch'){
+ if(args.length!==1)fail('INVALID_ARGUMENTS');const list=decode(args[0]);if(!Array.isArray(list)||!list.length||list.length>30||list.some(x=>!Array.isArray(x)||!['fill','select'].includes(x[0])))fail('BATCH_LIMIT');
+ const cmds=list.map(x=>validate(x[0],x.slice(1)));n.batch(cmds);const after=n.snapshot();const reads=cmds.map(x=>['get','value',sameRef(after,pick(rs,x[1]))]);const values=n.batch(reads);for(let i=0;i<values.length;i++){state.readbacks++;if(!compare(values[i].value,cmds[i][2]))fail('READBACK_MISMATCH')}output={...refsOut(after),readback:'VERIFIED',verifiedFields:cmds.length};
+ }else{
+ const cmd=validate(op,args);const result=n.invoke(cmd);n.scope();
+ if(op==='read'){const v=result.value;if(typeof v!=='string')fail('CLI_OUTPUT_UNSUPPORTED');state.readbacks++;output={status:state.phase,ref:args[0],matchesSecret:secrets.includes(v),value:secrets.includes(v)?'[REDACTED]':v}}
+ else output=refsOut(n.snapshot());
+ }
+ }
+ save(path,state);console.log(JSON.stringify({...output,metrics:metrics(),executionAuthorized:false}));
+ }catch(e){if(state&&path&&locked&&state.phase!=='CLOSED'){state.phase='STOPPED';save(path,state)}throw e}
+ finally{if(locked&&path)rmSync(path+'.lock',{force:true});rmSync(dir,{recursive:true,force:true})}
+}
+mainGuard();
+function mainGuard(){if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){try{main()}catch(e){console.error(JSON.stringify({status:'STOPPED',error:known.has(e?.message)?e.message:'EXPLORATION_FAILED',executionAuthorized:false}));process.exitCode=1}}}
