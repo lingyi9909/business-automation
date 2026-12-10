@@ -4,7 +4,8 @@ import {randomUUID} from 'node:crypto';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runFixture} from '../dist/agent-browser-adapter.js';
-import {discoverWindowsEnvironment} from './windows-fixture-preflight.mjs';
+import {discoverWindowsEnvironment,observeTool} from './windows-fixture-preflight.mjs';
+import {createInterface} from 'node:readline/promises';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const cases=[['form',null],['other','LOCATOR_NOT_FOUND'],['duplicate','LOCATOR_AMBIGUOUS']];
 const codes=new Set('WINDOWS_NODE22_REQUIRED TRUSTED_APPROVAL_REQUIRED TRUSTED_APPROVAL_INVALID AGENT_BROWSER_NOT_FOUND CHROME_NOT_FOUND CLI_VERSION_PROBE_FAILED LOCAL_APPROVAL_REQUIRED NATIVE_EXECUTABLE_DENIED NATIVE_DIGEST_MISMATCH ISOLATED_TEST_CONFIRMATION_REQUIRED REPORT_DIRECTORY_UNSAFE FIXTURE_RUN_FAILED PARAMETER_INVALID STALE_REFERENCE UNSUPPORTED_LITERAL CLI_OUTPUT_UNSUPPORTED CLI_REJECTED LOCATOR_AMBIGUOUS LOCATOR_NOT_FOUND CANCELLED STAGE_TIMEOUT ACTION_TIMEOUT ADAPTER_STOPPED NATIVE_OPERATION_DENIED ADAPTER_BUSY CLI_OUTPUT_LIMIT CLI_START_FAILED CLI_EXIT_FAILED PAGE_MISMATCH CLI_VERSION_MISMATCH FIXTURE_CONFIG_ONLY VALIDATION_FAILED FIXTURE_SERVER_FAILED CONFIG_INVALID'.split(' '));
@@ -29,13 +30,36 @@ export async function runSuite(approval,signal,invoke=runFixture){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const start=performance.now(),controller=new AbortController();const cancel=()=>controller.abort();
   process.once('SIGINT',cancel);process.once('SIGTERM',cancel);
-  const report={schemaVersion:1,packageVersion:'0.1.6',mode:'windows-native-fixture',platform:process.platform,nodeVersion:process.versions.node,executeAuthorized:false,atomicityVerified:false,modelCallsFromProgram:0,externalModelCalls:'NOT_OBSERVED',environment:{chrome:'OPERATOR_CONFIRMATION_REQUIRED',networkIsolation:'OPERATOR_CONFIRMATION_REQUIRED'},status:'SUITE_FAILED',results:[]};
+  const report={schemaVersion:1,packageVersion:'0.1.7',mode:'windows-native-fixture',platform:process.platform,nodeVersion:process.versions.node,executeAuthorized:false,atomicityVerified:false,modelCallsFromProgram:0,externalModelCalls:'NOT_OBSERVED',environment:{chrome:'OPERATOR_CONFIRMATION_REQUIRED',networkIsolation:'OPERATOR_CONFIRMATION_REQUIRED'},status:'SUITE_FAILED',results:[]};
   try{
-    const args=process.argv.slice(2);if(args.length!==1||!['--check','--isolated-fixture'].includes(args[0]))throw Error('ISOLATED_TEST_CONFIRMATION_REQUIRED');
-    const {approval:a,environment}=discoverWindowsEnvironment();Object.assign(report.environment,environment);
-    if(args[0]==='--check'){report.status='PREFLIGHT_PASSED';}
-    else{report.environment.isolationAcknowledgedByOperator=true;Object.assign(report,await runSuite(a,controller.signal));}
-  }catch(e){report.error=safeCode(e?.message);process.exitCode=2;}
+    const args=process.argv.slice(2);if(args.length!==1||!['--check','--interactive'].includes(args[0]))throw Error('ISOLATED_TEST_CONFIRMATION_REQUIRED');
+    const interactive=args[0]==='--interactive';let io;
+    try{
+      let discovered;
+      try{discovered=discoverWindowsEnvironment();}catch(e){
+        if(e.message!=='AGENT_BROWSER_NOT_FOUND'||!interactive||!process.stdin.isTTY)throw e;
+        io=createInterface({input:process.stdin,output:process.stdout});
+        const path=await io.question('agent-browser.exe not found on PATH. Enter its installed absolute path: ',{signal:controller.signal});
+        discovered=discoverWindowsEnvironment(path);
+      }
+      const {approval:a,environment}=discovered;Object.assign(report.environment,environment);
+      if(!interactive){report.status='PREFLIGHT_PASSED';}
+      else{
+        if(!process.stdin.isTTY)throw Error('ISOLATED_TEST_CONFIRMATION_REQUIRED');
+        io??=createInterface({input:process.stdin,output:process.stdout});
+        console.log('Detected agent-browser: '+a.path);
+        if(environment.chromeDiscovery!=='FOUND_PATH_OR_STANDARD_LOCATION')console.log('Chrome not found in standard locations. Confirm your existing isolated Chrome installation.');
+        const answer=await io.question('Confirm this installed agent-browser and isolated Chrome (no real business sessions, credentials or network access), run fixture tests? [Y/N] ',{signal:controller.signal});
+        if(answer.trim().toUpperCase()!=='Y'||controller.signal.aborted)throw Error('CANCELLED');
+        io.close();io=undefined;
+        report.environment.isolationAcknowledgedByOperator=true;
+        Object.assign(report.environment,observeTool(a.path));
+        const executionStart=performance.now();Object.assign(report,await runSuite(a,controller.signal));
+        report.executionElapsedMs=Math.round(performance.now()-executionStart);
+        report.browserMetrics=Object.fromEntries(['commands','snapshots','cliElapsedMs','processElapsedMs','readbacks','errors','retries'].map(k=>[k,report.results.reduce((n,r)=>n+(r.metrics?.[k]??0),0)]));
+      }
+    }finally{io?.close();}
+  }catch(e){report.error=controller.signal.aborted?'CANCELLED':safeCode(e?.message);process.exitCode=2;}
   finally{process.removeListener('SIGINT',cancel);process.removeListener('SIGTERM',cancel);}
   report.durationMs=Math.round(performance.now()-start);
   // 每次新建报告，不覆盖之前的实际证据。仅固定安全目录，无任意输出路径参数。

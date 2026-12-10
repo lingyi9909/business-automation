@@ -12,6 +12,9 @@ import { RunnerError, fail, Locator } from './types.js';
 /** 仅合成页候选契约，不实现 mock BrowserAdapter 的原子快照接口。 */
 export type FixturePage = 'form' | 'other' | 'duplicate';
 export type OperatorApproval = {path:string;sha256:string;versionOutput:string;fixtureOnly:true};
+// 安装工具合成测试模式：由操作员确认，不是正式业务授权。
+type InstalledFixture = {path:string;fixtureOnly:true};
+type FixtureTool = OperatorApproval | InstalledFixture;
 export type FixtureOptions = {operationTimeoutMs?:number;stageTimeoutMs?:number;signal?:AbortSignal;page?:FixturePage};
 type NativeCommand = {kind:'version'|'open'|'snapshot'|'url'|'close'} | {kind:'value';ref:string} | {kind:'fill'|'select';ref:string;value:string};
 type Ref = {role:string;name:string};
@@ -24,20 +27,21 @@ function bounded(n:number|undefined,d:number,max:number):number {
   if(!Number.isInteger(n)||n<1||n>max)return err('PARAMETER_INVALID');
   return n;
 }
-function approval(raw:unknown):Readonly<OperatorApproval> {
-  // 入口来自独立操作员本地 JSON；不是生产授权，也不接受业务配置里的路径。
+function approval(raw:unknown):Readonly<FixtureTool> {
+  // 仅固定合成页：兼容旧诊断入口，也接受已确认的本机工具；绝非正式执行授权。
   if(!cleanObject(raw))return err('LOCAL_APPROVAL_REQUIRED');
   const desc=Object.getOwnPropertyDescriptors(raw);
   if(Reflect.ownKeys(desc).some(k=>typeof k!=='string')||Object.values(desc).some(d=>!Object.hasOwn(d,'value')))return err('LOCAL_APPROVAL_REQUIRED');
+  if(Object.keys(raw).sort().join(',')==='fixtureOnly,path'&&raw.fixtureOnly===true&&typeof raw.path==='string'&&isAbsolute(raw.path)&&raw.path.length<=4096&&!/[\u0000-\u001f\u007f]/.test(raw.path))return Object.freeze({path:raw.path,fixtureOnly:true});
   if(Object.keys(raw).sort().join(',')!=='fixtureOnly,path,sha256,versionOutput' ||
     raw.fixtureOnly!==true||typeof raw.path!=='string'||!isAbsolute(raw.path)||raw.path.length>4096||/[\u0000-\u001f\u007f]/.test(raw.path)||
     typeof raw.sha256!=='string'||!(/^[0-9a-f]{64}$/).test(raw.sha256)||typeof raw.versionOutput!=='string'||!raw.versionOutput.trim()||raw.versionOutput.length>200||/[\u0000-\u001f\u007f]/.test(raw.versionOutput))return err('LOCAL_APPROVAL_REQUIRED');
   return Object.freeze({path:raw.path,sha256:raw.sha256,versionOutput:raw.versionOutput,fixtureOnly:true});
 }
-function verifyExecutable(a:Readonly<OperatorApproval>):void {
+function verifyExecutable(a:Readonly<FixtureTool>):void {
   const p=realpathSync(a.path);
   if(p!==a.path||basename(p).toLowerCase()!==(process.platform==='win32'?'agent-browser.exe':'agent-browser'))err('NATIVE_EXECUTABLE_DENIED');
-  if(createHash('sha256').update(readLimited(p,128*1024*1024)).digest('hex')!==a.sha256)err('NATIVE_DIGEST_MISMATCH');
+  if('sha256' in a&&createHash('sha256').update(readLimited(p,128*1024*1024)).digest('hex')!==a.sha256)err('NATIVE_DIGEST_MISMATCH');
 }
 function refToken(v:unknown):string {
   if(typeof v!=='string'||!/^@e[1-9][0-9]{0,8}$/.test(v))return err('STALE_REFERENCE');return v;
@@ -76,7 +80,7 @@ function childEnv():NodeJS.ProcessEnv {
 
 /** 只支持专用、无凭证、与业务网络隔离的测试账户；不允许使用已有会话。 */
 class AgentBrowserAdapter {
-  readonly #approval:Readonly<OperatorApproval>;
+  readonly #approval:Readonly<FixtureTool>;
   readonly #url:string;
   readonly #dir:string;
   readonly #configPath:string;
@@ -131,8 +135,11 @@ class AgentBrowserAdapter {
     const start=performance.now(),end=start+this.#timeout;
     try {
       const args=this.#args(c);
-      const digestStart=performance.now();this.#metrics.digestChecks++;
-      try{verifyExecutable(this.#approval);}finally{this.#metrics.digestElapsedMs+=performance.now()-digestStart;}
+      // 普通合成测试只核对原生文件路径；旧诊断模式保留原摘要门禁。
+      if('sha256' in this.#approval){
+        const digestStart=performance.now();this.#metrics.digestChecks++;
+        try{verifyExecutable(this.#approval);}finally{this.#metrics.digestElapsedMs+=performance.now()-digestStart;}
+      }else verifyExecutable(this.#approval);
       this.#check(end);
       this.#metrics.commands++;if(c.kind==='snapshot')this.#metrics.snapshots++;
       if(c.kind==='open')this.#opened=true; // 即使启动失败，daemon 是否出现仍未知。
@@ -160,8 +167,10 @@ class AgentBrowserAdapter {
   async #guardUrl(){const data=await this.#data({kind:'url'});if(data.url!==this.#url)err('PAGE_MISMATCH');}
   async start(){
     if(this.#versionChecked||this.#opened)err('ADAPTER_STOPPED');
-    const version=await this.#command({kind:'version'});
-    if(version.trim()!==this.#approval.versionOutput){this.#stopped=true;err('CLI_VERSION_MISMATCH');}
+    if('versionOutput' in this.#approval){
+      const version=await this.#command({kind:'version'});
+      if(version.trim()!==this.#approval.versionOutput){this.#stopped=true;err('CLI_VERSION_MISMATCH');}
+    }
     this.#versionChecked=true;await this.#data({kind:'open'});await this.#guardUrl();
   }
   async #capture(locators:Readonly<Record<string,Locator>>){

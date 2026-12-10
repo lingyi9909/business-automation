@@ -19,12 +19,14 @@ function bounded(n, d, max) {
     return n;
 }
 function approval(raw) {
-    // 入口来自独立操作员本地 JSON；不是生产授权，也不接受业务配置里的路径。
+    // 仅固定合成页：兼容旧诊断入口，也接受已确认的本机工具；绝非正式执行授权。
     if (!cleanObject(raw))
         return err('LOCAL_APPROVAL_REQUIRED');
     const desc = Object.getOwnPropertyDescriptors(raw);
     if (Reflect.ownKeys(desc).some(k => typeof k !== 'string') || Object.values(desc).some(d => !Object.hasOwn(d, 'value')))
         return err('LOCAL_APPROVAL_REQUIRED');
+    if (Object.keys(raw).sort().join(',') === 'fixtureOnly,path' && raw.fixtureOnly === true && typeof raw.path === 'string' && isAbsolute(raw.path) && raw.path.length <= 4096 && !/[\u0000-\u001f\u007f]/.test(raw.path))
+        return Object.freeze({ path: raw.path, fixtureOnly: true });
     if (Object.keys(raw).sort().join(',') !== 'fixtureOnly,path,sha256,versionOutput' ||
         raw.fixtureOnly !== true || typeof raw.path !== 'string' || !isAbsolute(raw.path) || raw.path.length > 4096 || /[\u0000-\u001f\u007f]/.test(raw.path) ||
         typeof raw.sha256 !== 'string' || !(/^[0-9a-f]{64}$/).test(raw.sha256) || typeof raw.versionOutput !== 'string' || !raw.versionOutput.trim() || raw.versionOutput.length > 200 || /[\u0000-\u001f\u007f]/.test(raw.versionOutput))
@@ -35,7 +37,7 @@ function verifyExecutable(a) {
     const p = realpathSync(a.path);
     if (p !== a.path || basename(p).toLowerCase() !== (process.platform === 'win32' ? 'agent-browser.exe' : 'agent-browser'))
         err('NATIVE_EXECUTABLE_DENIED');
-    if (createHash('sha256').update(readLimited(p, 128 * 1024 * 1024)).digest('hex') !== a.sha256)
+    if ('sha256' in a && createHash('sha256').update(readLimited(p, 128 * 1024 * 1024)).digest('hex') !== a.sha256)
         err('NATIVE_DIGEST_MISMATCH');
 }
 function refToken(v) {
@@ -165,14 +167,19 @@ class AgentBrowserAdapter {
         const start = performance.now(), end = start + this.#timeout;
         try {
             const args = this.#args(c);
-            const digestStart = performance.now();
-            this.#metrics.digestChecks++;
-            try {
+            // 普通合成测试只核对原生文件路径；旧诊断模式保留原摘要门禁。
+            if ('sha256' in this.#approval) {
+                const digestStart = performance.now();
+                this.#metrics.digestChecks++;
+                try {
+                    verifyExecutable(this.#approval);
+                }
+                finally {
+                    this.#metrics.digestElapsedMs += performance.now() - digestStart;
+                }
+            }
+            else
                 verifyExecutable(this.#approval);
-            }
-            finally {
-                this.#metrics.digestElapsedMs += performance.now() - digestStart;
-            }
             this.#check(end);
             this.#metrics.commands++;
             if (c.kind === 'snapshot')
@@ -238,10 +245,12 @@ class AgentBrowserAdapter {
     async start() {
         if (this.#versionChecked || this.#opened)
             err('ADAPTER_STOPPED');
-        const version = await this.#command({ kind: 'version' });
-        if (version.trim() !== this.#approval.versionOutput) {
-            this.#stopped = true;
-            err('CLI_VERSION_MISMATCH');
+        if ('versionOutput' in this.#approval) {
+            const version = await this.#command({ kind: 'version' });
+            if (version.trim() !== this.#approval.versionOutput) {
+                this.#stopped = true;
+                err('CLI_VERSION_MISMATCH');
+            }
         }
         this.#versionChecked = true;
         await this.#data({ kind: 'open' });
