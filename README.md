@@ -1,3 +1,9 @@
+# Business Automation V0.2.2 — 真实业务智能探索候选
+
+当前为开发候选，尚未通过独立审核或 Windows 实测。使用已有 Node / OpenCode / agent-browser / Chrome，参考 [V0.2.2 使用指南](docs/opencode-v022.md) 配置本地测试系统，启动 /business-explore。正式执行、保存、提交、审批仍禁用。原 V0.1.11 执行器保持不变。
+
+---
+
 # Business Automation V0.2.1 — 第一批 R24–R28 定向整改 OpenCode 原生集成与业务资产草稿
 
 V0.1.11 用户报告真实 Windows Node24 complex 11阶段通过（76.732秒/159 CLI/14回读）。本批不改合成执行器；只交付 OpenCode 项目配置、Agent、2个 Command、4个公共 Skill、操作员辅助只读观察、登录/退出/会话契约及资产草稿脚手架。真实自动登录与通用业务执行待第二批，不开放正式执行、提交和审批。
