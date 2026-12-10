@@ -8,5 +8,10 @@
     "password": "REPLACE_LOCALLY",
     "captcha": "REPLACE_LOCALLY",
     "expectedIdentity": "REPLACE_LOCALLY"
-  }
+  },
+  "startUrl": "https://test.example.invalid/login",
+  "safeButtons": [
+    "打开筛选",
+    "关闭"
+  ]
 }
