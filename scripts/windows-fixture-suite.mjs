@@ -8,7 +8,7 @@ import {discoverWindowsEnvironment,observeTool} from './windows-fixture-prefligh
 import {createInterface} from 'node:readline/promises';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const cases=[['form',null],['other','LOCATOR_NOT_FOUND'],['duplicate','LOCATOR_AMBIGUOUS']];
-const codes=new Set('WINDOWS_NODE22_REQUIRED TRUSTED_APPROVAL_REQUIRED TRUSTED_APPROVAL_INVALID AGENT_BROWSER_NOT_FOUND CHROME_NOT_FOUND CLI_VERSION_PROBE_FAILED LOCAL_APPROVAL_REQUIRED NATIVE_EXECUTABLE_DENIED NATIVE_DIGEST_MISMATCH ISOLATED_TEST_CONFIRMATION_REQUIRED REPORT_DIRECTORY_UNSAFE FIXTURE_RUN_FAILED PARAMETER_INVALID STALE_REFERENCE UNSUPPORTED_LITERAL CLI_OUTPUT_UNSUPPORTED CLI_REJECTED LOCATOR_AMBIGUOUS LOCATOR_NOT_FOUND CANCELLED STAGE_TIMEOUT ACTION_TIMEOUT ADAPTER_STOPPED NATIVE_OPERATION_DENIED ADAPTER_BUSY CLI_OUTPUT_LIMIT CLI_START_FAILED CLI_EXIT_FAILED PAGE_MISMATCH CLI_VERSION_MISMATCH FIXTURE_CONFIG_ONLY VALIDATION_FAILED FIXTURE_SERVER_FAILED CONFIG_INVALID'.split(' '));
+const codes=new Set('WINDOWS_REQUIRED NODE_VERSION_UNSUPPORTED TRUSTED_APPROVAL_REQUIRED TRUSTED_APPROVAL_INVALID AGENT_BROWSER_NOT_FOUND CHROME_NOT_FOUND CLI_VERSION_PROBE_FAILED LOCAL_APPROVAL_REQUIRED NATIVE_EXECUTABLE_DENIED NATIVE_DIGEST_MISMATCH ISOLATED_TEST_CONFIRMATION_REQUIRED REPORT_DIRECTORY_UNSAFE FIXTURE_RUN_FAILED PARAMETER_INVALID STALE_REFERENCE UNSUPPORTED_LITERAL CLI_OUTPUT_UNSUPPORTED CLI_REJECTED LOCATOR_AMBIGUOUS LOCATOR_NOT_FOUND CANCELLED STAGE_TIMEOUT ACTION_TIMEOUT ADAPTER_STOPPED NATIVE_OPERATION_DENIED ADAPTER_BUSY CLI_OUTPUT_LIMIT CLI_START_FAILED CLI_EXIT_FAILED PAGE_MISMATCH CLI_VERSION_MISMATCH FIXTURE_CONFIG_ONLY VALIDATION_FAILED FIXTURE_SERVER_FAILED CONFIG_INVALID'.split(' '));
 const safeCode=e=>codes.has(e)?e:'UNKNOWN_FAILURE';
 // 只输出固定指标；不传递原始 CLI 输出、业务参数、路径、快照或环境变量。
 export function summarizeCase(page,expected,r){
@@ -30,7 +30,7 @@ export async function runSuite(approval,signal,invoke=runFixture){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const start=performance.now(),controller=new AbortController();const cancel=()=>controller.abort();
   process.once('SIGINT',cancel);process.once('SIGTERM',cancel);
-  const report={schemaVersion:1,packageVersion:'0.1.7',mode:'windows-native-fixture',platform:process.platform,nodeVersion:process.versions.node,executeAuthorized:false,atomicityVerified:false,modelCallsFromProgram:0,externalModelCalls:'NOT_OBSERVED',environment:{chrome:'OPERATOR_CONFIRMATION_REQUIRED',networkIsolation:'OPERATOR_CONFIRMATION_REQUIRED'},status:'SUITE_FAILED',results:[]};
+  const report={schemaVersion:1,packageVersion:'0.1.8',mode:'windows-native-fixture',platform:process.platform,nodeVersion:process.versions.node,executeAuthorized:false,atomicityVerified:false,modelCallsFromProgram:0,externalModelCalls:'NOT_OBSERVED',environment:{chrome:'OPERATOR_CONFIRMATION_REQUIRED',networkIsolation:'OPERATOR_CONFIRMATION_REQUIRED'},status:'SUITE_FAILED',results:[]};
   try{
     const args=process.argv.slice(2);if(args.length!==1||!['--check','--interactive'].includes(args[0]))throw Error('ISOLATED_TEST_CONFIRMATION_REQUIRED');
     const interactive=args[0]==='--interactive';let io;
@@ -59,7 +59,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
         report.browserMetrics=Object.fromEntries(['commands','snapshots','cliElapsedMs','processElapsedMs','readbacks','errors','retries'].map(k=>[k,report.results.reduce((n,r)=>n+(r.metrics?.[k]??0),0)]));
       }
     }finally{io?.close();}
-  }catch(e){report.error=controller.signal.aborted?'CANCELLED':safeCode(e?.message);process.exitCode=2;}
+  }catch(e){report.error=controller.signal.aborted?'CANCELLED':safeCode(e?.message);process.exitCode=2;if(report.error==='NODE_VERSION_UNSUPPORTED')console.error('Node.js >=22.16.0 required (24.x supported). Detected: '+process.versions.node);if(report.error==='WINDOWS_REQUIRED')console.error('Windows is required for this fixture launcher.');}
   finally{process.removeListener('SIGINT',cancel);process.removeListener('SIGTERM',cancel);}
   report.durationMs=Math.round(performance.now()-start);
   // 每次新建报告，不覆盖之前的实际证据。仅固定安全目录，无任意输出路径参数。

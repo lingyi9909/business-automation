@@ -4,7 +4,7 @@
 
 ## 1. 版本和帮助（实际语法由本地版本确认）
 
-在项目根目录，使用已批准 Node 22.16+（22.x）。先运行 `node --version` 和 `./scripts/check-environment.ps1`（只发现命令）。向 IT/授权管理员取得 agent-browser 原生可执行文件的规范绝对路径及**独立批准记录中的** SHA-256。不得把未知程序自行计算的哈希当作批准凭证；不支持的启动包装器需另行评审。本版 Windows 只探测原生 `agent-browser.exe`，Linux/macOS 只探测原生名 `agent-browser`；不要绕过文件名或摘要校验。
+在项目根目录，使用已批准 Node 22.16.0 及以上（含 24.x）。先运行 `node --version` 和 `./scripts/check-environment.ps1`（只发现命令）。向 IT/授权管理员取得 agent-browser 原生可执行文件的规范绝对路径及**独立批准记录中的** SHA-256。不得把未知程序自行计算的哈希当作批准凭证；不支持的启动包装器需另行评审。本版 Windows 只探测原生 `agent-browser.exe`，Linux/macOS 只探测原生名 `agent-browser`；不要绕过文件名或摘要校验。
 
 将实际批准路径及摘要填入 PowerShell 变量（下列值是占位符，必须替换）：
 

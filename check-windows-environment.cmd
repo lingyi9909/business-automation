@@ -12,6 +12,6 @@ pause
 exit /b %RC%
 
 :missingnode
-echo Node.js 22.16+ (22.x) not found on PATH. Add existing Node.js to PATH.
+echo Node.js 22.16.0 or later (including 24.x) not found on PATH. Add existing Node.js to PATH.
 pause
 exit /b 2

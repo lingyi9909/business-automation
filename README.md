@@ -1,10 +1,10 @@
-# Business Automation V0.1.7 — Windows 内网合成验收包
+# Business Automation V0.1.8 — Windows 内网合成验收包
 
-第四轮对 V0.1.4 原生 CLI 候选适配器 CONDITIONAL PASS。V0.1.7 收敛启动要求，专注真实浏览器与零模型执行性能验证。完整 M02 未通过，不进入 M03，不合并 main，不开放正式 Execute Mode 或真实提交审批。
+第四轮对 V0.1.4 原生 CLI 候选适配器 CONDITIONAL PASS。V0.1.8 在 V0.1.7 基础上仅放宽 Node 版本要求，专注真实浏览器与零模型执行性能验证。完整 M02 未通过，不进入 M03，不合并 main，不开放正式 Execute Mode 或真实提交审批。
 
 ## Windows 快速开始（无需配置 JSON、npm 安装或管理员预配置）
 
-1. 解压完整包；使用已经安装的 Node 22.16+（22.x）、原生 agent-browser.exe、Chrome。
+1. 解压完整包；使用已经安装的 Node.js 22.16.0 及以上（含 24.x）、原生 agent-browser.exe、Chrome。
 2. 双击 `run-windows-fixture.cmd`。自动从 PATH 查找工具，找不到 agent-browser.exe 才询问安装绝对路径。Chrome 常见位置检测仅供提示，不要求重新安装。确认当前工具和隔离测试环境，输入 Y。
 3. 自动执行正常、错误页面、重复定位三例。报告保存在 `reports/fixture-*.json`，包含实际 CLI、快照、运行耗时和程序模型调用数。版本及 SHA256 仅一次性采集，不匹配预设批准记录，采集失败不阻塞。`check-windows-environment.cmd` 可选，不启动浏览器。
 
@@ -16,14 +16,14 @@
 |---|---|
 | 确定性执行器、字段绑定、签名验证原型 | Mock；V0.1.2 独立审核 PASS |
 | 原生 CLI 参数映射、定位、回读、超时及拒绝 | 候选代码 + Linux CLI 进程替身；V0.1.4 第四轮条件通过 |
-| Windows 一键入口、报告与负例 | V0.1.7 代码及套件逻辑测试；Windows 待实测 |
+| Windows 一键入口、报告与负例 | V0.1.8 代码及套件逻辑测试；Windows 待实测 |
 | 实际 agent-browser/Chrome | 用户确认基础命令；本项目实际适配、结构化输出及性能待验收 |
 | 原子性、batch、后台 daemon 清理、Windows 权限 | 未验证；R18/R19 待能力证据及审核 |
 | 真实业务、TeamAI、正式 Execute Mode | 未开放；M03–M06 未启动 |
 
 ## 离线模拟运行
 
-使用已批准的 Node.js 22.16.x 或兼容 22.x 版本，从仓库开发分支取得代码，进入项目根目录。`dist/` 已编译，无需安装 npm 依赖即可运行模拟：
+使用已批准的 Node.js 22.16.0 或更高正式版本（含 24.x），从仓库开发分支取得代码，进入项目根目录。`dist/` 已编译，无需安装 npm 依赖即可运行模拟：
 
 ```powershell
 node --version
@@ -59,14 +59,14 @@ npm test
 - `src/release.ts`：诊断摘要和基于可信启动层固定公钥的发布签名验证原型；无正式执行入口。
 - `src/browser-probe.ts`：运行时参数及二进制审批清单，默认拒绝全部文件；真实权限及进程树隔离待验证。
 - `tests/runner.test.mjs`：原20项测试，按新契约适配。
-- `tests/review-regression.test.mjs`：针对审核新增的37项测试（含两项仅 Linux / Node 22.16+、22.x 的子进程夹具）。
+- `tests/review-regression.test.mjs`：针对审核新增的37项测试（含两项仅 Linux / Node >=22.16.0 的子进程夹具）。
 - `docs/review-r1-remediation.md`：整改逐项证据、限制与复审说明；`docs/build-test-r1.log`：实际完整构建测试日志。
 
 `./scripts/check-environment.ps1` 默认只探测命令存在性，不执行 PATH 中的未知二进制。内网版本、命名会话、真实快照语义及批量操作需经授权操作人员实际验证，勿将内网凭证、页面或真实数据传至外部仓库。
 
 ## 第二轮整改与跨平台测试
 
-R14 使用单调时钟校验实际截止时间；同步阻塞超时也不返回 FORM_READY。`tests/review-r2.test.mjs` 新增 7 项（5 项超时及 2 项缺省字段语义）。完整验收环境为 Linux / Node 22.16+（22.x）；两项真实子进程夹具仅在此组合执行，其他平台明确跳过而非判通过，其余模拟测试可供诊断。macOS / Node 26 不属于正式支持范围，Windows 真实进程树终止、权限和浏览器隔离必须实际验证。
+R14 使用单调时钟校验实际截止时间；同步阻塞超时也不返回 FORM_READY。`tests/review-r2.test.mjs` 新增 7 项（5 项超时及 2 项缺省字段语义）。完整验收环境为 Linux / Node >=22.16.0；两项真实子进程夹具仅在此组合执行，其他平台明确跳过而非判通过，其余模拟测试可供诊断。macOS 子进程夹具仍按平台跳过，Node 26 满足最低版本要求但未做实际兼容性验收，Windows 真实进程树终止、权限和浏览器隔离必须实际验证。
 
 详见 `docs/review-r2-remediation.md`、`docs/build-test-r2.log`、`docs/m01-validation-checklist.md`。缺省字段真实策略仅完成设计约束，尚未实现；R17 静态表单预检延后。
 
@@ -77,7 +77,7 @@ R14 使用单调时钟校验实际截止时间；同步阻塞超时也不返回 
 - `src/native-preflight.ts`：固定 version/help 诊断映射，其他页面意图 fail closed，批准记录冻结。
 - `scripts/native-preflight.mjs`：授权操作人员本地诊断工具，不是可信生产启动层。
 - `scripts/native-fixture-server.mjs`：合成静态测试页，仅回环监听、无脚本/提交/保存；与真实 Adapter 解耦。
-- `tests/native-preflight.test.mjs`：T15 拒绝行为、假 CLI 子进程与测试页 HTTP 约束测试；不是实际浏览器测试。新增两项假 CLI 子进程测试同样仅 Linux / Node 22.16+（22.x）。
+- `tests/native-preflight.test.mjs`：T15 拒绝行为、假 CLI 子进程与测试页 HTTP 约束测试；不是实际浏览器测试。新增两项假 CLI 子进程测试同样仅 Linux / Node >=22.16.0。
 - `docs/t15-native-cli.md`：强制边界、原生命令映射及 Adapter 契约能力缺口评审。
 - `docs/m02-native-validation.md`：Windows 内网操作步骤、19项能力矩阵及脱敏证据要求。
 - `docs/m02-capability-report.template.json`：待填写矩阵。

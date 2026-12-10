@@ -5,9 +5,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {runFixture} from '../dist/agent-browser-adapter.js';
-const [major,minor]=process.versions.node.split('.').map(Number);
-const linux=process.platform==='linux'&&major===22&&minor>=16;
-const platform={skip:linux?false:'Linux Node 22.16+ 专用原生进程替身；不是真实 agent-browser'};
+import {isSupportedNodeVersion} from '../scripts/windows-fixture-preflight.mjs';
+const linux=process.platform==='linux'&&isSupportedNodeVersion(process.versions.node);
+const platform={skip:linux?false:'Linux Node >=22.16.0 专用原生进程替身；不是真实 agent-browser'};
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // 进程替身只模拟 CLI 协议/退出码/挂起，不启动浏览器，不代表真实 CLI 兼容性。
 async function withCli(scenario,fn){

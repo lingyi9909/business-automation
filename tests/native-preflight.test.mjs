@@ -8,8 +8,8 @@ import {spawnSync} from 'node:child_process';
 import {once} from 'node:events';
 import {classifyNativeOperation,createNativePreflight,collectNativeHelp} from '../dist/native-preflight.js';
 import {createFixtureServer} from '../scripts/native-fixture-server.mjs';
-const [major,minor]=process.versions.node.split('.').map(Number);
-const linux=process.platform==='linux'&&major===22&&minor>=16;
+import {isSupportedNodeVersion} from '../scripts/windows-fixture-preflight.mjs';
+const linux=process.platform==='linux'&&isSupportedNodeVersion(process.versions.node);
 const policy={path:resolve('unavailable','agent-browser'),sha256:'0'.repeat(64)};
 const digest=b=>createHash('sha256').update(b).digest('hex');
 
@@ -42,7 +42,7 @@ test('T15 非 agent-browser 可执行文件即使提供匹配摘要也不得执�
   const exe=realpathSync(process.execPath);const r=await collectNativeHelp({path:exe,sha256:digest(readFileSync(exe))});
   assert.equal(r.status,'FAILED');assert.equal(r.error.code,'NATIVE_EXECUTABLE_DENIED');assert.equal(r.attempts,1);assert.equal(r.evidence.length,0);assert.equal(r.executeAuthorized,false);
 });
-test('T15 Linux 假 CLI 子进程只收到固定 --version/--help，批准快照不可变',{skip:linux?false:'仅 Linux Node 22.16+ 子进程夹具'},async()=>{
+test('T15 Linux 假 CLI 子进程只收到固定 --version/--help，批准快照不可变',{skip:linux?false:'仅 Linux Node >=22.16.0 子进程夹具'},async()=>{
   const root=realpathSync(mkdtempSync(join(tmpdir(),'native-t15-')));
   try{
     const path=join(root,'agent-browser');
@@ -58,7 +58,7 @@ test('T15 Linux 假 CLI 子进程只收到固定 --version/--help，批准快照
     assert.equal(failed.status,'FAILED');assert.equal(failed.error.code,'NATIVE_DIGEST_MISMATCH');assert.equal(failed.attempts,1);assert.equal(failed.evidence.length,0);
   }finally{rmSync(root,{recursive:true,force:true});}
 });
-test('T15 假 CLI 版本探测失败时不继续帮助探测，不泄露原始错误',{skip:linux?false:'仅 Linux Node 22.16+ 子进程夹具'},async()=>{
+test('T15 假 CLI 版本探测失败时不继续帮助探测，不泄露原始错误',{skip:linux?false:'仅 Linux Node >=22.16.0 子进程夹具'},async()=>{
   const root=realpathSync(mkdtempSync(join(tmpdir(),'native-fail-')));
   try{
     const path=join(root,'agent-browser'),script=`#!${process.execPath}\nconsole.error('PRIVATE_FIXTURE_ERROR');process.exit(9);\n`;

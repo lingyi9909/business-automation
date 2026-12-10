@@ -21,11 +21,17 @@ function regularCanonical(p){
 }
 function existing(p){try{lstatSync(p);return true;}catch(e){if(e.code==='ENOENT'||e.code==='ENOTDIR')return false;throw e;}}
 function chromeCandidates(env){return [...pathCandidates(env.Path??env.PATH,'chrome.exe'),...[env.ProgramFiles,env['ProgramFiles(x86)'],env.ProgramW6432,env.LOCALAPPDATA].filter(localPath).map(p=>w.join(p,'Google','Chrome','Application','chrome.exe'))];}
+// 与 package.json engines 一致：接受 22.16.0 起的正式版本，不限制 major。
+export function isSupportedNodeVersion(version){
+  if(typeof version!=='string'||!/^\d+\.\d+\.\d+$/.test(version))return false;
+  const [major,minor]=version.split('.').map(Number);
+  return major>22||(major===22&&minor>=16);
+}
 // 仅在 PATH 未找到时接受操作员输入的本地原生 exe 路径；不解释 Shell 语法。
 export function createDiscovery({platform,nodeVersion,env,exists,canonical}){
   return (fallback)=>{
-    const [major,minor]=nodeVersion.split('.').map(Number);
-    if(platform!=='win32'||major!==22||minor<16)fail('WINDOWS_NODE22_REQUIRED');
+    if(platform!=='win32')fail('WINDOWS_REQUIRED');
+    if(!isSupportedNodeVersion(nodeVersion))fail('NODE_VERSION_UNSUPPORTED');
     const detected=pathCandidates(env.Path??env.PATH,'agent-browser.exe').find(exists);
     const selected=detected??(typeof fallback==='string'?fallback.trim().replace(/^"(.*)"$/,'$1'):undefined);
     if(!selected)fail('AGENT_BROWSER_NOT_FOUND');
