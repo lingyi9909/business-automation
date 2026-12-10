@@ -8,6 +8,9 @@ import {randomUUID} from 'node:crypto';
 import {discoverWindowsEnvironment} from './windows-fixture-preflight.mjs';
 import {checkCommand,redactRefs,allowTarget} from './business-explore-core.mjs';
 import {validateDraft} from './business-project.mjs';
+import {loginCore} from './business-login-core.mjs';
+import {adaptPlan} from './business-login.mjs';
+import {setTimeout as sleep} from 'node:timers/promises';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const fail=code=>{throw Error(code)};
 const id=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(s)&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(s);
@@ -28,7 +31,7 @@ function native(exe,dir,state,origin){
  const batch=cmds=>{if(!cmds.length||cmds.length>30)fail('BATCH_LIMIT');state.batches++;const rows=call(['batch','--bail'],JSON.stringify(cmds));if(!Array.isArray(rows)||rows.length!==cmds.length)fail('CLI_OUTPUT_UNSUPPORTED');return rows.map((r,i)=>{if(JSON.stringify(r.command)!==JSON.stringify(cmds[i]))fail('CLI_OUTPUT_UNSUPPORTED');return data(r)})};
  return {invoke,scope,snapshot,batch};
 }
-function main(){
+async function main(){
  const [op,systemId,session,...args]=process.argv.slice(2);
  if(!id(systemId)||!op)fail('INVALID_ARGUMENTS');
  const c=load(join(root,'config','local','systems',systemId+'.json'));
@@ -50,7 +53,7 @@ function main(){
  path=join(sd,session+'.json');if(!existsSync(path))fail('SESSION_NOT_FOUND');
  writeFileSync(path+'.lock','',{flag:'wx'});locked=true;
  state=load(path);if(state.systemId!==systemId||state.session!==session)fail('SESSION_NOT_FOUND');
- if((state.phase==='STOPPED'||state.phase==='LOGIN_IN_PROGRESS')&&op!=='close')fail('SESSION_STOPPED');
+ if((['STOPPED','LOGIN_IN_PROGRESS','LOGOUT_IN_PROGRESS'].includes(state.phase))&&op!=='close')fail('SESSION_STOPPED');
  }
  const n=native(exe,dir,state,c.origin);
  const refsOut=r=>{const safe=redactRefs(r,secrets);state.lastRefs=safe;return {status:state.phase,session:state.session,refs:safe}};
@@ -66,6 +69,9 @@ function main(){
  else if(op==='close'){n.invoke(['close']);state.phase='CLOSED';output={status:'CLOSED',session:state.session}}
  else if(state.phase==='CLOSED')fail('SESSION_STOPPED');
  else if(op==='observe'&&args.length===0){output=refsOut(n.snapshot())}
+ else if(op==='known-login'&&args.length===0){
+ if(state.phase!=='LOGIN_PAGE')fail('LOGIN_PHASE_INVALID');const base=join(root,'business-assets','local','systems',systemId),system=load(join(base,'system.json')),plan=load(join(base,'login-plan.json'));if(system.credentialRef!==c.credentialRef)fail('TEST_SCOPE_INVALID');const adapted=adaptPlan(system,plan);state.phase='LOGIN_IN_PROGRESS';save(path,state);const result=await loginCore({plan:adapted,credential:c.credential,origin:c.origin,parseOrigin:originOf,invoke:n.invoke,batch:n.batch,sleep});state.identityLocator=adapted.locators.identity;state.loginLocators={username:adapted.locators.username,login:adapted.locators.login};state.phase='AUTHENTICATED';output={...refsOut(n.snapshot()),loginResult:result.status};
+ }
  else if(op==='login-start'){
  if(state.phase!=='LOGIN_PAGE'||args.length!==5||new Set(args).size!==5)fail('LOGIN_PHASE_INVALID');
  const rs=n.snapshot();const [u,p,get,code,login]=args.map(a=>pick(rs,resolveOld(rs,a)));
@@ -96,7 +102,7 @@ function main(){
  }
  else if(op==='logout'&&args.length===1){
  if(state.phase!=='AUTHENTICATED')fail('LOGIN_REQUIRED');const rs=n.snapshot();checkIdentity(rs);const target=resolveOld(rs,args[0]),r=pick(rs,target);if(!/退出|注销|sign out|log out/i.test(r.name))fail('EXPLORATION_ACTION_DENIED');
- state.logoutLocator=r;n.invoke(['click',target]);state.phase='LOGOUT_PENDING';output=refsOut(n.snapshot());
+ state.logoutLocator=r;state.phase='LOGOUT_IN_PROGRESS';save(path,state);n.invoke(['click',target]);state.phase='LOGOUT_PENDING';output=refsOut(n.snapshot());
  }
  else if(op==='logout-confirm'&&args.length===1){
  if(state.phase!=='LOGOUT_PENDING'||state.logoutConfirmed)fail('LOGIN_PHASE_INVALID');const rs=n.snapshot(),target=resolveOld(rs,args[0]),r=pick(rs,target);if(!Array.isArray(c.safeButtons)||!c.safeButtons.includes(r.name)||!/^(确定|确认|退出|确认退出|OK|Confirm|Sign out|Log out)$/i.test(r.name))fail('BUTTON_NOT_CONFIRMED_SAFE');state.logoutConfirmed=true;state.logoutConfirmLocator=r;save(path,state);n.invoke(['click',target]);output=refsOut(n.snapshot());
@@ -115,8 +121,8 @@ function main(){
  if(args.length!==1)fail('INVALID_ARGUMENTS');const list=decode(args[0]);if(!Array.isArray(list)||!list.length||list.length>30||list.some(x=>!Array.isArray(x)||!['fill','select'].includes(x[0])))fail('BATCH_LIMIT');
  const cmds=list.map(x=>validate(x[0],x.slice(1)));n.batch(cmds);const after=n.snapshot();const reads=cmds.map(x=>['get','value',sameRef(after,pick(rs,x[1]))]);const values=n.batch(reads);for(let i=0;i<values.length;i++){state.readbacks++;if(!compare(values[i].value,cmds[i][2]))fail('READBACK_MISMATCH')}output={...refsOut(after),readback:'VERIFIED',verifiedFields:cmds.length};
  }else{
- const cmd=validate(op,op==='read'?args.slice(0,1):args);if(op==='read'&&(args.length!==2||secrets.some(secret=>args[1].includes(secret))))fail('INVALID_ARGUMENTS');const result=n.invoke(cmd);n.scope();
- if(op==='read'){const v=result.value;if(typeof v!=='string')fail('CLI_OUTPUT_UNSUPPORTED');state.readbacks++;output={status:state.phase,ref:args[0],readback:v===args[1]?'VERIFIED':'FAILED'}}
+ const cmd=validate(op,op==='read'?args.slice(0,1):args);if(op==='read'&&(args.length!==2||secrets.some(secret=>args[1].includes(secret))))fail('INVALID_ARGUMENTS');const result=op==='read'&&['checkbox','radio','switch'].includes(pick(rs,cmd[2]).role)?n.invoke(['is','checked',cmd[2]]):n.invoke(cmd);n.scope();
+ if(op==='read'){const v=typeof result.checked==='boolean'?String(result.checked):result.value;if(typeof v!=='string')fail('CLI_OUTPUT_UNSUPPORTED');state.readbacks++;output={status:state.phase,ref:args[0],readback:v===args[1]?'VERIFIED':'FAILED'}}
  else output=refsOut(n.snapshot());
  }
  }
@@ -125,4 +131,4 @@ function main(){
  finally{if(locked&&path)rmSync(path+'.lock',{force:true});rmSync(dir,{recursive:true,force:true})}
 }
 mainGuard();
-function mainGuard(){if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){try{main()}catch(e){console.error(JSON.stringify({status:'STOPPED',error:known.has(e?.message)?e.message:'EXPLORATION_FAILED',executionAuthorized:false}));process.exitCode=1}}}
+function mainGuard(){if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(e=>{console.error(JSON.stringify({status:'STOPPED',error:known.has(e?.message)?e.message:'EXPLORATION_FAILED',executionAuthorized:false}));process.exitCode=1})}
