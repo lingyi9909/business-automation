@@ -23,13 +23,13 @@
 | click | ref | 菜单、链接或预授权无副作用按钮 |
 | fill / select | ref 合成值 | 单字段探索 |
 | check / uncheck | ref | 勾选类控件 |
-| batch | 单个 JSON 数组参数 | 至多30个稳定 fill/select，之后批量回读 |
+| batch | 连续动作/ref/值三元组（兼容 JSON 数组参数） | 至多30个稳定 fill/select，之后批量回读 |
 | read | ref 预期合成值 | 只返回 VERIFIED/FAILED，不返回真实字段值；勾选预期 true/false |
 | logout / logout-confirm | ref | 明确退出及可选预授权确认 |
 | logout-verify / record-logout | 无 / businessId | 验证登录页恢复并写退出草稿 |
 | close | 无 | 关闭专用会话，不等同退出成功 |
 
-Batch 示例（PowerShell 单引号包裹 JSON）：node scripts/business-explore.mjs batch system-a <session> '[["fill","@e1","SYNTHETIC-A"],["select","@e2","选项"]]'。字段联动、导航、弹窗单独分阶段重新定位；不把批量回读当原子一致性。
+Batch 示例：node scripts/business-explore.mjs batch system-a <session> fill '@e1' 'SYNTHETIC-A' select '@e2' '选项'。PowerShell 所有 ref 和合成值用单引号包裹，内部单引号写成两个；三元组避免 Windows PowerShell 原生命令 JSON 引号丢失。字段联动、导航、弹窗单独分阶段重新定位；不把批量回读当原子一致性。
  
 首次登录证据由受控程序写系统级草稿；若身份仅能通过动态账户名验证，稳定身份定位保持 UNVERIFIED，不能走 known-login。业务级资产由 Agent 根据实际观察自动编辑现有模板；只有实际操作/回读成功才标 VERIFIED，测试用例 verified:true。未知或失败明确记录；所有资产保持 DRAFT，不可发布。系统与业务草稿分别位于 business-assets/local/systems 和 businesses，均不入 Git。运行 node scripts/business-project.mjs validate system-a business-a 仅检查结构。
  
