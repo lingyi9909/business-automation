@@ -44,3 +44,7 @@
 ## V0.1.4 合成页专用候选入口（不改变正式门禁）
 
 用户确认基础命令已验证；新模块 `src/agent-browser-adapter.ts` 实现独立、无业务副作用合成页候选，原 `native-preflight` 的能力分类及正式执行禁用保持不变。候选白名单、非原子接口调整提案、实际验证命令与风险边界见 `docs/m02-adapter-candidate.md`。未得到实际 CLI 版本/JSON/取消证据，严禁推广到真实业务或宣称强契约成立。
+
+## V0.1.9 候选边界
+
+上表描述 V0.1.3 的受控探测模块，非当前合成适配器全部能力。V0.1.9 静态合成测试增加内部白名单 batch：只使用已结构化的 url/snapshot/fill/select/value 原生命令，固定 JSON stdin + `--bail`，禁止外部 argv/命令脚本，不接受 eval、click、CDP 或真实业务 URL。性能入口先验证实际协议再开始比较；batch 中的引用复用只限固定无脚本静态合成页面。真实能力及契约仍待独立验收，正式执行/审批关闭。详见 performance-v019.md。

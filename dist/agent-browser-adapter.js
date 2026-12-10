@@ -8,6 +8,7 @@ import { basename, isAbsolute, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { readLimited, validateConfig, validateTask, configDigest, parameterField } from './config.js';
 import { RunnerError, fail } from './types.js';
+const fixturePages = ['form', 'other', 'duplicate', 'form10', 'form20', 'form30'];
 const cleanObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && !types.isProxy(x) && (Object.getPrototypeOf(x) === Object.prototype || Object.getPrototypeOf(x) === null);
 const err = (code) => fail(code, code);
 const MAX_OUTPUT = 256 * 1024;
@@ -109,10 +110,10 @@ class AgentBrowserAdapter {
     #opened = false;
     #closed = false;
     #versionChecked = false;
-    #metrics = { commands: 0, snapshots: 0, cliElapsedMs: 0, writeAttempts: 0, writeAcknowledged: 0, readbacks: 0, readbackPasses: 0, digestChecks: 0, digestElapsedMs: 0, processElapsedMs: 0, errors: 0, retries: 0 };
+    #metrics = { commands: 0, batchCalls: 0, batchCommands: 0, snapshots: 0, cliElapsedMs: 0, writeAttempts: 0, writeAcknowledged: 0, readbacks: 0, readbackPasses: 0, digestChecks: 0, digestElapsedMs: 0, processElapsedMs: 0, errors: 0, retries: 0 };
     constructor(raw, port, page, options = {}) {
         this.#approval = approval(raw);
-        if (!Number.isInteger(port) || port < 1 || port > 65535 || !['form', 'other', 'duplicate'].includes(page))
+        if (!Number.isInteger(port) || port < 1 || port > 65535 || !fixturePages.includes(page))
             err('PARAMETER_INVALID');
         this.#url = `http://127.0.0.1:${port}/${page}.html`;
         this.#timeout = bounded(options.operationTimeoutMs, 15000, 60000);
@@ -143,7 +144,7 @@ class AgentBrowserAdapter {
         if (this.#stopped)
             err('ADAPTER_STOPPED');
     }
-    // 私有映射：没有传入任意 argv 的公开入口；不执行 eval、click、submit、batch 或外部 URL。
+    // 私有映射：没有传入任意 argv 的公开入口；不执行 eval、click、submit 或外部 URL；batch 仅复用此处内部结构化映射。
     #args(c) {
         if (c.kind === 'version')
             return ['--config', this.#configPath, '--version'];
@@ -151,6 +152,7 @@ class AgentBrowserAdapter {
         switch (c.kind) {
             case 'open': return [...prefix, 'open', this.#url];
             case 'snapshot': return [...prefix, 'snapshot'];
+            case 'compact': return [...prefix, 'snapshot', '-c'];
             case 'url': return [...prefix, 'get', 'url'];
             case 'value': return [...prefix, 'get', 'value', refToken(c.ref)];
             case 'fill':
@@ -159,14 +161,19 @@ class AgentBrowserAdapter {
             default: return err('NATIVE_OPERATION_DENIED');
         }
     }
-    async #command(c) {
+    async #command(c, batch, expectedFailure = false) {
         this.#check();
         if (this.#running)
             return err('ADAPTER_BUSY');
         this.#running = true;
         const start = performance.now(), end = start + this.#timeout;
         try {
-            const args = this.#args(c);
+            // Batch 只接收内部结构化操作，复用原白名单；JSON stdin 不经过 shell。
+            const items = batch?.map(x => { if (!['url', 'snapshot', 'compact', 'value', 'fill', 'select'].includes(x.kind))
+                return err('NATIVE_OPERATION_DENIED'); return this.#args(x).slice(7); });
+            if (batch && (!items?.length || items.length > 100))
+                return err('PARAMETER_INVALID');
+            const args = items ? [...this.#args({ kind: 'url' }).slice(0, 7), 'batch', '--bail'] : this.#args(c);
             // 普通合成测试只核对原生文件路径；旧诊断模式保留原摘要门禁。
             if ('sha256' in this.#approval) {
                 const digestStart = performance.now();
@@ -182,15 +189,22 @@ class AgentBrowserAdapter {
                 verifyExecutable(this.#approval);
             this.#check(end);
             this.#metrics.commands++;
-            if (c.kind === 'snapshot')
-                this.#metrics.snapshots++;
-            if (c.kind === 'open')
-                this.#opened = true; // 即使启动失败，daemon 是否出现仍未知。
-            if (c.kind === 'fill' || c.kind === 'select')
-                this.#metrics.writeAttempts++;
+            if (batch) {
+                this.#metrics.batchCalls++;
+                this.#metrics.batchCommands += batch.length;
+            }
+            for (const cmd of batch ?? [c]) {
+                if (cmd.kind === 'snapshot' || cmd.kind === 'compact')
+                    this.#metrics.snapshots++;
+                if (cmd.kind === 'open')
+                    this.#opened = true;
+                if (cmd.kind === 'fill' || cmd.kind === 'select')
+                    this.#metrics.writeAttempts++;
+            }
+            // batch 中 writeAttempts 是已派发的写意图数，实际执行数在失败时可能未知。
             const processStart = performance.now();
             const output = await new Promise((resolve, reject) => {
-                const child = spawn(this.#approval.path, args, { shell: false, windowsHide: true, windowsVerbatimArguments: false, cwd: this.#dir, env: childEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+                const child = spawn(this.#approval.path, args, { shell: false, windowsHide: true, windowsVerbatimArguments: false, cwd: this.#dir, env: childEnv(), stdio: [items ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
                 const chunks = [];
                 let size = 0, reason, settled = false, grace;
                 const finish = (code) => { if (settled)
@@ -203,23 +217,27 @@ class AgentBrowserAdapter {
                     return; reason = code; try {
                     child.kill('SIGKILL');
                 }
-                catch { } child.stdout.destroy(); child.stderr.destroy(); grace = setTimeout(() => { child.unref(); finish(code); }, 1000); };
+                catch { } child.stdout?.destroy(); child.stderr?.destroy(); grace = setTimeout(() => { child.unref(); finish(code); }, 1000); };
                 const abort = () => stop('CANCELLED');
                 // 根据实际限制本次调用的截止时间分类，避免定时器毫秒舍入导致阶段超时误标。
                 const timer = setTimeout(() => stop(this.#deadline <= end || performance.now() >= this.#deadline ? 'STAGE_TIMEOUT' : 'ACTION_TIMEOUT'), Math.max(1, Math.ceil(Math.min(end, this.#deadline) - performance.now())));
                 this.#signal?.addEventListener('abort', abort, { once: true });
                 if (this.#signal?.aborted)
                     abort();
-                child.stdout.on('data', (b) => { if (reason)
+                child.stdout?.on('data', (b) => { if (reason)
                     return; size += b.length; if (size > MAX_OUTPUT)
                     stop('CLI_OUTPUT_LIMIT');
                 else
                     chunks.push(b); });
-                child.stderr.on('data', (b) => { if (reason)
+                child.stderr?.on('data', (b) => { if (reason)
                     return; size += b.length; if (size > MAX_OUTPUT)
                     stop('CLI_OUTPUT_LIMIT'); });
                 child.on('error', () => stop('CLI_START_FAILED'));
-                child.on('close', code => finish(reason ?? (code === 0 ? undefined : 'CLI_EXIT_FAILED')));
+                child.on('close', code => finish(reason ?? (code === 0 || (expectedFailure && code === 1) ? undefined : 'CLI_EXIT_FAILED')));
+                if (items && child.stdin) {
+                    child.stdin.on('error', () => stop('CLI_START_FAILED'));
+                    child.stdin.end(JSON.stringify(items));
+                }
             }).finally(() => { this.#metrics.processElapsedMs += performance.now() - processStart; });
             this.#check(end);
             return output;
@@ -240,6 +258,41 @@ class AgentBrowserAdapter {
         this.#stopped = true;
         throw e;
     } }
+    async #batch(commands, expectedFailure = false) {
+        try {
+            const text = await this.#command({ kind: 'url' }, commands, expectedFailure);
+            let rows;
+            try {
+                rows = JSON.parse(text);
+            }
+            catch {
+                return err('CLI_OUTPUT_UNSUPPORTED');
+            }
+            if (!Array.isArray(rows) || rows.length !== (expectedFailure ? 2 : commands.length))
+                return err(expectedFailure ? 'BATCH_BAIL_UNVERIFIED' : 'CLI_OUTPUT_UNSUPPORTED');
+            return rows.map((r, i) => {
+                const expected = this.#args(commands[i]).slice(7);
+                if (!cleanObject(r) || !Array.isArray(r.command) || JSON.stringify(r.command) !== JSON.stringify(expected))
+                    return err('CLI_OUTPUT_UNSUPPORTED');
+                if (expectedFailure && i === 1) {
+                    if (r.success !== false)
+                        return err('BATCH_BAIL_UNVERIFIED');
+                    return {};
+                }
+                if (r.success !== true)
+                    return err('CLI_REJECTED');
+                if (!cleanObject(r.result))
+                    return err('CLI_OUTPUT_UNSUPPORTED');
+                return r.result;
+            });
+        }
+        catch (e) {
+            this.#stopped = true;
+            throw e;
+        }
+    }
+    #assertUrl(data) { if (data.url !== this.#url)
+        err('PAGE_MISMATCH'); }
     async #guardUrl() { const data = await this.#data({ kind: 'url' }); if (data.url !== this.#url)
         err('PAGE_MISMATCH'); }
     async start() {
@@ -256,12 +309,22 @@ class AgentBrowserAdapter {
         await this.#data({ kind: 'open' });
         await this.#guardUrl();
     }
-    async #capture(locators) {
+    async resetForWarm() { await this.#data({ kind: 'open' }); await this.#guardUrl(); }
+    async #capture(locators, batch = false, compact = false) {
         if (!this.#versionChecked || !this.#opened || this.#closed)
             err('ADAPTER_STOPPED');
-        await this.#guardUrl();
-        const map = refs(await this.#data({ kind: 'snapshot' }));
-        await this.#guardUrl();
+        let map;
+        if (batch) {
+            const rows = await this.#batch([{ kind: 'url' }, { kind: compact ? 'compact' : 'snapshot' }, { kind: 'url' }]);
+            this.#assertUrl(rows[0]);
+            this.#assertUrl(rows[2]);
+            map = refs(rows[1]);
+        }
+        else {
+            await this.#guardUrl();
+            map = refs(await this.#data({ kind: compact ? 'compact' : 'snapshot' }));
+            await this.#guardUrl();
+        }
         const result = Object.create(null), seen = new Set();
         for (const [k, l] of Object.entries(locators)) {
             const ref = resolveUnique(map, l);
@@ -273,18 +336,27 @@ class AgentBrowserAdapter {
         return Object.freeze(result);
     }
     /** 独立合成验收：前后 URL + 唯一快照；不声称原子性，也不接受业务 URL、任意命令或外部任务。 */
-    async verifyForm(rawConfig, rawData) {
+    async verifyForm(rawConfig, rawData, strategy, fieldCount) {
         try {
             const c = validateConfig(rawConfig);
             // 固定合成页的安全范围。可选字段本轮明确排除在验证范围；页面无持久化。
-            const allowed = { 'heading': '合成业务表单', 'marker': '测试区域 A', 'code': '业务编号', 'name': '业务名称', 'category': '业务类型' };
-            if (c.businessType !== 'synthetic-fixture' || Object.keys(c.locators).length !== 5 || Object.keys(c.fields).sort().join(',') !== 'category,code,name' || c.pageFeatures.length !== 2 || !c.pageFeatures.includes('heading') || !c.pageFeatures.includes('marker'))
+            // 独立固定定位约束，不能用同一个可编辑配置自证正确性。
+            const allowed = { heading: '合成业务表单', marker: '测试区域 A', code: '业务编号', name: '业务名称', category: '业务类型' };
+            for (let i = 4; i <= fieldCount; i++)
+                allowed[`extra${i}`] = `合成字段 ${i}`;
+            const role = (k) => k === 'heading' || k === 'marker' ? 'heading' : k === 'category' || (/^extra\d+$/.test(k) && Number(k.slice(5)) % 5 === 0) ? 'combobox' : 'textbox';
+            if (c.businessType !== 'synthetic-fixture' || Object.keys(c.locators).length !== fieldCount + 2 || Object.keys(c.fields).length !== fieldCount || c.pageFeatures.length !== 2 || !c.pageFeatures.includes('heading') || !c.pageFeatures.includes('marker'))
                 err('FIXTURE_CONFIG_ONLY');
             for (const [k, v] of Object.entries(c.locators))
-                if (allowed[k] !== v.name || v.role !== (k === 'heading' || k === 'marker' ? 'heading' : k === 'category' ? 'combobox' : 'textbox'))
+                if (!Object.hasOwn(allowed, k) || allowed[k] !== v.name || v.role !== role(k))
                     err('FIXTURE_CONFIG_ONLY');
             for (const [k, f] of Object.entries(c.fields))
-                if (f.target !== k || !f.required || f.derivedFrom !== undefined)
+                if (!Object.hasOwn(allowed, k) || role(k) === 'heading' || f.target !== k || !f.required || f.derivedFrom !== undefined)
+                    err('FIXTURE_CONFIG_ONLY');
+            if (c.steps.length !== fieldCount || new Set(c.steps.map(s => s.target)).size !== fieldCount)
+                err('FIXTURE_CONFIG_ONLY');
+            for (const s of c.steps)
+                if ((s.action !== 'fill' && s.action !== 'select') || s.action !== (role(s.target) === 'combobox' ? 'select' : 'fill') || !Object.hasOwn(c.fields, s.target) || parameterField(s.value) !== s.target)
                     err('FIXTURE_CONFIG_ONLY');
             const task = validateTask({ taskId: 'fixture', browserSession: 'business-fixture', businessType: c.businessType, configVersion: c.version, configDigest: configDigest(c), environment: 'test', stage: 'prepare-create', businessData: rawData }, c);
             for (const s of c.steps)
@@ -294,35 +366,79 @@ class AgentBrowserAdapter {
                 literal(v);
             if (!['enterprise', 'individual'].includes(task.businessData.category))
                 err('UNSUPPORTED_LITERAL');
-            // 第一次统一预检所有字段；后续每次写前重新获取引用，绝不复用旧引用。
-            for (const s of c.steps) {
-                if (s.action !== 'fill' && s.action !== 'select')
-                    return err('NATIVE_OPERATION_DENIED');
-                const current = await this.#capture(c.locators);
-                await this.#guardUrl();
-                await this.#data({ kind: s.action, ref: current[s.target], value: task.businessData[parameterField(s.value)] });
-                this.#metrics.writeAcknowledged++;
-                await this.#guardUrl();
+            const optimized = strategy === 'batch' || strategy === 'batch-probe';
+            if (strategy === 'compact-probe') {
+                await this.#capture(c.locators, false, true);
+                await this.#capture(c.locators);
             }
-            // R18：两轮完整回读各自与原始输入严格比较，并检查快照引用。
-            // 只能发现持续变化，不能证明字段在同一时刻一致；禁止据此授权真实业务。
-            const before = await this.#capture(c.locators);
-            let current = before;
-            for (let pass = 0; pass < 2; pass++) {
-                for (const [field, value] of Object.entries(task.businessData)) {
-                    await this.#guardUrl();
-                    const actual = await this.#data({ kind: 'value', ref: current[c.fields[field].target] });
-                    if (typeof actual.value !== 'string')
-                        err('CLI_OUTPUT_UNSUPPORTED');
-                    if (actual.value !== value)
-                        err('VALIDATION_FAILED');
-                    this.#metrics.readbacks++;
+            if (optimized) {
+                // 仅固定无脚本静态页。批内原生 --bail 只处理 CLI 失败；值/URL 比对在批次边界执行，非原子保证。
+                const initial = await this.#capture(c.locators, true);
+                if (strategy === 'batch-probe') {
+                    // 专用只读预探测：不存在的 ref 失败后必须停止，第三条为无副作用读取。
+                    const rows = await this.#batch([{ kind: 'url' }, { kind: 'value', ref: '@e999999999' }, { kind: 'value', ref: initial.code }], true);
+                    this.#assertUrl(rows[0]);
                 }
-                const after = await this.#capture(c.locators);
-                if (Object.keys(before).some(k => before[k] !== after[k]))
+                const writes = c.steps.map(s => { if (s.action !== 'fill' && s.action !== 'select')
+                    return err('NATIVE_OPERATION_DENIED'); return { kind: s.action, ref: initial[s.target], value: task.businessData[parameterField(s.value)] }; });
+                await this.#guardUrl();
+                await this.#batch(writes);
+                this.#metrics.writeAcknowledged += writes.length;
+                await this.#guardUrl();
+                const before = await this.#capture(c.locators, true);
+                if (Object.keys(initial).some(k => initial[k] !== before[k]))
                     err('STALE_REFERENCE');
-                current = after;
-                this.#metrics.readbackPasses++;
+                let current = before;
+                for (let pass = 0; pass < 2; pass++) {
+                    const fields = Object.entries(task.businessData);
+                    const rows = await this.#batch([{ kind: 'url' }, ...fields.map(([field]) => ({ kind: 'value', ref: current[c.fields[field].target] })), { kind: 'url' }]);
+                    this.#assertUrl(rows[0]);
+                    this.#assertUrl(rows.at(-1));
+                    for (let i = 0; i < fields.length; i++) {
+                        if (typeof rows[i + 1].value !== 'string')
+                            err('CLI_OUTPUT_UNSUPPORTED');
+                        if (rows[i + 1].value !== fields[i][1])
+                            err('VALIDATION_FAILED');
+                        this.#metrics.readbacks++;
+                    }
+                    const after = await this.#capture(c.locators, true);
+                    if (Object.keys(before).some(k => before[k] !== after[k]))
+                        err('STALE_REFERENCE');
+                    current = after;
+                    this.#metrics.readbackPasses++;
+                }
+            }
+            else {
+                // 第一次统一预检所有字段；后续每次写前重新获取引用，绝不复用旧引用。
+                for (const s of c.steps) {
+                    if (s.action !== 'fill' && s.action !== 'select')
+                        return err('NATIVE_OPERATION_DENIED');
+                    const current = await this.#capture(c.locators);
+                    await this.#guardUrl();
+                    await this.#data({ kind: s.action, ref: current[s.target], value: task.businessData[parameterField(s.value)] });
+                    this.#metrics.writeAcknowledged++;
+                    await this.#guardUrl();
+                }
+                // R18：两轮完整回读各自与原始输入严格比较，并检查快照引用。
+                // 只能发现持续变化，不能证明字段在同一时刻一致；禁止据此授权真实业务。
+                const before = await this.#capture(c.locators);
+                let current = before;
+                for (let pass = 0; pass < 2; pass++) {
+                    for (const [field, value] of Object.entries(task.businessData)) {
+                        await this.#guardUrl();
+                        const actual = await this.#data({ kind: 'value', ref: current[c.fields[field].target] });
+                        if (typeof actual.value !== 'string')
+                            err('CLI_OUTPUT_UNSUPPORTED');
+                        if (actual.value !== value)
+                            err('VALIDATION_FAILED');
+                        this.#metrics.readbacks++;
+                    }
+                    const after = await this.#capture(c.locators);
+                    if (Object.keys(before).some(k => before[k] !== after[k]))
+                        err('STALE_REFERENCE');
+                    current = after;
+                    this.#metrics.readbackPasses++;
+                }
             }
             this.#check();
             return { verified: true, configDigest: task.configDigest };
@@ -343,6 +459,8 @@ class AgentBrowserAdapter {
 export function createFixtureServer() {
     const pages = ['/form.html', '/other.html', '/duplicate.html'];
     const routes = new Map(pages.map(path => [path, readFileSync(new URL('../examples/native-fixture' + path, import.meta.url))]));
+    for (const n of [10, 20, 30])
+        routes.set(`/form${n}.html`, Buffer.from(fixtureDefinition(n).html));
     const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'", 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
     return createServer((req, res) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -358,14 +476,44 @@ export function createFixtureServer() {
     });
 }
 const sample = Object.freeze({ code: 'TEST001', name: '合成 中文 "A&B" 100% (测试)', category: 'enterprise' });
+// 扩展页由固定合成定义生成，只有文本和下拉框；没有脚本、提交、联动或动态插入。
+function fixtureDefinition(n) {
+    const config = JSON.parse(readFileSync(new URL('../examples/native-fixture/config.json', import.meta.url), 'utf8'));
+    const data = { ...sample };
+    if (n === 3)
+        return { config, data, html: undefined };
+    if (![10, 20, 30].includes(n))
+        return err('FIXTURE_CONFIG_ONLY');
+    let html = readFileSync(new URL('../examples/native-fixture/form.html', import.meta.url), 'utf8');
+    let additions = '';
+    for (let i = 4; i <= n; i++) {
+        const key = `extra${i}`, name = `合成字段 ${i}`, select = i % 5 === 0;
+        config.fields[key] = { required: true, maxLength: 40, target: key, ...(select ? { enum: ['a', 'b'] } : {}) };
+        config.locators[key] = { role: select ? 'combobox' : 'textbox', name, match: 'exact', requiredMatches: 1 };
+        config.steps.push({ action: select ? 'select' : 'fill', target: key, value: '${businessData.' + key + '}' });
+        data[key] = select ? 'b' : `TEST-${i}`;
+        additions += `<label for="${key}">${name}</label>` + (select ? `<select id="${key}"><option value="a">A</option><option value="b">B</option></select>` : `<input id="${key}" type="text" autocomplete="off">`);
+    }
+    html = html.replace('</body>', additions + '</body>');
+    return { config, data, html };
+}
 export async function runFixture(rawApproval, page = 'form', options = {}) {
     const start = performance.now();
     let adapter, server, verified = false, digest, error = null;
+    const samples = [];
+    let strategy = 'baseline';
     try {
-        if (page !== 'form' && page !== 'other' && page !== 'duplicate')
+        if (typeof page !== 'string' || !fixturePages.includes(page))
             return err('FIXTURE_CONFIG_ONLY');
+        strategy = options.strategy ?? 'baseline';
+        if (!['baseline', 'batch', 'batch-probe', 'compact-probe'].includes(strategy))
+            return err('PARAMETER_INVALID');
+        const warm = options.warmRuns ?? 0;
+        if (!Number.isInteger(warm) || warm < 0 || warm > 10 || (warm > 0 && (page !== 'form' || !['baseline', 'batch'].includes(strategy))))
+            return err('PARAMETER_INVALID');
+        const count = page === 'form10' ? 10 : page === 'form20' ? 20 : page === 'form30' ? 30 : 3;
         const approved = approval(rawApproval);
-        const config = JSON.parse(readFileSync(new URL('../examples/native-fixture/config.json', import.meta.url), 'utf8'));
+        const { config, data } = fixtureDefinition(count);
         server = createFixtureServer();
         const local = server;
         await new Promise((resolve, reject) => { local.once('error', reject); local.listen(0, '127.0.0.1', resolve); });
@@ -373,9 +521,17 @@ export async function runFixture(rawApproval, page = 'form', options = {}) {
         if (!addr || typeof addr === 'string' || addr.address !== '127.0.0.1')
             return err('FIXTURE_SERVER_FAILED');
         adapter = new AgentBrowserAdapter(approved, addr.port, page, options);
-        await adapter.start();
-        const r = await adapter.verifyForm(config, sample);
-        digest = r.configDigest;
+        for (let i = 0; i <= warm; i++) {
+            const begin = performance.now(), before = adapter.metrics;
+            if (i === 0)
+                await adapter.start();
+            else
+                await adapter.resetForWarm();
+            const r = await adapter.verifyForm(config, data, strategy, count);
+            digest = r.configDigest;
+            const after = adapter.metrics;
+            samples.push({ durationMs: Math.round(performance.now() - begin), metrics: Object.fromEntries(Object.keys(after).map(k => [k, after[k] - before[k]])) });
+        }
         await adapter.closeAfterSuccess();
         verified = true;
     }
@@ -390,5 +546,5 @@ export async function runFixture(rawApproval, page = 'form', options = {}) {
             await new Promise(resolve => { local.close(() => resolve()); local.closeAllConnections(); });
         }
     }
-    return { mode: 'native-fixture-candidate', status: verified ? 'FIXTURE_VERIFIED' : 'FAILED', checkpoint: 'NONE', businessStatus: 'NOT_CONFIRMED', executeAuthorized: false, atomicityVerified: false, fieldConsistency: verified ? 'REPEATED_READBACK_ONLY' : 'NOT_VERIFIED', configDigest: digest, error, session: adapter?.session, sessionCloseAcknowledged: adapter?.closeAcknowledged ?? false, cleanupStatus: adapter?.sessionMayExist ? 'UNCONFIRMED' : 'NOT_NEEDED', modelCallsFromProgram: 0, externalModelCalls: 'NOT_OBSERVED', durationMs: Math.round(performance.now() - start), metrics: adapter?.metrics ?? null };
+    return { mode: 'native-fixture-candidate', strategy, samples, status: verified ? 'FIXTURE_VERIFIED' : 'FAILED', checkpoint: 'NONE', businessStatus: 'NOT_CONFIRMED', executeAuthorized: false, atomicityVerified: false, fieldConsistency: verified ? 'REPEATED_READBACK_ONLY' : 'NOT_VERIFIED', configDigest: digest, error, session: adapter?.session, sessionCloseAcknowledged: adapter?.closeAcknowledged ?? false, cleanupStatus: adapter?.sessionMayExist ? 'UNCONFIRMED' : 'NOT_NEEDED', modelCallsFromProgram: 0, externalModelCalls: 'NOT_OBSERVED', durationMs: Math.round(performance.now() - start), metrics: adapter?.metrics ?? null };
 }

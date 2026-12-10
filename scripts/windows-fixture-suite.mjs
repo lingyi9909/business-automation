@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runFixture} from '../dist/agent-browser-adapter.js';
+import {runPerformance} from './windows-fixture-performance.mjs';
 import {discoverWindowsEnvironment,observeTool} from './windows-fixture-preflight.mjs';
 import {createInterface} from 'node:readline/promises';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
@@ -15,7 +16,7 @@ export function summarizeCase(page,expected,r){
   const m=r.metrics;
   const passed=expected===null?r.status==='FIXTURE_VERIFIED'&&r.error===null&&r.atomicityVerified===false&&r.executeAuthorized===false&&m?.writeAttempts===3&&r.fieldConsistency==='REPEATED_READBACK_ONLY'&&m?.writeAcknowledged===3&&m?.readbacks===6&&m?.readbackPasses===2&&r.sessionCloseAcknowledged===true:
     r.status==='FAILED'&&r.atomicityVerified===false&&r.executeAuthorized===false&&r.error===expected&&m?.writeAttempts===0&&m?.writeAcknowledged===0;
-  const metrics=m?Object.fromEntries(['commands','snapshots','cliElapsedMs','digestChecks','digestElapsedMs','processElapsedMs','writeAttempts','writeAcknowledged','readbacks','readbackPasses','errors','retries'].map(k=>[k,typeof m[k]==='number'&&Number.isFinite(m[k])&&m[k]>=0?m[k]:null])):null;
+  const metrics=m?Object.fromEntries(['commands','batchCalls','batchCommands','snapshots','cliElapsedMs','digestChecks','digestElapsedMs','processElapsedMs','writeAttempts','writeAcknowledged','readbacks','readbackPasses','errors','retries'].map(k=>[k,typeof m[k]==='number'&&Number.isFinite(m[k])&&m[k]>=0?m[k]:null])):null;
   return {page,expected:expected??'FIXTURE_VERIFIED',outcome:passed?'PASS':'FAIL',status:r.status==='FIXTURE_VERIFIED'?'FIXTURE_VERIFIED':'FAILED',error:r.error===null?null:safeCode(r.error),fieldConsistency:r.fieldConsistency==='REPEATED_READBACK_ONLY'?'REPEATED_READBACK_ONLY':'NOT_VERIFIED',atomicityVerified:false,executeAuthorized:false,sessionCloseAcknowledged:r.sessionCloseAcknowledged===true,cleanupStatus:r.cleanupStatus==='NOT_NEEDED'?'NOT_NEEDED':'UNCONFIRMED',session:typeof r.session==='string'&&/^ba-fixture-[0-9a-f-]{36}$/.test(r.session)?r.session:null,durationMs:Number.isFinite(r.durationMs)?r.durationMs:null,metrics};
 }
 export async function runSuite(approval,signal,invoke=runFixture){
@@ -30,10 +31,10 @@ export async function runSuite(approval,signal,invoke=runFixture){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const start=performance.now(),controller=new AbortController();const cancel=()=>controller.abort();
   process.once('SIGINT',cancel);process.once('SIGTERM',cancel);
-  const report={schemaVersion:1,packageVersion:'0.1.8',mode:'windows-native-fixture',platform:process.platform,nodeVersion:process.versions.node,executeAuthorized:false,atomicityVerified:false,modelCallsFromProgram:0,externalModelCalls:'NOT_OBSERVED',environment:{chrome:'OPERATOR_CONFIRMATION_REQUIRED',networkIsolation:'OPERATOR_CONFIRMATION_REQUIRED'},status:'SUITE_FAILED',results:[]};
+  const report={schemaVersion:1,packageVersion:'0.1.9',mode:'windows-native-fixture',platform:process.platform,nodeVersion:process.versions.node,executeAuthorized:false,atomicityVerified:false,modelCallsFromProgram:0,externalModelCalls:'NOT_OBSERVED',environment:{chrome:'OPERATOR_CONFIRMATION_REQUIRED',networkIsolation:'OPERATOR_CONFIRMATION_REQUIRED'},status:'SUITE_FAILED',results:[]};
   try{
-    const args=process.argv.slice(2);if(args.length!==1||!['--check','--interactive'].includes(args[0]))throw Error('ISOLATED_TEST_CONFIRMATION_REQUIRED');
-    const interactive=args[0]==='--interactive';let io;
+    const args=process.argv.slice(2);if(args.length!==1||!['--check','--interactive','--performance'].includes(args[0]))throw Error('ISOLATED_TEST_CONFIRMATION_REQUIRED');
+    const interactive=args[0]!=='--check';const performanceMode=args[0]==='--performance';let io;
     try{
       let discovered;
       try{discovered=discoverWindowsEnvironment();}catch(e){
@@ -54,9 +55,12 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
         io.close();io=undefined;
         report.environment.isolationAcknowledgedByOperator=true;
         Object.assign(report.environment,observeTool(a.path));
-        const executionStart=performance.now();Object.assign(report,await runSuite(a,controller.signal));
+        const executionStart=performance.now();if(performanceMode){report.mode='windows-native-performance';Object.assign(report,await runPerformance(a,controller.signal,runFixture,m=>console.log(m)));}else Object.assign(report,await runSuite(a,controller.signal));
         report.executionElapsedMs=Math.round(performance.now()-executionStart);
-        report.browserMetrics=Object.fromEntries(['commands','snapshots','cliElapsedMs','processElapsedMs','readbacks','errors','retries'].map(k=>[k,report.results.reduce((n,r)=>n+(r.metrics?.[k]??0),0)]));
+        const rows=performanceMode?[...report.checks,...report.cold.baseline,...report.cold.batch,...Object.values(report.warm).filter(Boolean),...report.extended]:report.results;
+        // 不把 performance 的空 results 数组当成零调用；warm 汇总只计一次。
+        const observed=rows.filter(r=>r.metrics);
+        report.browserMetrics=observed.length?Object.fromEntries(['commands','batchCalls','batchCommands','snapshots','cliElapsedMs','processElapsedMs','readbacks','errors','retries'].map(k=>[k,observed.every(r=>typeof r.metrics[k]==='number')?observed.reduce((n,r)=>n+r.metrics[k],0):null])):null;
       }
     }finally{io?.close();}
   }catch(e){report.error=controller.signal.aborted?'CANCELLED':safeCode(e?.message);process.exitCode=2;if(report.error==='NODE_VERSION_UNSUPPORTED')console.error('Node.js >=22.16.0 required (24.x supported). Detected: '+process.versions.node);if(report.error==='WINDOWS_REQUIRED')console.error('Windows is required for this fixture launcher.');}
@@ -65,5 +69,5 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   // 每次新建报告，不覆盖之前的实际证据。仅固定安全目录，无任意输出路径参数。
   try{const dir=join(root,'reports');mkdirSync(dir,{recursive:true});if(!lstatSync(dir).isDirectory()||lstatSync(dir).isSymbolicLink()||realpathSync(dir)!==dir)throw Error('REPORT_DIRECTORY_UNSAFE');const name=`fixture-${randomUUID()}.json`;writeFileSync(join(dir,name),JSON.stringify(report,null,2)+'\n',{flag:'wx'});console.log(`Report: reports/${name}`);}catch{console.error('REPORT_WRITE_FAILED');process.exitCode=2;}
   console.log(JSON.stringify(report,null,2));
-  if(report.status!=='SUITE_PASSED'&&report.status!=='PREFLIGHT_PASSED')process.exitCode=process.exitCode||1;
+  if(report.status!=='SUITE_PASSED'&&report.status!=='PREFLIGHT_PASSED'&&report.status!=='PERFORMANCE_PASSED')process.exitCode=process.exitCode||1;
 }

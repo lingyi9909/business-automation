@@ -1,5 +1,6 @@
 /** 仅合成页候选契约，不实现 mock BrowserAdapter 的原子快照接口。 */
-export type FixturePage = 'form' | 'other' | 'duplicate';
+export type FixturePage = 'form' | 'other' | 'duplicate' | 'form10' | 'form20' | 'form30';
+type FixtureStrategy = 'baseline' | 'batch' | 'batch-probe' | 'compact-probe';
 export type OperatorApproval = {
     path: string;
     sha256: string;
@@ -11,11 +12,18 @@ export type FixtureOptions = {
     stageTimeoutMs?: number;
     signal?: AbortSignal;
     page?: FixturePage;
+    strategy?: FixtureStrategy;
+    warmRuns?: number;
 };
 /** 同一个模块创建测试服务，外部不能传入任意端口/URL、会话、命令或业务数据。 */
 export declare function createFixtureServer(): import("http").Server<typeof import("http").IncomingMessage, typeof import("http").ServerResponse>;
 export declare function runFixture(rawApproval: unknown, page?: unknown, options?: FixtureOptions): Promise<{
     mode: string;
+    strategy: FixtureStrategy;
+    samples: {
+        durationMs: number;
+        metrics: Record<string, number>;
+    }[];
     status: string;
     checkpoint: string;
     businessStatus: string;
@@ -35,6 +43,8 @@ export declare function runFixture(rawApproval: unknown, page?: unknown, options
         digestElapsedMs: number;
         processElapsedMs: number;
         commands: number;
+        batchCalls: number;
+        batchCommands: number;
         snapshots: number;
         writeAttempts: number;
         writeAcknowledged: number;
@@ -45,3 +55,4 @@ export declare function runFixture(rawApproval: unknown, page?: unknown, options
         retries: 0;
     }> | null;
 }>;
+export {};

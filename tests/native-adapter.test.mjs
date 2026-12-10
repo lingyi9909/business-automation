@@ -17,38 +17,45 @@ async function withCli(scenario,fn){
     const code=`#!${process.execPath}
 const fs=require('fs');const scenario=${JSON.stringify(scenario)},log=${JSON.stringify(log)},state=${JSON.stringify(state)};
 const a=process.argv.slice(2);fs.appendFileSync(log,JSON.stringify(a)+'\\n');
-const emit=(data)=>console.log(JSON.stringify({success:true,data}));
+let output;const emit=(data)=>{output={success:true,data};};
 if(a.length===3&&a[0]==='--config'&&a[2]==='--version'){console.log('agent-browser test-fixture');process.exit(0);}
 if(a[0]!=='--config'||a[2]!=='--session'||a[4]!=='--allowed-domains'||a[5]!=='127.0.0.1'||a[6]!=='--json'||fs.readFileSync(a[1],'utf8')!=='{}')process.exit(19);
 if(process.env.AGENT_BROWSER_SESSION||process.env.NODE_OPTIONS)process.exit(20);
-const [cmd,x,y]=a.slice(7);let s={url:'',values:{},snap:0,writes:0};try{s=JSON.parse(fs.readFileSync(state,'utf8'));}catch{}
+let s={url:'',values:{},snap:0,writes:0};try{s=JSON.parse(fs.readFileSync(state,'utf8'));}catch{}
 const save=()=>fs.writeFileSync(state,JSON.stringify(s));
-if(cmd==='open'){s.url=x;save();emit({url:x});}
+function one(argv){const [cmd,x,y]=argv;output=undefined;
+if(cmd==='open'){s.url=x;s.values={};save();emit({url:x});}
 else if(cmd==='get'&&x==='url'){emit({url:scenario==='changed-url'&&s.writes?'http://127.0.0.1:1/other.html':s.url});}
 else if(cmd==='snapshot'){
  if(scenario==='bad-json'){console.log('PRIVATE_UNKNOWN_FORMAT');process.exit(0);}
  s.snap++;save();const refs={e1:{role:'heading',name:'合成业务表单'},e2:{role:'heading',name:s.url.endsWith('/other.html')?'测试区域 B':'测试区域 A'},e3:{role:'textbox',name:'业务编号'},e4:{role:'textbox',name:'业务名称'},e5:{role:'combobox',name:'业务类型'}};
+ const n=Number(/form(10|20|30)\\.html$/.exec(s.url)?.[1]??3);for(let i=4;i<=n;i++)refs['e'+(i+2)]={role:i%5===0?'combobox':'textbox',name:'合成字段 '+i};
  if(s.url.endsWith('/duplicate.html'))refs.e6={role:'textbox',name:'业务编号'};
  if(scenario==='missing')delete refs.e4;
- if(scenario==='stale'&&s.snap>=5){refs.e8=refs.e3;delete refs.e3;}
+ if((scenario==='stale'&&s.snap>=5)||(scenario==='batch-stale'&&s.snap>=2)){refs.e8=refs.e3;delete refs.e3;}
  emit({snapshot:'synthetic',refs});
 }
 else if(cmd==='fill'||cmd==='select'){
- if(scenario==='reject'){console.log(JSON.stringify({success:false,error:'PRIVATE_REJECTION'}));process.exit(0);}
+ if(scenario==='reject'||(scenario==='batch-mid-fail'&&s.writes===1)){output={success:false,error:'PRIVATE_REJECTION'};return output;}
  if(scenario==='hang'){setTimeout(()=>{},60000);}
  else {s.writes++;s.values[x]=scenario==='mismatch'?'WRONG':y;save();emit({});}
 }
 else if(cmd==='get'&&x==='value'){
- const value=s.values[y]??'';emit({value});
+ if(y==='@e999999999')return {success:false,error:'not found'};const value=s.values[y]??'';emit({value});
  if(scenario==='mutate-after-read'&&!s.mutated){s.mutated=true;s.values[y]='CHANGED_AFTER_READ';save();}
 }
 else if(cmd==='close'){emit({});}
-else process.exit(21);
+else process.exit(21);return output;}
+if(a[7]==='batch'){
+ if(a[8]!=='--bail')process.exit(22);const items=JSON.parse(fs.readFileSync(0,'utf8'));const rows=[];
+ for(const command of items){const r=one(command);if(!r){setTimeout(()=>{},60000);break;}rows.push({command,success:r.success,result:r.data??null,error:r.error??null});if(!r.success&&scenario!=='ignore-bail')break;}
+ if(scenario==='batch-reorder'&&rows.length>1)[rows[0],rows[1]]=[rows[1],rows[0]];console.log(JSON.stringify(rows));if(rows.some(r=>!r.success))process.exitCode=1;
+}else{const r=one(a.slice(7));if(r)console.log(JSON.stringify(r));}
 `;
     writeFileSync(path,code,{mode:0o700});
     const approved={path,sha256:sha(code),versionOutput:'agent-browser test-fixture',fixtureOnly:true};
     const calls=()=>{try{return readFileSync(log,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);}catch{return [];}};
-    await fn(approved,calls);
+    await fn(approved,calls,()=>JSON.parse(readFileSync(state,'utf8')));
   }finally{rmSync(root,{recursive:true,force:true});}
 }
 const actions=calls=>calls().map(a=>a.length===3?'version':a[7]);
@@ -77,3 +84,14 @@ test('R18: 首次回读后值持续改变但URL及引用不变，第二轮拒绝
 
 test('简化合成模式：无预设版本和摘要，固定原生命令及双轮回读，跳过重复版本和摘要检查',platform,async()=>{await withCli('normal',async(a,calls)=>{const r=await runFixture({path:a.path,fixtureOnly:true});assert.equal(r.status,'FIXTURE_VERIFIED');assert.equal(r.metrics.digestChecks,0);assert.equal(r.metrics.digestElapsedMs,0);assert.equal(r.metrics.commands,calls().length);assert.equal(actions(calls)[0],'open');assert.ok(!actions(calls).includes('version'));assert.equal(r.metrics.readbacks,6);assert.equal(r.metrics.writeAcknowledged,3);assert.equal(r.atomicityVerified,false);assert.equal(r.executeAuthorized,false);assert.equal(r.modelCallsFromProgram,0);});});
 test('简化合成模式：不开放任意 URL/参数/可执行文件，错误页面零写',platform,async()=>{await withCli('normal',async(a,calls)=>{const policy={path:a.path,fixtureOnly:true};assert.equal((await runFixture(policy,'https://example.com')).error,'FIXTURE_CONFIG_ONLY');assert.equal((await runFixture({...policy,args:['eval']})).error,'LOCAL_APPROVAL_REQUIRED');assert.equal((await runFixture({path:realpathSync(process.execPath),fixtureOnly:true})).error,'NATIVE_EXECUTABLE_DENIED');assert.equal(calls().length,0);const r=await runFixture(policy,'other');assert.equal(r.error,'LOCATOR_NOT_FOUND');assert.equal(writes(calls).length,0);});});
+
+// 新路径仅 CLI 协议替身证据，不代表真实 Windows/agent-browser。
+test('T16 batch: 固定 stdin 原生命令、12次进程、双轮回读、4次快照',platform,async()=>{await withCli('normal',async(a,calls)=>{const r=await runFixture({path:a.path,fixtureOnly:true},'form',{strategy:'batch'});assert.equal(r.status,'FIXTURE_VERIFIED',JSON.stringify(r));assert.equal(r.metrics.commands,12);assert.equal(r.metrics.snapshots,4);assert.equal(r.metrics.batchCalls,7);assert.equal(r.metrics.readbacks,6);assert.equal(r.metrics.writeAcknowledged,3);assert.equal(r.atomicityVerified,false);assert.equal(r.metrics.commands,calls().length);});});
+for(const [scenario,page,code] of [['normal','other','LOCATOR_NOT_FOUND'],['normal','duplicate','LOCATOR_AMBIGUOUS'],['changed-url','form','PAGE_MISMATCH'],['mutate-after-read','form','VALIDATION_FAILED'],['batch-reorder','form','CLI_OUTPUT_UNSUPPORTED']])test('T16 batch 拦截 '+scenario+'/'+page,platform,async()=>{await withCli(scenario,async(a,calls)=>{const r=await runFixture({path:a.path,fixtureOnly:true},page,{strategy:'batch'});assert.equal(r.error,code,JSON.stringify(r));assert.equal(r.status,'FAILED');if(page!=='form'||scenario==='batch-reorder')assert.equal(r.metrics.writeAttempts,0);assert.ok(!actions(calls).includes('close'));});});
+test('T16 batch 能力探测：实际结构化失败结果必须证明 bail 截断',platform,async()=>{await withCli('normal',async(a)=>{const r=await runFixture({path:a.path,fixtureOnly:true},'form',{strategy:'batch-probe'});assert.equal(r.status,'FIXTURE_VERIFIED',JSON.stringify(r));});await withCli('ignore-bail',async(a,calls)=>{const r=await runFixture({path:a.path,fixtureOnly:true},'form',{strategy:'batch-probe'});assert.equal(r.error,'BATCH_BAIL_UNVERIFIED');assert.ok(!actions(calls).includes('close'));});});
+for(const n of [10,20,30])test('T16 '+n+'字段静态扩展回读',platform,async()=>{await withCli('normal',async(a)=>{const r=await runFixture({path:a.path,fixtureOnly:true},'form'+n,{strategy:'batch'});assert.equal(r.status,'FIXTURE_VERIFIED',JSON.stringify(r));assert.equal(r.metrics.writeAcknowledged,n);assert.equal(r.metrics.readbacks,n*2);});});
+test('T16 warm: 同会话重开、每轮独立指标',platform,async()=>{await withCli('normal',async(a,calls)=>{const r=await runFixture({path:a.path,fixtureOnly:true},'form',{strategy:'batch',warmRuns:2});assert.equal(r.status,'FIXTURE_VERIFIED',JSON.stringify(r));assert.equal(r.samples.length,3);assert.equal(r.metrics.readbacks,18);assert.equal(new Set(calls().map(x=>x[3])).size,1);assert.equal(calls().filter(x=>x[7]==='open').length,3);});});
+
+test('T16 batch stale refs detected after grouped writes; no readback/retry',platform,async()=>{await withCli('batch-stale',async(a,calls)=>{const r=await runFixture({path:a.path,fixtureOnly:true},'form',{strategy:'batch'});assert.equal(r.error,'STALE_REFERENCE');assert.equal(r.metrics.readbacks,0);assert.equal(r.metrics.retries,0);assert.ok(!actions(calls).includes('close'));});});
+test('T16 mid-batch failure: no subsequent write or CLI retry',platform,async()=>{await withCli('batch-mid-fail',async(a,calls,state)=>{const r=await runFixture({path:a.path,fixtureOnly:true},'form',{strategy:'batch'});assert.equal(r.status,'FAILED');assert.equal(r.error,'CLI_EXIT_FAILED');assert.equal(state().writes,1);assert.equal(r.metrics.writeAcknowledged,0);assert.equal(r.metrics.retries,0);assert.equal(actions(calls).at(-1),'batch');});});
+test('T16 batch timeout: no subsequent CLI or success',platform,async()=>{await withCli('hang',async(a,calls)=>{const r=await runFixture({path:a.path,fixtureOnly:true},'form',{strategy:'batch',operationTimeoutMs:800,stageTimeoutMs:15000});assert.equal(r.error,'ACTION_TIMEOUT');assert.equal(r.status,'FAILED');assert.equal(r.metrics.retries,0);assert.equal(actions(calls).at(-1),'batch');});});
