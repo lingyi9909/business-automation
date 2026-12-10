@@ -1,0 +1,12 @@
+{
+  "environment": "test",
+  "systemId": "system-a",
+  "origin": "https://test.example.invalid",
+  "credentialRef": "test-account",
+  "credential": {
+    "username": "REPLACE_LOCALLY",
+    "password": "REPLACE_LOCALLY",
+    "captcha": "REPLACE_LOCALLY",
+    "expectedIdentity": "REPLACE_LOCALLY"
+  }
+}
