@@ -1,3 +1,5 @@
+> 历史版本指南：V0.2.3 默认直接调用原生 CLI，不再要求本指南中的本地配置、safeButtons 或辅助入口。只有主动选择旧辅助工具时才适用。当前指南见 [V0.2.3](opencode-v023.md)。
+
 # V0.2.2 真实业务主动探索（R29–R31 定向整改候选）
 适用：已有 Windows 10/11、Node >=22.16（含24）、OpenCode V2、企业私有模型、agent-browser.exe、Chrome。无新运行依赖、Web、数据库或 Agent 框架。不修改全局配置、Code-Harness、历史确定性执行器。不合并 main，不开放正式执行、业务保存、提交、审批。
 

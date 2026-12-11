@@ -1,3 +1,11 @@
+# Business Automation V0.2.3 — 简化智能探索
+
+默认使用 OpenCode Agent + 私有模型 + agent-browser 原生 CLI。无需提前配置系统 JSON、凭证引用或按钮白名单。解压后双击 run-windows-opencode.cmd，输入 /business-explore，再在公司内网 OpenCode 中提供授权测试地址、测试用户名、密码、固定验证码、业务目标与合成数据要求。详见 [V0.2.3 使用指南](docs/opencode-v023.md)。
+
+仅测试表单准备与回读；业务保存、提交、审批、真实执行仍禁用。保留 V0.1.11 确定性执行器及 V0.2.2 可选辅助程序。使用专用测试账号：对话和工具历史可能留存凭证，不主动保存至项目资产。以下旧版本说明均为历史记录，不是当前默认使用前提。
+
+---
+
 # Business Automation V0.2.2 — 真实业务智能探索候选
 
 当前为开发候选，尚未通过独立审核或 Windows 实测。使用已有 Node / OpenCode / agent-browser / Chrome，参考 [V0.2.2 使用指南](docs/opencode-v022.md) 配置本地测试系统，启动 /business-explore。正式执行、保存、提交、审批仍禁用。原 V0.1.11 执行器保持不变。

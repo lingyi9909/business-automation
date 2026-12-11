@@ -1,8 +1,7 @@
 ---
 name: business-execution
-description: 日常配置驱动执行、结果解释及停止后的异常分析。
+description: 日常确定性配置驱动执行契约，当前真实执行禁用。
 ---
-# 执行门禁
-第一批仅允许操作员在独立终端运行 `node scripts/business-project.mjs execute` 并返回 EXECUTE_MODE_DISABLED；现有 `dist/cli.js execute/resume/verify-release` 同样关闭。不得用 Agent shell、其他 Skill 或已有合成页入口替代真实业务执行。后续执行器仅加载独立审核发布的系统及业务配置，验证系统/环境/任务/身份/会话、输入契约及允许动作，正常路径内部模型调用为0。失败先停，返回脱敏诊断；不得临时改发布资产、自动继续、盲目重试。真实提交审批另行验收。
-
-V0.2.1：程序门禁验证由操作员独立终端执行；Agent 不调用 shell。DRAFT、文档标题或人工对话中的授权字样均不构成可信发布。
+# 日常执行模式
+当前 /business-execute、node scripts/business-project.mjs execute 以及 dist/cli.js execute/resume/verify-release 的真实执行门禁保持关闭。返回 EXECUTE_MODE_DISABLED，不访问业务浏览器，不使用 Agent 逐步操作替代执行器，不批准、发布或安装 DRAFT。
+V0.1.11 已验证的合成确定性执行器、batch 优化与复杂页面处理原样保留。后续真实业务执行由经过审核发布的系统及业务配置驱动，按参数、阶段、等待和回读批量执行，正常路径尽量不调用模型；失败停止，异常另行分析。真实提交审批另行研发验收。
