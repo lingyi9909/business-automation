@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "businessId": "example-business",
+  "systemId": "example-system",
+  "status": "DRAFT",
+  "pages": [],
+  "stages": [],
+  "unverified": ["menu path", "page features", "field dependencies", "readback", "no persistent effect"]
+}

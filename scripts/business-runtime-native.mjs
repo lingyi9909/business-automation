@@ -1,0 +1,54 @@
+// Native transport for real test form preparation; follows V0.1.11's JSON protocol.
+// No browser JS, raw shell execution, model calls, or persistent credential files.
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {discoverWindowsEnvironment} from './windows-fixture-preflight.mjs';
+import {fail} from './business-runtime-assets.mjs';
+const ref=v=>typeof v==='string'&&/^@e[1-9][0-9]{0,8}$/.test(v);
+const literal=v=>typeof v==='string'&&v.length>0&&v.length<=256&&!v.startsWith('-')&&!/[\x00-\x1f\x7f]/.test(v);
+const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
+function command(c,address){
+ if(!Array.isArray(c))fail('NATIVE_COMMAND_INVALID');
+ const [a,b,x]=c;
+ if(a==='open'&&c.length===2&&b===address)return c;
+ if(['close','snapshot'].includes(a)&&c.length===1)return c;
+ if(a==='get'&&b==='url'&&c.length===2)return c;
+ if(a==='get'&&['value','text'].includes(b)&&ref(x)&&c.length===3)return c;
+ if(a==='is'&&['checked','visible','enabled'].includes(b)&&ref(x)&&c.length===3)return c;
+ if(['click','check','uncheck'].includes(a)&&ref(b)&&c.length===2)return c;
+ if(['fill','select'].includes(a)&&ref(b)&&literal(x)&&c.length===3)return c;
+ fail('NATIVE_COMMAND_INVALID');
+}
+export function nativeTransport({address,origin,session,metrics,run=spawnSync,discover=discoverWindowsEnvironment}){
+ const exe=discover().approval.path;
+ const dir=mkdtempSync(join(tmpdir(),'ba-form-ready-'));
+ try{writeFileSync(join(dir,'agent-browser.json'),'{}',{flag:'wx',mode:0o600})}catch(e){rmSync(dir,{recursive:true,force:true});throw e}
+ const env={};for(const [k,v] of Object.entries(process.env))if(/^(path|systemroot|windir|systemdrive|programfiles(?:\(x86\))?|programw6432|localappdata|appdata|userprofile|home|tmp|temp|tmpdir|lang|lc_all|display|xauthority)$/i.test(k))env[k]=v;
+ const prefix=['--config',join(dir,'agent-browser.json'),'--session',session,'--allowed-domains',new URL(origin).hostname,'--json'];
+ function raw(args,input,timeoutMs){
+  metrics.cliCalls++;const start=performance.now();
+  const r=run(exe,[...prefix,...(args[0]==='open'?['--headed']:[]),...args],{input,shell:false,windowsHide:true,cwd:dir,env,encoding:'utf8',timeout:Math.max(1,Math.min(15000,timeoutMs??15000)),maxBuffer:1024*1024,stdio:[input===undefined?'ignore':'pipe','pipe','pipe']});
+  metrics.cliElapsedMs+=Math.round(performance.now()-start);
+  if(r.error?.code==='ETIMEDOUT')fail('CLI_TIMEOUT');
+  if(r.error||r.status!==0)fail('CLI_FAILED');
+  try{return JSON.parse(r.stdout)}catch{fail('CLI_OUTPUT_UNSUPPORTED')}
+ }
+ function count(c){metrics.browserCommands++;if(c[0]==='snapshot')metrics.snapshots++}
+ return {
+  invoke(c,ms){command(c,address);count(c);const r=raw(c,undefined,ms);if(r?.success!==true||!object(r.data))fail('CLI_REJECTED');return r.data},
+  batch(cs,ms){
+   if(!Array.isArray(cs)||cs.length<1||cs.length>64)fail('BATCH_LIMIT');
+   for(const c of cs){command(c,address);if(['open','close','click'].includes(c[0]))fail('NATIVE_BATCH_ACTION_DENIED');count(c)}
+   metrics.batches++;const rows=raw(['batch','--bail'],JSON.stringify(cs),ms);
+   if(!Array.isArray(rows)||rows.length!==cs.length)fail('BATCH_RESULT_INCOMPLETE');
+   return rows.map((r,i)=>{
+    if(r?.success!==true||JSON.stringify(r.command)!==JSON.stringify(cs[i]))fail('BATCH_RESULT_MISMATCH');
+    // V0.1.11 native CLI returns result; accept data for V0.2.2 compatible installations.
+    const result=r.result??r.data;if(!object(result))fail('CLI_OUTPUT_UNSUPPORTED');return result;
+   })
+  },
+  dispose(){rmSync(dir,{recursive:true,force:true})}
+ };
+}

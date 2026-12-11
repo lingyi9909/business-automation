@@ -1,0 +1,179 @@
+v22.16.0
+node --test --test-concurrency=1 tests/business-project.test.mjs
+TAP version 13
+# Subtest: draft scaffolding, all files and non-execution status
+ok 1 - draft scaffolding, all files and non-execution status
+  ---
+  duration_ms: 12.576193
+  type: 'test'
+  ...
+# Subtest: same system reused, existing draft not overwritten
+ok 2 - same system reused, existing draft not overwritten
+  ---
+  duration_ms: 6.4564
+  type: 'test'
+  ...
+# Subtest: reject traversal and Windows reserved id
+ok 3 - reject traversal and Windows reserved id
+  ---
+  duration_ms: 2.045824
+  type: 'test'
+  ...
+# Subtest: reject upgraded status, authorization and mismatched system
+ok 4 - reject upgraded status, authorization and mismatched system
+  ---
+  duration_ms: 5.687494
+  type: 'test'
+  ...
+# Subtest: captcha request, ready verification and login ordering are mandatory
+ok 5 - captcha request, ready verification and login ordering are mandatory
+  ---
+  duration_ms: 4.024406
+  type: 'test'
+  ...
+# Subtest: reject forbidden draft keys, literal URL and unapproved action
+ok 6 - reject forbidden draft keys, literal URL and unapproved action
+  ---
+  duration_ms: 8.2277
+  type: 'test'
+  ...
+# Subtest: no runtime execution regardless of extra args or approval words
+ok 7 - no runtime execution regardless of extra args or approval words
+  ---
+  duration_ms: 39.020686
+  type: 'test'
+  ...
+# Subtest: observe only URL/snapshot/URL, duplicate names counted; raw ref/value/url absent
+ok 8 - observe only URL/snapshot/URL, duplicate names counted; raw ref/value/url absent
+  ---
+  duration_ms: 1.416558
+  type: 'test'
+  ...
+# Subtest: observer rejects wrong URL before/after snapshot and CLI failure
+ok 9 - observer rejects wrong URL before/after snapshot and CLI failure
+  ---
+  duration_ms: 0.529986
+  type: 'test'
+  ...
+# Subtest: observer rejects unknown session and URL with credentials/query/hash
+ok 10 - observer rejects unknown session and URL with credentials/query/hash
+  ---
+  duration_ms: 0.326901
+  type: 'test'
+  ...
+# Subtest: OpenCode project files contain fixed V2 command routing without shell interpolation
+ok 11 - OpenCode project files contain fixed V2 command routing without shell interpolation
+  ---
+  duration_ms: 1.125892
+  type: 'test'
+  ...
+# Subtest: R25 login locator credential labels are structural and permitted
+ok 12 - R25 login locator credential labels are structural and permitted
+  ---
+  duration_ms: 5.3717
+  type: 'test'
+  ...
+# Subtest: R25 rejects plaintext under locator or extra actual credential attributes
+ok 13 - R25 rejects plaintext under locator or extra actual credential attributes
+  ---
+  duration_ms: 6.129499
+  type: 'test'
+  ...
+# Subtest: R25 valid locator labels do not open an arbitrary nested credential or command exception
+ok 14 - R25 valid locator labels do not open an arbitrary nested credential or command exception
+  ---
+  duration_ms: 6.165573
+  type: 'test'
+  ...
+# Subtest: R26 fully referenced draft and explicit unknown placeholders accepted
+ok 15 - R26 fully referenced draft and explicit unknown placeholders accepted
+  ---
+  duration_ms: 4.608383
+  type: 'test'
+  ...
+# Subtest: R26 duplicate page, stage, field and test identifiers rejected
+ok 16 - R26 duplicate page, stage, field and test identifiers rejected
+  ---
+  duration_ms: 6.39059
+  type: 'test'
+  ...
+# Subtest: R26 dangling page, parameter, target, read and wait references rejected
+ok 17 - R26 dangling page, parameter, target, read and wait references rejected
+  ---
+  duration_ms: 7.227958
+  type: 'test'
+  ...
+# Subtest: R26 stage dependencies must exist and point backwards, no duplicate/self/cycle
+ok 18 - R26 stage dependencies must exist and point backwards, no duplicate/self/cycle
+  ---
+  duration_ms: 5.235585
+  type: 'test'
+  ...
+# Subtest: R26 illegal action, extra execution payload and malformed fields rejected
+ok 19 - R26 illegal action, extra execution payload and malformed fields rejected
+  ---
+  duration_ms: 6.598743
+  type: 'test'
+  ...
+# Subtest: R27 Markdown draft headers must be canonical, manifest controls state
+ok 20 - R27 Markdown draft headers must be canonical, manifest controls state
+  ---
+  duration_ms: 4.423385
+  type: 'test'
+  ...
+# Subtest: R27 sensitive assignment canaries rejected in JSON and Markdown; scanner not comprehensive
+ok 21 - R27 sensitive assignment canaries rejected in JSON and Markdown; scanner not comprehensive
+  ---
+  duration_ms: 4.258567
+  type: 'test'
+  ...
+# Subtest: R27 observation may contain sensitive accessible names and is explicitly operator only
+ok 22 - R27 observation may contain sensitive accessible names and is explicitly operator only
+  ---
+  duration_ms: 0.212219
+  type: 'test'
+  ...
+# Subtest: R27 no release/approve/install routes, even forged status argument
+ok 23 - R27 no release/approve/install routes, even forged status argument
+  ---
+  duration_ms: 0.370777
+  type: 'test'
+  ...
+# Subtest: R24 project hard policies and shared permissions have no shell/read-report/subagent/browser bypass exceptions
+ok 24 - R24 project hard policies and shared permissions have no shell/read-report/subagent/browser bypass exceptions
+  ---
+  duration_ms: 0.52587
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 234.808833
+tsc --noEmit
+typecheck passed
+MATCH agent-browser-adapter.d.ts c3f00d718a6f06dde49c2e160e77f4cd1572612457300cf235de8074646ceccb
+MATCH agent-browser-adapter.js f29498a871087e161a741175bc158eb5f04f2a4a19e242a4fcb56ab727afc310
+MATCH browser-probe.d.ts 11a7f915d31ae47b6b48cbf9138259c6376676a930ea26e45f02b0a84dd47ac3
+MATCH browser-probe.js 3570acf8ba77a6a7d82cdc0f038b3e0845bbe914f7512a174e0456b956f8744f
+MATCH cli.d.ts 8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881
+MATCH cli.js 4bc00628784195c943d5752cb79953583c1e57e0c4ba5c64a5ffe4ccdabb385e
+MATCH complex-fixture-plan.d.ts 9381b3d3756b2d2005f4ef991dbd5d79d41462d0f1b15343cacfc79071040c07
+MATCH complex-fixture-plan.js e9b1dd440fd98e0c21b2f5cc435d343c99336892c9bbb6b61a12e1de964382f0
+MATCH config.d.ts 8553b39f13e64eca99dc9625928121fc7a48d02e4349a60e02691cd977de6434
+MATCH config.js 0641d80634d295d9dfd9edb42f80d6d8e8250de85cd97c0d32e7fa77acb77294
+MATCH mock.d.ts a24c3fb461e5a8b50264f2c69e2776d8d2a591975e62610c16815a74a75466e8
+MATCH mock.js 34ff3c20e0426858fb80fcfc9ee1aaf60481f1bf25702eea33f470db475cf776
+MATCH native-preflight.d.ts 1f23b9652e336e8ac5d79206f6efea6407368c6dbb73b339d3f898543dc7f547
+MATCH native-preflight.js a22fa4cb1f055c1814918b98c16b6a59ef7df0d4c9c75900658634ce3d6b0c42
+MATCH release.d.ts 7cc7c8488543bd786d580dcfe8111eb4283df77d3db78721b4d2a0e00ca1c327
+MATCH release.js ce7084e9e09dbca944552640e7fb0b7b8da9833129e19a72f15c79061ecb70fb
+MATCH runner.d.ts ba81df2f4a382d646c5d14b8253483ee719f3e75612b0563e60752d11085b411
+MATCH runner.js 4cef98ebf40ed9dacd58d20dcdcb0cd24362361b541b1b323e782e0d1bd5c74b
+MATCH types.d.ts 97d57810f793d5b9a22c3f5b41bc5d7b261576516fe660cbf06b35c2cb6c974d
+MATCH types.js 33829927940ea0e8ba6bd39079eaa293612fd5e298358b6d3b0d34b5fbfee1c5
+Build consistency: 20/20 files match; 0 differences
