@@ -13,8 +13,8 @@ function snapshotData(data){
  for(const [k,r] of Object.entries(data.refs))if(!/^e[1-9][0-9]{0,8}$/.test(k)||typeof r?.role!=='string'||typeof r?.name!=='string')fail('SNAPSHOT_INVALID');
  return data;
 }
-function target(s,l,optional=false){
- const hits=Object.entries(s.refs).filter(([,r])=>match(r,l));if(hits.length>1)fail('LOCATOR_AMBIGUOUS');if(!hits.length){if(optional)return null;fail('LOCATOR_NOT_FOUND')}return '@'+hits[0][0];
+function target(s,l,optional=false,namePattern=null){
+ const hits=Object.entries(s.refs).filter(([,r])=>match(r,l)||(namePattern&&r.role===l.role&&r.name.length<=1024&&namePattern.test(r.name)));if(hits.length>1)fail('LOCATOR_AMBIGUOUS');if(!hits.length){if(optional)return null;fail('LOCATOR_NOT_FOUND')}return '@'+hits[0][0];
 }
 const code=e=>{const c=e?.code??e?.message;return typeof c==='string'&&/^[A-Z_]+$/.test(c)?c:'RUNTIME_FAILED'};
 const detail=e=>typeof e?.detail==='string'&&/^[a-zA-Z0-9_.-]{1,120}$/.test(e.detail)?e.detail:undefined;
@@ -38,7 +38,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
  }
  function features(s,list){for(const l of list)target(s,l)}
  function predicate(s,m){
-  const r=target(s,m.locator,true);
+  const r=target(s,m.locator,true,m.namePattern);
   if(m.expected==='absent')return r===null;
   if(!r)return false;
   if(['present','initialized','authenticated','logged-out','failed','expired'].includes(m.expected))return true;
@@ -61,11 +61,11 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
    report.metrics.identityChecks++;if(v.text!==input.credential.expectedIdentity)fail('IDENTITY_MISMATCH');lastUrl=s.url;lastIdentityAt=clock();
   }
  }
- async function waitFor(m,verify,limit=m.timeoutMs){
+ async function waitFor(m,verify,limit=m.timeoutMs,page=null){
   const until=Math.min(deadline,clock()+limit);
   for(let i=0;i<=Math.ceil(limit/200);i++){
    if(clock()>=until)break;const s=capture();verify?.(s);
-   if(predicate(s,m))return s;
+   if((!page||page.features.every(l=>target(s,l,true)!==null))&&predicate(s,m))return s;
    if(clock()>=until)break;await pause(Math.min(200,Math.max(1,until-clock())))
   }
   fail('STATE_TIMEOUT')
@@ -134,7 +134,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
     for(const row of records)row.result='ACKNOWLEDGED';
    }
    where='wait';
-   if(stage.wait)s=await waitFor(stage.wait,x=>rejectLoginFailure(x));
+   if(stage.wait)s=await waitFor(stage.wait,x=>rejectLoginFailure(x),stage.wait.timeoutMs,stage.actions[0]?.destination??null);
    else if(navigation&&stage.actions[0].destination)s=await waitPage(stage.dest,x=>rejectLoginFailure(x));
    else s=capture();
    where='pageAfter';features(s,stage.dest.features);identity(s,navigation);

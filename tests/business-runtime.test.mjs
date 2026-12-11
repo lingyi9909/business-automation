@@ -19,12 +19,12 @@ function setup(t){
  return {base,paths,compiled,request,load,patch}
 }
 function fake(mode='ok',protocol='result'){
- let phase='new',generation=0,refs={},url='https://test.invalid/login',requested=false,childReady=false,dialog=false,closed=false,identity='test-identity',confirmLogout=false,optionsOpen=false;
- const values={},calls=[],argvs=[];
+ let phase='new',generation=0,refs={},url='https://test.invalid/login',requested=false,childReady=false,dialog=false,closed=false,identity='test-identity',confirmLogout=false,optionsOpen=false,pendingNavigation=0;
+ const values={},calls=[],argvs=[],clicks=[];
  function entries(){
-  if(phase==='login')return [['username','textbox','用户名'],['password','textbox','密码'],['captcha','textbox','验证码'],['request','button','获取验证码'],['login','button','登录'],...(mode==='request-failed'&&requested?[['error','alert','验证码请求失败']]:[])];
-  if(phase==='home')return [['home','heading','测试系统首页'],['identity','status','当前身份'],['menu','menuitem','测试业务']];
-  if(phase==='form')return [['form','heading','业务准备页'],['identity','status','当前身份'],['name','textbox','名称'],['amount','spinbutton','金额'],['category','combobox','类别'],...(optionsOpen?[['optA','option','选项A'],['optB','option','选项B']]:[]),...(childReady?[['child','combobox','子类别'],['childReady','status','子类别已加载']]:[]),['enabled','checkbox','启用'],['radio','radio','标准模式'],['date','textbox','业务日期'],['time','textbox','业务时间'],['dialog','button','打开说明'],...(dialog?[['dialogReady','heading','说明弹窗'],['closeDialog','button','关闭说明']]:[]),['logout','button','退出登录'],...(confirmLogout?[['confirm','button','确认退出']]:[]),...(mode==='duplicate'?[['name2','textbox','名称']]:[])];
+  if(phase==='login')return [['username','textbox','用户名'],['password','textbox','密码'],['captcha','textbox','验证码'],['request','button',requested&&['dynamic-name','dynamic-failure','dynamic-duplicate','dynamic-unconfirmed','dynamic-lost','dynamic-countdown','dynamic-name-with-original'].includes(mode)?(mode==='dynamic-lost'&&values.captcha?'获取验证码':mode==='dynamic-countdown'?'重发 ('+(59-generation/40%10)+')':'重发 (59)'):'获取验证码'],...(requested&&mode==='dynamic-duplicate'?[['duplicateRequest','button','重发 (58)']]:[]),...(requested&&mode==='dynamic-name-with-original'?[['originalRequest','button','获取验证码']]:[]),...(requested&&mode==='stable-state'?[['ready','status','请求初始化完成']]:[]),['login','button','登录'],...(['request-failed','dynamic-failure'].includes(mode)&&requested?[['error','alert','验证码请求失败']]:[])];
+  if(phase==='home')return [['home','heading','测试系统首页'],['identity','status','当前身份'],['menu','menuitem','测试业务'],...(mode==='navigation-delayed'?[['shared','status','页面已加载']]:[])];
+  if(phase==='form')return [['form','heading','业务准备页'],...(mode==='navigation-delayed'?[['shared','status','页面已加载']]:[]),['identity','status','当前身份'],['name','textbox','名称'],['amount','spinbutton','金额'],['category','combobox','类别'],...(optionsOpen?[['optA','option','选项A'],['optB','option','选项B']]:[]),...(childReady?[['child','combobox','子类别'],['childReady','status','子类别已加载']]:[]),['enabled','checkbox','启用'],['radio','radio','标准模式'],['date','textbox','业务日期'],['time','textbox','业务时间'],['dialog','button','打开说明'],...(dialog?[['dialogReady','heading','说明弹窗'],['closeDialog','button','关闭说明']]:[]),['logout','button','退出登录'],...(confirmLogout?[['confirm','button','确认退出']]:[]),...(mode==='duplicate'?[['name2','textbox','名称']]:[])];
   return [];
  }
  function exec(c){
@@ -40,15 +40,16 @@ function fake(mode='ok',protocol='result'){
   assert.ok(k,'stale ref');
   if(op==='is'&&a==='enabled')return {enabled:k==='request'?!requested:true};
   if(op==='is'&&a==='visible')return {visible:true};
-  if(op==='get'&&a==='text')return {text:k==='identity'?identity:k==='request'?(requested?'重发 (59)':'获取验证码'):values[k]};
+  if(op==='get'&&a==='text')return {text:k==='identity'?identity:k==='request'?(requested&&mode!=='dynamic-unconfirmed'&&!(mode==='dynamic-lost'&&values.captcha)?(mode==='dynamic-countdown'?'重发 ('+(59-generation/40%10)+')':'重发 (59)'):'获取验证码'):values[k]};
   if(op==='get'&&a==='value')return {value:mode==='mismatch'&&k==='name'?'unexpected':values[k]};
   if(op==='is'&&a==='checked')return {checked:values[k]===true};
   if(op==='fill'||op==='select'){values[k]=b;if(k==='category')childReady=mode!=='no-child';return {}}
   if(op==='check'||op==='uncheck'){values[k]=op==='check';return {}}
   if(op==='click'){
+   clicks.push(k);
    if(k==='request'){assert.equal(values.username,'test-user');assert.equal(values.password,'SECRET-PW');if(mode!=='not-ready')requested=true}
    if(k==='login'){assert.equal(requested,true);assert.equal(values.captcha,'FIXED-CODE');phase='home';url='https://test.invalid/home';if(mode==='identity')identity='other'}
-   if(k==='menu'){phase='form';url=mode==='outside'?'https://outside.invalid/form':'https://test.invalid/form';if(mode==='changed-identity')identity='other'}
+   if(k==='menu'){if(mode==='navigation-read'||mode==='navigation-delayed')values.name='SYNTHETIC-A';if(mode==='navigation-delayed')pendingNavigation=1;else{phase='form';url=mode==='outside'?'https://outside.invalid/form':'https://test.invalid/form'}if(mode==='changed-identity')identity='other'}
    if(k==='category')optionsOpen=true;
    if(k==='optA'||k==='optB'){values.category=k==='optA'?'A':'B';optionsOpen=false;childReady=true}
    if(k==='dialog')dialog=true;
@@ -67,8 +68,8 @@ function fake(mode='ok',protocol='result'){
   if(mode==='batch-incomplete'&&cmd[0]==='batch'&&JSON.parse(opts.input).some(c=>c[0]==='fill'))body.pop();
   return {status:0,stdout:JSON.stringify(body),stderr:''}
  };
- let clock=0;const options={createTransport:o=>nativeTransport({...o,discover:()=>({approval:{path:'fake-agent-browser'}}),run}),clock:()=>clock,pause:async ms=>{clock+=ms}};
- return {options,calls,argvs,values,get closed(){return closed}}
+ let clock=0;const options={createTransport:o=>nativeTransport({...o,discover:()=>({approval:{path:'fake-agent-browser'}}),run}),clock:()=>clock,pause:async ms=>{clock+=ms;if(pendingNavigation&&--pendingNavigation===0){phase='form';url='https://test.invalid/form'}}};
+ return {options,calls,argvs,values,clicks,get closed(){return closed}}
 }
 test('V030 local assets are listed, loaded and compiled without local credentials',t=>{
  const x=setup(t);assert.equal(listAssets(x.base)[0].businessId,businessId);assert.equal(x.compiled.fields.size,8);assert.equal(x.compiled.stages.length,6);assert.ok(x.compiled.logout);assert.equal(x.compiled.docs['manifest.json'].executionAuthorized,false)
@@ -127,4 +128,99 @@ test('V030 actual CLI list, inspect and invalid stdin stop without credential fi
  r=command(['run',systemId,businessId],JSON.stringify({...x.request,confirmDigest:'old'}));assert.equal(r.status,1);assert.equal(JSON.parse(r.stdout).failedStep.code,'CONFIRMATION_REQUIRED');assert.equal(JSON.parse(r.stdout).metrics.cliCalls,0);assert.ok(!r.stdout.includes('SECRET-PW'));
  r=command(['run',systemId,businessId],'{bad');assert.equal(r.status,1);assert.equal(JSON.parse(r.stderr).error,'INPUT_JSON_INVALID');
  if(process.platform!=='win32'){r=command(['run',systemId,businessId],JSON.stringify(x.request));assert.equal(r.status,1);assert.equal(JSON.parse(r.stdout).failedStep.code,'WINDOWS_REQUIRED')}
+});
+
+function dynamicCaptcha(x,withPattern=true){
+ x.patch(x.paths.sys,'login-plan.json',v=>{
+  v.captchaReady={target:'captchaRequest',expected:'text-match',pattern:'^重发 \\([0-9]+\\)$',timeoutMs:3000,...(withPattern?{namePattern:'^重发 \\([0-9]+\\)$'}:{})};
+ });
+ return x.load();
+}
+test('R32 original: renamed captcha button can be located and actual countdown read',async t=>{
+ const x=setup(t),compiled=dynamicCaptcha(x),f=fake('dynamic-name');
+ const r=await runBusiness(compiled,{...x.request,confirmDigest:compiled.digest},f.options);
+ assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.deepEqual(f.clicks.slice(0,2),['request','login']);
+});
+test('R33 original: navigation waits and reads use destination-only locators',async t=>{
+ const x=setup(t);
+ x.patch(x.paths.biz,'business-plan.json',v=>{
+  const home=v.pages.find(p=>p.id==='home'),form=v.pages.find(p=>p.id==='form'),nav=v.stages[0];
+  form.locators.arrived={role:'heading',name:'业务准备页'};
+  assert.equal(home.locators.name,undefined);assert.equal(home.locators.arrived,undefined);
+  nav.waitState={target:'arrived',expected:'present',timeoutMs:3000};
+  nav.reads=[{target:'name',parameter:'name'}];
+ });
+ const compiled=x.load(),f=fake('navigation-read');
+ const r=await runBusiness(compiled,{...x.request,confirmDigest:compiled.digest},f.options);
+ assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.ok(r.fields.some(f=>f.stage==='navigate'&&f.parameter==='name'&&f.result==='VERIFIED'));
+});
+test('R34 original: extra datetime segments rejected before any CLI',async t=>{
+ const x=setup(t);x.patch(x.paths.biz,'input-schema.json',v=>{v.fields.find(f=>f.id==='date').type='datetime'});
+ const compiled=x.load(),f=fake(),r=await runBusiness(compiled,{...x.request,confirmDigest:compiled.digest,businessData:{...x.request.businessData,date:'2026-12-11T09:30Tjunk'}},f.options);
+ assert.equal(r.status,'STOPPED');assert.equal(r.failedStep.code,'INPUT_INVALID');assert.equal(r.failedStep.detail,'field.date');assert.equal(r.metrics.cliCalls,0);assert.equal(f.calls.length,0);
+});
+
+test('R32 changing countdown names are freshly resolved before and after captcha fill',async t=>{
+ const x=setup(t),c=dynamicCaptcha(x),f=fake('dynamic-countdown');const r=await runBusiness(c,{...x.request,confirmDigest:c.digest},f.options);
+ assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.deepEqual(f.clicks.slice(0,2),['request','login']);assert.equal(f.clicks.filter(k=>k==='request').length,1);
+});
+test('R32 unchanged button name remains compatible, including old asset without namePattern',async t=>{
+ const x=setup(t);for(const withPattern of [false,true]){const c=dynamicCaptcha(x,withPattern),f=fake();const r=await runBusiness(c,{...x.request,confirmDigest:c.digest},f.options);assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.deepEqual(f.clicks.slice(0,2),['request','login'])}
+});
+test('R32 stable separate state control remains supported',async t=>{
+ const x=setup(t);x.patch(x.paths.sys,'login-plan.json',v=>{v.captchaReady={target:'ready',expected:'present',timeoutMs:3000}});
+ const c=x.load(),f=fake('stable-state'),r=await runBusiness(c,{...x.request,confirmDigest:c.digest},f.options);assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));
+});
+for(const [mode,expected] of [['dynamic-failure','CAPTCHA_REQUEST_FAILED'],['dynamic-duplicate','LOCATOR_AMBIGUOUS'],['dynamic-name-with-original','LOCATOR_AMBIGUOUS'],['dynamic-unconfirmed','STATE_TIMEOUT'],['dynamic-lost','CAPTCHA_STATE_LOST']]){
+ test('R32 dynamic marker stops on '+mode,async t=>{
+  const x=setup(t),c=dynamicCaptcha(x),f=fake(mode);const r=await runBusiness(c,{...x.request,confirmDigest:c.digest},f.options);
+  assert.equal(r.status,'STOPPED');assert.equal(r.failedStep.code,expected,JSON.stringify(r.failedStep));assert.deepEqual(f.clicks,['request']);if(mode!=='dynamic-lost')assert.equal(f.values.captcha,undefined);assert.equal(f.closed,true)
+ });
+}
+test('R32 missing dynamic name mapping never guesses',async t=>{
+ const x=setup(t),c=dynamicCaptcha(x,false),f=fake('dynamic-name');const r=await runBusiness(c,{...x.request,confirmDigest:c.digest},f.options);
+ assert.equal(r.failedStep.code,'STATE_TIMEOUT');assert.deepEqual(f.clicks,['request']);assert.equal(f.values.captcha,undefined);
+});
+test('R32 malformed or unsupported dynamic name conditions are rejected',t=>{
+ const x=setup(t);for(const namePattern of ['重发','^[$','^'+'a'.repeat(129)+'$']){x.patch(x.paths.sys,'login-plan.json',v=>{v.captchaReady={target:'captchaRequest',expected:'text-match',pattern:'^重发$',namePattern}});assert.throws(x.load,{message:'INVALID_DRAFT'})}
+ x.patch(x.paths.sys,'login-plan.json',v=>{v.captchaReady={target:'captchaRequest',expected:'present',namePattern:'^重发 [0-9]+$'}});assert.throws(x.load,{message:'CONFIG_INCOMPLETE'});
+});
+test('R33 destination-only wait works with no source locator duplication',async t=>{
+ const x=setup(t);x.patch(x.paths.biz,'business-plan.json',v=>{v.pages[1].locators.arrived={role:'heading',name:'业务准备页'};v.stages[0].waitState={target:'arrived',expected:'present',timeoutMs:3000};v.stages[0].actions.push({kind:'wait',target:'arrived'})});
+ const c=x.load(),f=fake(),r=await runBusiness(c,{...x.request,confirmDigest:c.digest},f.options);assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));
+});
+test('R33 destination-only read works with passive read declaration',async t=>{
+ const x=setup(t);x.patch(x.paths.biz,'business-plan.json',v=>{const s=v.stages[0];s.reads=[{target:'name',parameter:'name'}];s.actions.push({kind:'read',target:'name',parameter:'name'})});
+ const c=x.load(),f=fake('navigation-read'),r=await runBusiness(c,{...x.request,confirmDigest:c.digest},f.options);assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.ok(r.fields.some(f=>f.stage==='navigate'&&f.parameter==='name'&&f.result==='VERIFIED'));
+});
+test('R33 shared wait label cannot satisfy navigation before destination features',async t=>{
+ const x=setup(t);x.patch(x.paths.biz,'business-plan.json',v=>{v.pages[0].locators.shared={role:'status',name:'页面已加载'};v.pages[1].locators.shared={role:'status',name:'页面已加载'};v.stages[0].waitState={target:'shared',expected:'present',timeoutMs:3000};v.stages[0].reads=[{target:'name',parameter:'name'}]});
+ const c=x.load(),f=fake('navigation-delayed'),r=await runBusiness(c,{...x.request,confirmDigest:c.digest},f.options);assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.ok(r.fields.some(f=>f.stage==='navigate'&&f.result==='VERIFIED'));
+});
+test('R33 source-only post-navigation reference and destination-only click are rejected',t=>{
+ const x=setup(t),file=join(x.paths.biz,'business-plan.json'),original=readFileSync(file,'utf8');
+ for(const change of [v=>{v.stages[0].waitState={target:'menu',expected:'present'}},v=>{v.stages[0].reads=[{target:'menu',parameter:'name'}]},v=>{v.stages[0].actions[0].target='name'},v=>{v.pages[1].locators.arrived={role:'heading',name:'业务准备页'};v.stages[0].waitState={target:'arrived',pageRef:'home',expected:'present'}}]){
+  writeFileSync(file,original);x.patch(x.paths.biz,'business-plan.json',change);assert.throws(x.load,{message:'DRAFT_REFERENCE_INVALID'})
+ }
+});
+test('R34 complete datetime accepts minutes/seconds and rejects malformed date/time/extra suffixes before CLI',async t=>{
+ const x=setup(t);x.patch(x.paths.biz,'input-schema.json',v=>{v.fields.find(f=>f.id==='date').type='datetime'});const c=x.load();
+ for(const date of ['2026-12-11T09:30','2026-12-11T09:30:59','2028-02-29T00:00:00']){
+  const f=fake(),r=await runBusiness(c,{...x.request,confirmDigest:c.digest,businessData:{...x.request.businessData,date}},f.options);assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.equal(f.values.date,date)
+ }
+ for(const date of ['2026-12-11T09:30Tjunk','2026-12-11T09:30T','2026-12-11TT09:30','2026-12-11 09:30','2026-12-11T09:30Z','2026-12-11T09:30+08:00','2026-12-11T24:00','2026-12-11T09:60','2026-12-11T09:30:60','2026-02-29T09:30','2026-12-11T9:30','2026-12-11T09:30 ','2026-12-11T09:30:00.000','2026-12-11T09:30\n']){
+  const f=fake(),r=await runBusiness(c,{...x.request,confirmDigest:c.digest,businessData:{...x.request.businessData,date}},f.options);assert.equal(r.status,'STOPPED',date);assert.equal(r.failedStep.code,'INPUT_INVALID',date);assert.equal(r.metrics.cliCalls,0,date);assert.equal(f.calls.length,0,date);
+ }
+});
+
+test('R32 dynamic name can locate actual disabled state, not just text',async t=>{
+ const x=setup(t);x.patch(x.paths.sys,'login-plan.json',v=>{v.captchaReady={target:'captchaRequest',expected:'disabled',namePattern:'^重发 \\([0-9]+\\)$',timeoutMs:3000}});
+ const c=x.load(),f=fake('dynamic-name'),r=await runBusiness(c,{...x.request,confirmDigest:c.digest},f.options);assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.ok(f.calls.some(c=>c[0]==='is'&&c[1]==='enabled'));
+});
+test('R34 real CLI rejects malformed datetime without browser discovery',t=>{
+ const x=setup(t);x.patch(x.paths.biz,'input-schema.json',v=>{v.fields.find(f=>f.id==='date').type='datetime'});const c=x.load(),project=fileURLToPath(new URL('../',import.meta.url));
+ for(const n of ['scripts','dist','package.json'])cpSync(join(project,n),join(x.base,n),{recursive:true});
+ const request={...x.request,confirmDigest:c.digest,businessData:{...x.request.businessData,date:'2026-12-11T09:30Tjunk'}};
+ const r=spawnSync(process.execPath,[join(x.base,'scripts','business-run.mjs'),'run',systemId,businessId],{cwd:x.base,encoding:'utf8',input:JSON.stringify(request),timeout:10000});
+ assert.equal(r.status,1,r.stderr);const report=JSON.parse(r.stdout);assert.equal(report.phase,'PRECHECK');assert.equal(report.failedStep.code,'INPUT_INVALID');assert.equal(report.metrics.cliCalls,0);assert.equal(report.cleanup,'NOT_NEEDED');
 });

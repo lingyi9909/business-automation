@@ -1,6 +1,13 @@
-# V0.3.0 内网使用与真实试点指南
+# V0.3.0 / V0.3.1 内网使用与真实试点指南
 
 适用原有 Windows / Node 24 / OpenCode V2 / 私有模型 / agent-browser.exe / Chrome。无新增运行依赖或本地凭证文件，不改 Code-Harness。原 V0.2.3 /business-explore 原样可用，V0.1.11 合成执行器保持不变。仅本轮授权测试表单准备，不提交、不审批、不正式执行。
+
+## V0.3.1 定向整改说明
+使用方式、stdin 参数、一次确认及 FORM_READY 终点均不变。仅针对 R32—R34：
+- 实际验证码按钮改名时，在内网 login-plan.json 的 captchaReady 配置经验证的 namePattern，并保留实际状态条件；原固定名称配置无需迁移。
+- 导航阶段的动作定位在来源页面，等待与回读定位只需写入目标页面；无需重复配置来源页面。
+- datetime 严格采用 YYYY-MM-DDTHH:mm 或 YYYY-MM-DDTHH:mm:ss，非法值在浏览器启动前拒绝。
+配置内容修改后重新 inspect，并由用户确认新摘要；没有实际观察证据不要猜测。详见 runtime-contract-v030.md。
 
 ## 第一步：复用内网真实资产
 

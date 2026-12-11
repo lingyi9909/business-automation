@@ -18,13 +18,20 @@ function safeClick(l,where){needed(validLoc(l)&&['button','link','menuitem','tab
 function readDoc(p){const st=lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.size>256*1024||realpathSync(p)!==p)fail('UNSAFE_ASSET_PATH');return readFileSync(p,'utf8')}
 function features(list,where){needed(Array.isArray(list)&&list.length>=1&&list.every(validLoc)&&new Set(list.map(l=>JSON.stringify(l))).size===list.length,where)}
 function loc(map,key,where){needed(known(key)&&own(map,key)&&validLoc(map[key]),where);return map[key]}
-function marker(m,map,where,allowIdentity=false){
+function marker(m,map,where,allowIdentity=false,allowDynamicName=false){
  needed(m&&known(m)&&known(m.target)&&known(m.expected),where);
  const l=loc(map,m.target,where);
  needed(states.has(m.expected)||(allowIdentity&&m.expected==='identity-match'),where);
  const timeoutMs=m.timeoutMs??15000;needed(Number.isInteger(timeoutMs)&&timeoutMs>=1&&timeoutMs<=60000,where);
  let pattern=null;if(m.expected==='text-match'){needed(typeof m.pattern==='string'&&m.pattern.length<=128&&m.pattern.startsWith('^')&&m.pattern.endsWith('$'),where+'.pattern');try{pattern=new RegExp(m.pattern,'u')}catch{fail('CONFIG_INCOMPLETE',where+'.pattern')}}
- return {locator:l,expected:m.expected,timeoutMs,pattern};
+ let namePattern=null;
+ if(m.namePattern!==undefined){
+  needed(allowDynamicName&&typeof m.namePattern==='string'&&m.namePattern.length<=128&&m.namePattern.startsWith('^')&&m.namePattern.endsWith('$'),where+'.namePattern');
+  // A dynamic locator alone is not evidence of initialization: still read an actual state/text.
+  needed(['visible','enabled','disabled','checked','text-match'].includes(m.expected),where+'.namePatternState');
+  try{namePattern=new RegExp(m.namePattern,'u')}catch{fail('CONFIG_INCOMPLETE',where+'.namePattern')}
+ }
+ return {locator:l,expected:m.expected,timeoutMs,pattern,namePattern};
 }
 function noUnknown(list,where){needed(Array.isArray(list)&&list.length===0,where)}
 export function listAssets(base){
@@ -56,7 +63,7 @@ export function compileAssets(assets){
  for(const k of ['username','password','captcha'])needed(l.locators[k].role==='textbox','login.'+k);
  for(const k of ['captchaRequest','login'])needed(l.locators[k].role==='button','login.'+k);
  needed(new Set(Object.values(l.locators).map(x=>JSON.stringify(x))).size===5,'login.distinctControls');
- l.ready=marker(login.captchaReady,login.locators,'login.captchaReady');
+ l.ready=marker(login.captchaReady,login.locators,'login.captchaReady',false,true);
  // Require a positive state transition; no fixed Chinese/English success text regex.
  needed(['visible','present','enabled','disabled','checked','initialized','text-match'].includes(l.ready.expected),'login.captchaReady.transition');
  l.success=marker(login.success,login.locators,'login.success');needed(['visible','present','authenticated'].includes(l.success.expected),'login.success');
@@ -119,7 +126,7 @@ export function compileAssets(assets){
   if(s.mode==='single')needed(actions.length<=1,where+'.single');
   const dest=actions[0]?.destination??page;
   needed(s.reads.length<=62,where+'.readbackLimit');const reads=s.reads.map(r=>{const f=fields.get(r.parameter);needed(f,where+'.readParameter');const target=loc(dest.locators,r.target,where+'.readTarget');const method=r.method??(f.type==='boolean'?'checked':'value');needed(method==='checked'?f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role):method==='text'?f.type!=='boolean':method==='value'&&f.type!=='boolean'&&['textbox','spinbutton','searchbox','combobox','listbox'].includes(target.role),where+'.readRole');return {...r,locator:target,type:f.type,method}});
-  let wait=null;if(s.waitState!==undefined&&s.waitState!==null){needed(known(s.waitState),where+'.wait');wait=marker(s.waitState,dest.locators,where+'.wait')}
+  let wait=null;if(s.waitState!==undefined&&s.waitState!==null){needed(known(s.waitState),where+'.wait');needed(!known(s.waitState.pageRef)||s.waitState.pageRef===dest.id,where+'.waitPage');wait=marker(s.waitState,dest.locators,where+'.wait')}
   if(['click','navigate'].includes(actions[0]?.kind))needed(actions[0].destination||wait,where+'.clickEvidence');
   stages.push({id:s.id,page,dest,mode:s.mode,actions,reads,wait,timeoutMs,dependsOn:s.dependsOn});
  }
@@ -133,6 +140,7 @@ export function compileAssets(assets){
 function scalar(v,where){if(typeof v!=='string'||!v.length||v.length>256||v.startsWith('-')||/[\x00-\x1f\x7f]/.test(v))fail('INPUT_INVALID',where);return v}
 function dateOk(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v}
 function timeOk(v){return /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v)}
+function datetimeOk(v){const parts=v.split('T');return parts.length===2&&dateOk(parts[0])&&timeOk(parts[1])}
 export function normalizeInput(compiled,request){
  if(!request||typeof request!=='object'||Array.isArray(request)||request.confirmDigest!==compiled.digest||request.environment!=='test')fail('CONFIRMATION_REQUIRED');
  let u;try{u=new URL(request.address)}catch{fail('INPUT_INVALID','address')}
@@ -147,7 +155,7 @@ export function normalizeInput(compiled,request){
   if(f.type==='boolean'){if(typeof v!=='boolean')fail('INPUT_INVALID',where)}
   else if(['number','integer'].includes(f.type)){if(typeof v!=='number'||!Number.isFinite(v)||f.type==='integer'&&!Number.isSafeInteger(v))fail('INPUT_INVALID',where);scalar(String(v),where)}
   else if(f.type==='enum'){if(!f.constraints.enum.some(x=>Object.is(x,v)))fail('INPUT_INVALID',where);scalar(String(v),where)}
-  else {scalar(v,where);if(f.type==='date'&&!dateOk(v)||f.type==='time'&&!timeOk(v)||f.type==='datetime'&&!(v.includes('T')&&dateOk(v.split('T')[0])&&timeOk(v.split('T')[1])))fail('INPUT_INVALID',where)}
+  else {scalar(v,where);if(f.type==='date'&&!dateOk(v)||f.type==='time'&&!timeOk(v)||f.type==='datetime'&&!datetimeOk(v))fail('INPUT_INVALID',where)}
   const x=f.constraints??{};
   if(x.enum&&!x.enum.some(item=>Object.is(item,v))||typeof v==='number'&&(x.min!==undefined&&v<x.min||x.max!==undefined&&v>x.max)||typeof v==='string'&&(x.minLength!==undefined&&v.length<x.minLength||x.maxLength!==undefined&&v.length>x.maxLength||x.pattern!==undefined&&!new RegExp(x.pattern,'u').test(v)))fail('INPUT_INVALID',where);
   data[f.id]=v;
