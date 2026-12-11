@@ -1,3 +1,11 @@
+# Business Automation V0.3.0 — 真实业务确定性表单准备
+
+保留 /business-explore 智能探索；新增 /business-execute 测试表单准备，Agent 匹配本地业务资产和本次对话参数，用户确认已验证配置后由确定性执行器完成登录、导航、分阶段写入与回读，终点 FORM_READY。正常程序路径内部零模型调用。凭证和地址仅通过本次 stdin，不新增本地凭证配置。真实提交、审批和正式执行仍禁用。
+
+详见 [V0.3.0 内网使用指南](docs/opencode-v030.md) 与 [配置适配契约](docs/runtime-contract-v030.md)。先基于真实探索资产本地适配；仓库只含脱敏模拟样例，不能把它作为真实试点或审批依据。以下旧版本说明为历史记录。
+
+---
+
 # Business Automation V0.2.3 — 简化智能探索
 
 默认使用 OpenCode Agent + 私有模型 + agent-browser 原生 CLI。无需提前配置系统 JSON、凭证引用或按钮白名单。解压后双击 run-windows-opencode.cmd，输入 /business-explore，再在公司内网 OpenCode 中提供授权测试地址、测试用户名、密码、固定验证码、业务目标与合成数据要求。详见 [V0.2.3 使用指南](docs/opencode-v023.md)。

@@ -1,0 +1,157 @@
+// V0.3.0: load existing local DRAFT assets and compile only the verified prepare-only subset.
+// Do not interpret LOGIN.md/SKILL.md as executable instructions. They are knowledge and digest inputs.
+import {readFileSync,existsSync,lstatSync,realpathSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {validateDraft} from './business-project.mjs';
+export const fail=(code,detail)=>{const e=Error(code);e.code=code;if(detail)e.detail=detail;throw e};
+const idOk=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(s)&&! /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(s);
+const own=(o,k)=>o&&Object.hasOwn(o,k);
+const known=v=>v!==null&&v!==undefined&&v!=='UNVERIFIED';
+const validLoc=l=>l&&typeof l.role==='string'&&l.role.trim()&&typeof l.name==='string'&&l.name.trim()&&!/@e[0-9]+/.test(l.name);
+const needed=(v,where)=>{if(!v)fail('CONFIG_INCOMPLETE',where)};
+const writes=new Set(['fill','select','check','uncheck']);
+const clicks=new Set(['click','navigate','choose']);
+const states=new Set(['visible','present','absent','hidden','enabled','disabled','checked','unchecked','initialized','authenticated','logged-out','failed','expired','text-match']);
+const forbidden=/提交|审批|保存|删除|发布|生效|撤销|支付|付款|转账|确认创建|确认新增|submit|approve|save|delete|publish|activate|pay|transfer|send|authorize/i;
+function safeClick(l,where){needed(validLoc(l)&&['button','link','menuitem','tab','treeitem','option','radio','combobox'].includes(l.role),where);if(forbidden.test(l.name))fail('PERSISTENT_ACTION_DENIED',where)}
+function readDoc(p){const st=lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.size>256*1024||realpathSync(p)!==p)fail('UNSAFE_ASSET_PATH');return readFileSync(p,'utf8')}
+function features(list,where){needed(Array.isArray(list)&&list.length>=1&&list.every(validLoc)&&new Set(list.map(l=>JSON.stringify(l))).size===list.length,where)}
+function loc(map,key,where){needed(known(key)&&own(map,key)&&validLoc(map[key]),where);return map[key]}
+function marker(m,map,where,allowIdentity=false){
+ needed(m&&known(m)&&known(m.target)&&known(m.expected),where);
+ const l=loc(map,m.target,where);
+ needed(states.has(m.expected)||(allowIdentity&&m.expected==='identity-match'),where);
+ const timeoutMs=m.timeoutMs??15000;needed(Number.isInteger(timeoutMs)&&timeoutMs>=1&&timeoutMs<=60000,where);
+ let pattern=null;if(m.expected==='text-match'){needed(typeof m.pattern==='string'&&m.pattern.length<=128&&m.pattern.startsWith('^')&&m.pattern.endsWith('$'),where+'.pattern');try{pattern=new RegExp(m.pattern,'u')}catch{fail('CONFIG_INCOMPLETE',where+'.pattern')}}
+ return {locator:l,expected:m.expected,timeoutMs,pattern};
+}
+function noUnknown(list,where){needed(Array.isArray(list)&&list.length===0,where)}
+export function listAssets(base){
+ const dir=join(realpathSync(base),'business-assets','local','businesses');
+ if(!existsSync(dir))return [];
+ return readdirSync(dir,{withFileTypes:true}).filter(e=>e.isDirectory()&&idOk(e.name)).map(e=>{
+  try{const m=JSON.parse(readDoc(join(dir,e.name,'manifest.json')));if(m.businessId!==e.name||!idOk(m.systemId))return null;
+   return {systemId:m.systemId,businessId:m.businessId,version:m.version,status:m.status};
+  }catch{return null}
+ }).filter(Boolean);
+}
+export function loadAssets(base,systemId,businessId){
+ if(!idOk(systemId)||!idOk(businessId))fail('INVALID_ASSET_ID');
+ // Existing structure validator retains DRAFT-only, references, credential key and path checks.
+ const root=realpathSync(base);validateDraft(root,systemId,businessId);
+ const sys=join(root,'business-assets','local','systems',systemId),biz=join(root,'business-assets','local','businesses',businessId);
+ const docs={};const hash=createHash('sha256');
+ for(const [dir,names] of [[sys,['system.json','LOGIN.md','login-plan.json','logout-plan.json']],[biz,['manifest.json','business-plan.json','input-schema.json','SKILL.md','test-cases.json','exploration-report.md']]]){
+  for(const name of names){if(!existsSync(join(dir,name)))fail('CONFIG_INCOMPLETE',name);const raw=readDoc(join(dir,name));hash.update(name+'\0'+raw+'\0');docs[name]=name.endsWith('.json')?JSON.parse(raw):raw}
+ }
+ return {systemId,businessId,digest:hash.digest('hex'),docs};
+}
+export function compileAssets(assets){
+ const {docs}=assets;const login=docs['login-plan.json'],logout=docs['logout-plan.json'],plan=docs['business-plan.json'],input=docs['input-schema.json'],tests=docs['test-cases.json'];
+ // Explicitly do not auto-promote structural DRAFT validation into execution readiness.
+ noUnknown(login.unverified,'login-plan.unverified');features(login.pageFeatures,'login.pageFeatures');
+ const l={features:login.pageFeatures,locators:{}};
+ for(const k of ['username','password','captchaRequest','captcha','login'])l.locators[k]=loc(login.locators,k,'login.'+k);
+ for(const k of ['username','password','captcha'])needed(l.locators[k].role==='textbox','login.'+k);
+ for(const k of ['captchaRequest','login'])needed(l.locators[k].role==='button','login.'+k);
+ needed(new Set(Object.values(l.locators).map(x=>JSON.stringify(x))).size===5,'login.distinctControls');
+ l.ready=marker(login.captchaReady,login.locators,'login.captchaReady');
+ // Require a positive state transition; no fixed Chinese/English success text regex.
+ needed(['visible','present','enabled','disabled','checked','initialized','text-match'].includes(l.ready.expected),'login.captchaReady.transition');
+ l.success=marker(login.success,login.locators,'login.success');needed(['visible','present','authenticated'].includes(l.success.expected),'login.success');
+ l.identity=marker(login.identity,login.locators,'login.identity',true);needed(l.identity.expected==='identity-match','login.identity');
+ l.failure=known(login.failure)?marker(login.failure,login.locators,'login.failure'):null;
+ l.expired=known(login.expired)?marker(login.expired,login.locators,'login.expired'):null;
+ for(const m of [l.failure,l.expired])if(m)needed(['visible','present','failed','expired','text-match'].includes(m.expected),'login.failureOrExpired');
+ // Logout is optional for FORM_READY; report missing separately, never silently guess.
+ let out=null;try{
+  noUnknown(logout.unverified,'logout.unverified');features(logout.pageFeatures,'logout.pageFeatures');
+  const control=loc(logout.locators,'logout','logout.control');needed(/退出|注销|sign out|log out/i.test(control.name),'logout.control');
+  const confirm=known(logout.locators.confirm)?loc(logout.locators,'confirm','logout.confirm'):null;
+  if(confirm)needed(/^(确定|确认|退出|确认退出|OK|Confirm|Sign out|Log out)$/i.test(confirm.name),'logout.confirm');
+  const success=marker(logout.success,logout.locators,'logout.success');needed(['visible','present','logged-out'].includes(success.expected),'logout.success');
+  out={features:logout.pageFeatures,control,confirm,success};
+ }catch(e){if(e.code!=='CONFIG_INCOMPLETE')throw e}
+ noUnknown(plan.unverified,'business-plan.unverified');
+ needed(tests.cases.some(c=>c.id==='happy-path'&&c.verified===true&&c.expected==='OBSERVED_PREPARE_ONLY'),'test-cases.happy-path');
+ needed(input.fields.length>0&&plan.pages.length>0&&plan.stages.length>0,'business-plan');
+ const fields=new Map(input.fields.map(f=>[f.id,f]));
+ for(const f of fields.values()){
+  needed(['string','number','integer','boolean','enum','date','time','datetime'].includes(f.type)&&typeof f.required==='boolean','field.'+f.id);
+  if(f.missingPolicy!==undefined)needed(['reject','ignore','preserve'].includes(f.missingPolicy),'field.'+f.id+'.missingPolicy');
+  if(f.constraints!==undefined){needed(f.constraints&&Object.values(f.constraints).every(known),'field.'+f.id+'.constraints');
+   if(f.constraints.pattern!==undefined){try{new RegExp(f.constraints.pattern,'u')}catch{fail('CONFIG_INCOMPLETE','field.'+f.id+'.pattern')}}
+  }
+  if(f.type==='enum')needed(Array.isArray(f.constraints?.enum)&&f.constraints.enum.length>0&&f.constraints.enum.every(x=>typeof x==='string'||typeof x==='number'),'field.'+f.id+'.enum');
+ }
+ const pages=new Map(plan.pages.map(p=>[p.id,p]));
+ for(const p of pages.values()){features(p.features,'page.'+p.id+'.features');noUnknown(p.unverified,'page.'+p.id+'.unverified')}
+ const stages=[];const written=new Set();
+ for(const s of plan.stages){
+  const where='stage.'+s.id;const page=pages.get(s.page);needed(page&&['single','batch'].includes(s.mode),where);if(s.unverified!==undefined)noUnknown(s.unverified,where+'.unverified');
+  needed(s.dependsOn.every(known),where+'.dependsOn');
+  const timeoutMs=s.timeoutMs??30000;needed(Number.isInteger(timeoutMs)&&timeoutMs>=1&&timeoutMs<=60000,where+'.timeoutMs');
+  const passive=s.actions.filter(a=>['observe','wait','read'].includes(a.kind));
+  for(const a of passive){if(a.kind==='wait')needed(known(s.waitState)&&s.waitState.target===a.target,where+'.wait');if(a.kind==='read')needed(s.reads.some(r=>r.target===a.target&&r.parameter===a.parameter),where+'.read')}
+  const actions=s.actions.filter(a=>!['observe','wait','read'].includes(a.kind)).map(a=>{
+   if(a.kind==='choose'){
+    const f=fields.get(a.parameter);needed(f?.type==='enum'&&s.mode==='single'&&s.actions.filter(a=>!['observe','wait','read'].includes(a.kind)).length===1,where+'.choose');
+    const choices=(a.choices??[]).map(c=>{const locator=loc(page.locators,c.target,where+'.choice');safeClick(locator,where);needed(['option','radio','button','menuitem'].includes(locator.role),where+'.choiceRole');return {option:c.option,locator,target:c.target}});
+    needed(choices.length===f.constraints.enum.length&&f.constraints.enum.every(v=>choices.filter(c=>Object.is(c.option,v)).length===1),where+'.choices');
+    needed(known(s.waitState)||s.reads.some(r=>r.parameter===a.parameter),where+'.choiceEvidence');written.add(a.parameter);
+    return {...a,choices,destination:null};
+   }
+   const target=loc(page.locators,a.target,where+'.target');
+   if(clicks.has(a.kind)){safeClick(target,where);needed(s.mode==='single'&&s.actions.filter(a=>!['observe','wait','read'].includes(a.kind)).length===1,where+'.singleClick');needed(!known(a.parameter),where+'.clickParameter')}
+   else if(writes.has(a.kind)){
+    const f=fields.get(a.parameter);needed(f,where+'.parameter');written.add(a.parameter);
+    if(['check','uncheck'].includes(a.kind))needed(f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role),where+'.boolean');
+    if(a.kind==='fill')needed(['textbox','spinbutton','searchbox','combobox'].includes(target.role)&&f.type!=='boolean',where+'.fill');
+    if(a.kind==='select')needed(['combobox','listbox'].includes(target.role)&&f.type!=='boolean',where+'.select');
+   }else fail('CONFIG_INCOMPLETE',where+'.unsupportedAction');
+   const destination=known(a.pageRef)?pages.get(a.pageRef):null;
+   if(a.kind==='navigate')needed(destination,where+'.destination');
+   if(known(a.pageRef))needed(destination&&clicks.has(a.kind),where+'.destination');
+   return {...a,locator:target,destination};
+  });
+  if(s.mode==='batch')needed(actions.length>0&&actions.length<=30&&actions.every(a=>writes.has(a.kind))&&new Set(actions.map(a=>JSON.stringify(a.locator))).size===actions.length,where+'.batch');
+  if(s.mode==='single')needed(actions.length<=1,where+'.single');
+  const dest=actions[0]?.destination??page;
+  needed(s.reads.length<=62,where+'.readbackLimit');const reads=s.reads.map(r=>{const f=fields.get(r.parameter);needed(f,where+'.readParameter');const target=loc(dest.locators,r.target,where+'.readTarget');const method=r.method??(f.type==='boolean'?'checked':'value');needed(method==='checked'?f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role):method==='text'?f.type!=='boolean':method==='value'&&f.type!=='boolean'&&['textbox','spinbutton','searchbox','combobox','listbox'].includes(target.role),where+'.readRole');return {...r,locator:target,type:f.type,method}});
+  let wait=null;if(s.waitState!==undefined&&s.waitState!==null){needed(known(s.waitState),where+'.wait');wait=marker(s.waitState,dest.locators,where+'.wait')}
+  if(['click','navigate'].includes(actions[0]?.kind))needed(actions[0].destination||wait,where+'.clickEvidence');
+  stages.push({id:s.id,page,dest,mode:s.mode,actions,reads,wait,timeoutMs,dependsOn:s.dependsOn});
+ }
+ // Final readback covers every declared input, including dependent fields overwritten during navigation.
+ needed(stages.some(s=>s.actions.some(a=>a.kind==='navigate'&&a.destination)),'business-plan.navigation');
+ const final=stages.at(-1);needed(final.reads.length<=62,'final.readbackLimit');const finalParams=new Set(final.reads.map(r=>r.parameter));
+ for(const f of fields.values())needed(written.has(f.id)&&finalParams.has(f.id),'field.'+f.id+'.finalReadback');
+ needed(final.reads.length===finalParams.size&&new Set(final.reads.map(r=>JSON.stringify(r.locator))).size===final.reads.length,'final.readbackUnique');
+ return {...assets,login:l,logout:out,fields,stages};
+}
+function scalar(v,where){if(typeof v!=='string'||!v.length||v.length>256||v.startsWith('-')||/[\x00-\x1f\x7f]/.test(v))fail('INPUT_INVALID',where);return v}
+function dateOk(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v}
+function timeOk(v){return /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v)}
+export function normalizeInput(compiled,request){
+ if(!request||typeof request!=='object'||Array.isArray(request)||request.confirmDigest!==compiled.digest||request.environment!=='test')fail('CONFIRMATION_REQUIRED');
+ let u;try{u=new URL(request.address)}catch{fail('INPUT_INVALID','address')}
+ if(!['http:','https:'].includes(u.protocol)||u.username||u.password)fail('INPUT_INVALID','address');
+ const c=request.credentials;const credential={};for(const k of ['username','password','captcha'])credential[k]=scalar(c?.[k],'credentials.'+k);credential.expectedIdentity=scalar(c?.expectedIdentity??credential.username,'credentials.expectedIdentity');
+ const supplied=request.businessData;if(!supplied||typeof supplied!=='object'||Array.isArray(supplied))fail('INPUT_INVALID','businessData');
+ for(const k of Object.keys(supplied))if(!compiled.fields.has(k))fail('INPUT_INVALID','unknownField');
+ const data=Object.create(null);
+ for(const f of compiled.fields.values()){
+  const v=supplied[f.id],where='field.'+f.id;
+  if(v===undefined||v===null){if(f.required||f.missingPolicy==='reject')fail('INPUT_MISSING',where);continue}
+  if(f.type==='boolean'){if(typeof v!=='boolean')fail('INPUT_INVALID',where)}
+  else if(['number','integer'].includes(f.type)){if(typeof v!=='number'||!Number.isFinite(v)||f.type==='integer'&&!Number.isSafeInteger(v))fail('INPUT_INVALID',where);scalar(String(v),where)}
+  else if(f.type==='enum'){if(!f.constraints.enum.some(x=>Object.is(x,v)))fail('INPUT_INVALID',where);scalar(String(v),where)}
+  else {scalar(v,where);if(f.type==='date'&&!dateOk(v)||f.type==='time'&&!timeOk(v)||f.type==='datetime'&&!(v.includes('T')&&dateOk(v.split('T')[0])&&timeOk(v.split('T')[1])))fail('INPUT_INVALID',where)}
+  const x=f.constraints??{};
+  if(x.enum&&!x.enum.some(item=>Object.is(item,v))||typeof v==='number'&&(x.min!==undefined&&v<x.min||x.max!==undefined&&v>x.max)||typeof v==='string'&&(x.minLength!==undefined&&v.length<x.minLength||x.maxLength!==undefined&&v.length>x.maxLength||x.pattern!==undefined&&!new RegExp(x.pattern,'u').test(v)))fail('INPUT_INVALID',where);
+  data[f.id]=v;
+ }
+ for(const stage of compiled.stages)for(const a of stage.actions){if(a.locator?.role==='radio'&&data[a.parameter]===false)fail('INPUT_INVALID','field.'+a.parameter+'.radioFalse');if(a.kind==='uncheck'&&data[a.parameter]===true)fail('INPUT_INVALID','field.'+a.parameter+'.uncheckTrue')}
+ return {address:u.href,origin:u.origin,credential,data};
+}

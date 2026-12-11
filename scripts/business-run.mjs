@@ -1,0 +1,25 @@
+// CLI: list/inspect (no browser), run/logout (stdin JSON). No secret command-line arguments.
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {listAssets,loadAssets,compileAssets,fail} from './business-runtime-assets.mjs';
+import {runBusiness,logoutBusiness} from './business-runtime.mjs';
+const base=resolve(fileURLToPath(new URL('../',import.meta.url)));
+async function stdinJson(){
+ let size=0;const chunks=[];for await(const chunk of process.stdin){size+=chunk.length;if(size>64*1024)fail('INPUT_TOO_LARGE');chunks.push(chunk)}
+ try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{fail('INPUT_JSON_INVALID')}
+}
+async function main(){
+ const [op,s,b,...extra]=process.argv.slice(2);
+ if(op==='list'&&!s&&!b&&!extra.length)return {status:'ASSET_LIST',assets:listAssets(base)};
+ if(!['inspect','run','logout'].includes(op)||!s||!b||extra.length)fail('INVALID_ARGUMENTS');
+ const compiled=compileAssets(loadAssets(base,s,b));
+ if(op==='inspect')return {status:'READY_FOR_USER_CONFIRMATION',systemId:s,businessId:b,digest:compiled.digest,mode:'FORM_READY_ONLY',
+  fields:[...compiled.fields.values()].map(f=>({id:f.id,type:f.type,required:f.required,constraints:f.constraints,missingPolicy:f.missingPolicy})),
+  stages:compiled.stages.map(x=>({id:x.id,mode:x.mode,actions:x.actions.map(a=>({kind:a.kind,target:a.target,parameter:a.parameter})),reads:x.reads.map(r=>r.parameter)})),logoutAvailable:!!compiled.logout,submissionAuthorized:false};
+ const request=await stdinJson();return op==='run'?runBusiness(compiled,request):logoutBusiness(compiled,request);
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ main().then(r=>{console.log(JSON.stringify(r));if(r.status==='STOPPED')process.exitCode=1}).catch(e=>{
+  const c=e.code??e.message;console.error(JSON.stringify({status:'STOPPED',phase:'PRECHECK',error:typeof c==='string'&&/^[A-Z_]+$/.test(c)?c:'RUNTIME_FAILED',...(typeof e.detail==='string'&&/^[a-zA-Z0-9_.-]{1,120}$/.test(e.detail)?{detail:e.detail}:{}),modelCallsFromProgram:0,submissionAuthorized:false}));process.exitCode=1
+ });
+}
