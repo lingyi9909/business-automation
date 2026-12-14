@@ -24,5 +24,6 @@
   "expired": null,
   "identity": null,
   "retryPolicy": "STOP_NO_RETRY",
-  "unverified": ["login page", "captcha initialization", "success and failure markers", "identity"]
+  "unverified": ["login page", "captcha initialization", "success and failure markers"],
+  "deferred": ["identity (not required for FORM_READY)"]
 }

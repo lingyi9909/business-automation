@@ -97,7 +97,7 @@ test('V030 real protocol shaped simulation reaches FORM_READY, then explicit log
  const out=await logoutBusiness(x.compiled,{environment:'test',address:x.request.address,expectedIdentity:'test-identity',confirmDigest:x.compiled.digest,session:r.session},f.options);assert.equal(out.status,'LOGGED_OUT',JSON.stringify(out));assert.ok(f.closed)
 });
 test('V030 native batch data-compatible protocol also works',async t=>{const x=setup(t),f=fake('ok','data');assert.equal((await runBusiness(x.compiled,x.request,f.options)).status,'FORM_READY')});
-for(const [mode,expected] of [['request-failed','CAPTCHA_REQUEST_FAILED'],['not-ready','STATE_TIMEOUT'],['identity','IDENTITY_MISMATCH'],['changed-identity','IDENTITY_MISMATCH'],['outside','PAGE_SCOPE_MISMATCH'],['duplicate','LOCATOR_AMBIGUOUS'],['mismatch','READBACK_MISMATCH'],['late-overwrite','READBACK_MISMATCH'],['no-child','STATE_TIMEOUT'],['batch-incomplete','BATCH_RESULT_INCOMPLETE']]){
+for(const [mode,expected] of [['request-failed','CAPTCHA_REQUEST_FAILED'],['not-ready','STATE_TIMEOUT'],['outside','PAGE_SCOPE_MISMATCH'],['duplicate','LOCATOR_AMBIGUOUS'],['mismatch','READBACK_MISMATCH'],['late-overwrite','READBACK_MISMATCH'],['no-child','STATE_TIMEOUT'],['batch-incomplete','BATCH_RESULT_INCOMPLETE']]){
  test('V030 fail closed '+mode,async t=>{const x=setup(t),f=fake(mode);const r=await runBusiness(x.compiled,x.request,f.options);assert.equal(r.status,'STOPPED');assert.equal(r.failedStep.code,expected,JSON.stringify(r.failedStep));assert.equal(r.submissionAuthorized,false);assert.equal(r.cleanup,'CLOSED');assert.ok(f.closed);if(['request-failed','not-ready'].includes(mode))assert.equal(f.values.captcha,undefined)})
 }
 
@@ -224,3 +224,11 @@ test('R34 real CLI rejects malformed datetime without browser discovery',t=>{
  const r=spawnSync(process.execPath,[join(x.base,'scripts','business-run.mjs'),'run',systemId,businessId],{cwd:x.base,encoding:'utf8',input:JSON.stringify(request),timeout:10000});
  assert.equal(r.status,1,r.stderr);const report=JSON.parse(r.stdout);assert.equal(report.phase,'PRECHECK');assert.equal(report.failedStep.code,'INPUT_INVALID');assert.equal(report.metrics.cliCalls,0);assert.equal(report.cleanup,'NOT_NEEDED');
 });
+
+for(const mode of ['identity','changed-identity']){
+ test('R35 old identity mismatch is no longer a condition '+mode,async t=>{
+  const x=setup(t),f=fake(mode),r=await runBusiness(x.compiled,x.request,f.options);
+  assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.equal(r.metrics.identityChecks,0);assert.equal(r.identityVerification,'NOT_REQUIRED');
+  assert.ok(!f.calls.some(c=>c[0]==='get'&&c[1]==='text'));
+ });
+}

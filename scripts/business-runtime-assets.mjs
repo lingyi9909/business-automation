@@ -14,7 +14,7 @@ const writes=new Set(['fill','select','check','uncheck']);
 const clicks=new Set(['click','navigate','choose']);
 const states=new Set(['visible','present','absent','hidden','enabled','disabled','checked','unchecked','initialized','authenticated','logged-out','failed','expired','text-match']);
 const forbidden=/提交|审批|保存|删除|发布|生效|撤销|支付|付款|转账|确认创建|确认新增|submit|approve|save|delete|publish|activate|pay|transfer|send|authorize/i;
-function safeClick(l,where){needed(validLoc(l)&&['button','link','menuitem','tab','treeitem','option','radio','combobox'].includes(l.role),where);if(forbidden.test(l.name))fail('PERSISTENT_ACTION_DENIED',where)}
+function safeClick(l,where){needed(validLoc(l),where);if(forbidden.test(l.name))fail('PERSISTENT_ACTION_DENIED',where)}
 function readDoc(p){const st=lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.size>256*1024||realpathSync(p)!==p)fail('UNSAFE_ASSET_PATH');return readFileSync(p,'utf8')}
 function features(list,where){needed(Array.isArray(list)&&list.length>=1&&list.every(validLoc)&&new Set(list.map(l=>JSON.stringify(l))).size===list.length,where)}
 function loc(map,key,where){needed(known(key)&&own(map,key)&&validLoc(map[key]),where);return map[key]}
@@ -34,6 +34,9 @@ function marker(m,map,where,allowIdentity=false,allowDynamicName=false){
  return {locator:l,expected:m.expected,timeoutMs,pattern,namePattern};
 }
 function noUnknown(list,where){needed(Array.isArray(list)&&list.length===0,where)}
+// Only a single CSS scope; no selector lists, executable text or temporary refs.
+export const validScope=s=>typeof s==='string'&&s.length<=160&&/^[#.\[]/.test(s)&&/^[\p{L}\p{N}_#.\[\]="' :()\-]+$/u.test(s)&&!/@e[0-9]+/.test(s);
+const navField=l=>['textbox','searchbox'].includes(l.role);
 export function listAssets(base){
  const dir=join(realpathSync(base),'business-assets','local','businesses');
  if(!existsSync(dir))return [];
@@ -57,7 +60,9 @@ export function loadAssets(base,systemId,businessId){
 export function compileAssets(assets){
  const {docs}=assets;const login=docs['login-plan.json'],logout=docs['logout-plan.json'],plan=docs['business-plan.json'],input=docs['input-schema.json'],tests=docs['test-cases.json'];
  // Explicitly do not auto-promote structural DRAFT validation into execution readiness.
- noUnknown(login.unverified,'login-plan.unverified');features(login.pageFeatures,'login.pageFeatures');
+ // Ignore only explicit old identity-only notes; preserve all evidence on disk.
+ const identityOnly=v=>typeof v==='string'&&/^(?:identity|identity-match|login\.identity|username match|用户名匹配|身份校验|登录身份校验|身份读取|用户名读取)(?:\s*(?:未验证|不可读取|不可用))?$/i.test(v.trim());
+ noUnknown(login.unverified.filter(v=>!identityOnly(v)),'login-plan.unverified');features(login.pageFeatures,'login.pageFeatures');
  const l={features:login.pageFeatures,locators:{}};
  for(const k of ['username','password','captchaRequest','captcha','login'])l.locators[k]=loc(login.locators,k,'login.'+k);
  for(const k of ['username','password','captcha'])needed(l.locators[k].role==='textbox','login.'+k);
@@ -67,13 +72,13 @@ export function compileAssets(assets){
  // Require a positive state transition; no fixed Chinese/English success text regex.
  needed(['visible','present','enabled','disabled','checked','initialized','text-match'].includes(l.ready.expected),'login.captchaReady.transition');
  l.success=marker(login.success,login.locators,'login.success');needed(['visible','present','authenticated'].includes(l.success.expected),'login.success');
- l.identity=marker(login.identity,login.locators,'login.identity',true);needed(l.identity.expected==='identity-match','login.identity');
+ // Legacy identity metadata is accepted by the structure validator but is not used for execution.
  l.failure=known(login.failure)?marker(login.failure,login.locators,'login.failure'):null;
  l.expired=known(login.expired)?marker(login.expired,login.locators,'login.expired'):null;
  for(const m of [l.failure,l.expired])if(m)needed(['visible','present','failed','expired','text-match'].includes(m.expected),'login.failureOrExpired');
  // Logout is optional for FORM_READY; report missing separately, never silently guess.
  let out=null;try{
-  noUnknown(logout.unverified,'logout.unverified');features(logout.pageFeatures,'logout.pageFeatures');
+  noUnknown(logout.unverified.filter(v=>!identityOnly(v)),'logout.unverified');features(logout.pageFeatures,'logout.pageFeatures');
   const control=loc(logout.locators,'logout','logout.control');needed(/退出|注销|sign out|log out/i.test(control.name),'logout.control');
   const confirm=known(logout.locators.confirm)?loc(logout.locators,'confirm','logout.confirm'):null;
   if(confirm)needed(/^(确定|确认|退出|确认退出|OK|Confirm|Sign out|Log out)$/i.test(confirm.name),'logout.confirm');
@@ -94,7 +99,7 @@ export function compileAssets(assets){
  }
  const pages=new Map(plan.pages.map(p=>[p.id,p]));
  for(const p of pages.values()){features(p.features,'page.'+p.id+'.features');noUnknown(p.unverified,'page.'+p.id+'.unverified')}
- const stages=[];const written=new Set();
+ const stages=[];const written=new Set();const displayLabels=new Map();
  for(const s of plan.stages){
   const where='stage.'+s.id;const page=pages.get(s.page);needed(page&&['single','batch'].includes(s.mode),where);if(s.unverified!==undefined)noUnknown(s.unverified,where+'.unverified');
   needed(s.dependsOn.every(known),where+'.dependsOn');
@@ -102,6 +107,35 @@ export function compileAssets(assets){
   const passive=s.actions.filter(a=>['observe','wait','read'].includes(a.kind));
   for(const a of passive){if(a.kind==='wait')needed(known(s.waitState)&&s.waitState.target===a.target,where+'.wait');if(a.kind==='read')needed(s.reads.some(r=>r.target===a.target&&r.parameter===a.parameter),where+'.read')}
   const actions=s.actions.filter(a=>!['observe','wait','read'].includes(a.kind)).map(a=>{
+   if(['nav-fill','nav-press'].includes(a.kind)){
+    const locator=loc(page.locators,a.target,where+'.target');
+    needed(navField(locator)&&!forbidden.test(locator.name)&&s.mode==='single'&&!written.size,where+'.searchContext');
+    needed(!known(a.parameter)&&!known(a.pageRef),where+'.searchContext');
+    if(a.kind==='nav-fill'){
+     needed(typeof a.keyword==='string',where+'.keyword');try{scalar(a.keyword,where+'.keyword')}catch{fail('CONFIG_INCOMPLETE',where+'.keyword')}
+     return {...a,locator,destination:null};
+    }
+    const prev=stages.at(-1),before=prev?.actions[0];
+    needed(a.key==='Enter'&&before?.kind==='nav-fill'&&prev.page.id===page.id&&before.target===a.target&&s.dependsOn.includes(prev.id)&&known(s.waitState),where+'.searchContext');
+    return {...a,locator,keyword:before.keyword,destination:null};
+   }
+   if(a.kind==='dynamic-select'){
+    const f=fields.get(a.parameter),locator=loc(page.locators,a.target,where+'.target'),d=a.dynamic;
+    needed(f&&['string','number','integer','enum'].includes(f.type)&&s.mode==='single'&&!known(a.pageRef)&&validScope(d?.scope)&&typeof d.optionRole==='string'&&d.optionRole.trim(),where+'.dynamic');
+    safeClick(locator,where);
+    const search=known(d.searchTarget)?loc(page.locators,d.searchTarget,where+'.searchTarget'):null;
+    if(search)needed(['textbox','searchbox','combobox'].includes(search.role)&&!forbidden.test(search.name),where+'.searchTarget');
+    const labels=new Map();
+    for(const m of d.labels??[]){
+     needed(typeof m.input==='string'||typeof m.input==='number',where+'.labels');
+     needed(!labels.has(m.input)&&typeof m.label==='string'&&m.label.length>0,where+'.labels');
+     try{scalar(m.label,where+'.labels')}catch{fail('CONFIG_INCOMPLETE',where+'.labels')}
+     labels.set(m.input,m.label);
+    }
+    needed(!displayLabels.has(a.parameter),where+'.duplicateDynamicParameter');displayLabels.set(a.parameter,labels);
+    needed(s.reads.some(r=>r.parameter===a.parameter),where+'.dynamicReadback');written.add(a.parameter);
+    return {...a,locator,dynamic:{scope:d.scope,optionRole:d.optionRole,search,labels},destination:null};
+   }
    if(a.kind==='choose'){
     const f=fields.get(a.parameter);needed(f?.type==='enum'&&s.mode==='single'&&s.actions.filter(a=>!['observe','wait','read'].includes(a.kind)).length===1,where+'.choose');
     const choices=(a.choices??[]).map(c=>{const locator=loc(page.locators,c.target,where+'.choice');safeClick(locator,where);needed(['option','radio','button','menuitem'].includes(locator.role),where+'.choiceRole');return {option:c.option,locator,target:c.target}});
@@ -125,7 +159,7 @@ export function compileAssets(assets){
   if(s.mode==='batch')needed(actions.length>0&&actions.length<=30&&actions.every(a=>writes.has(a.kind))&&new Set(actions.map(a=>JSON.stringify(a.locator))).size===actions.length,where+'.batch');
   if(s.mode==='single')needed(actions.length<=1,where+'.single');
   const dest=actions[0]?.destination??page;
-  needed(s.reads.length<=62,where+'.readbackLimit');const reads=s.reads.map(r=>{const f=fields.get(r.parameter);needed(f,where+'.readParameter');const target=loc(dest.locators,r.target,where+'.readTarget');const method=r.method??(f.type==='boolean'?'checked':'value');needed(method==='checked'?f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role):method==='text'?f.type!=='boolean':method==='value'&&f.type!=='boolean'&&['textbox','spinbutton','searchbox','combobox','listbox'].includes(target.role),where+'.readRole');return {...r,locator:target,type:f.type,method}});
+  needed(s.reads.length<=62,where+'.readbackLimit');const reads=s.reads.map(r=>{const f=fields.get(r.parameter);needed(f,where+'.readParameter');const target=loc(dest.locators,r.target,where+'.readTarget');const method=r.method??(f.type==='boolean'?'checked':'value');needed(method==='checked'?f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role):method==='text'?f.type!=='boolean':method==='value'&&f.type!=='boolean'&&['textbox','spinbutton','searchbox','combobox','listbox'].includes(target.role),where+'.readRole');if(r.compare==='label')needed(method!=='checked'&&displayLabels.has(r.parameter),where+'.labelRead');return {...r,locator:target,type:f.type,method}});
   let wait=null;if(s.waitState!==undefined&&s.waitState!==null){needed(known(s.waitState),where+'.wait');needed(!known(s.waitState.pageRef)||s.waitState.pageRef===dest.id,where+'.waitPage');wait=marker(s.waitState,dest.locators,where+'.wait')}
   if(['click','navigate'].includes(actions[0]?.kind))needed(actions[0].destination||wait,where+'.clickEvidence');
   stages.push({id:s.id,page,dest,mode:s.mode,actions,reads,wait,timeoutMs,dependsOn:s.dependsOn});
@@ -135,7 +169,7 @@ export function compileAssets(assets){
  const final=stages.at(-1);needed(final.reads.length<=62,'final.readbackLimit');const finalParams=new Set(final.reads.map(r=>r.parameter));
  for(const f of fields.values())needed(written.has(f.id)&&finalParams.has(f.id),'field.'+f.id+'.finalReadback');
  needed(final.reads.length===finalParams.size&&new Set(final.reads.map(r=>JSON.stringify(r.locator))).size===final.reads.length,'final.readbackUnique');
- return {...assets,login:l,logout:out,fields,stages};
+ return {...assets,login:l,logout:out,fields,stages,displayLabels};
 }
 function scalar(v,where){if(typeof v!=='string'||!v.length||v.length>256||v.startsWith('-')||/[\x00-\x1f\x7f]/.test(v))fail('INPUT_INVALID',where);return v}
 function dateOk(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v}
@@ -145,7 +179,7 @@ export function normalizeInput(compiled,request){
  if(!request||typeof request!=='object'||Array.isArray(request)||request.confirmDigest!==compiled.digest||request.environment!=='test')fail('CONFIRMATION_REQUIRED');
  let u;try{u=new URL(request.address)}catch{fail('INPUT_INVALID','address')}
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password)fail('INPUT_INVALID','address');
- const c=request.credentials;const credential={};for(const k of ['username','password','captcha'])credential[k]=scalar(c?.[k],'credentials.'+k);credential.expectedIdentity=scalar(c?.expectedIdentity??credential.username,'credentials.expectedIdentity');
+ const c=request.credentials;const credential={};for(const k of ['username','password','captcha'])credential[k]=scalar(c?.[k],'credentials.'+k);
  const supplied=request.businessData;if(!supplied||typeof supplied!=='object'||Array.isArray(supplied))fail('INPUT_INVALID','businessData');
  for(const k of Object.keys(supplied))if(!compiled.fields.has(k))fail('INPUT_INVALID','unknownField');
  const data=Object.create(null);

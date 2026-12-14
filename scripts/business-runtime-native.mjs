@@ -5,7 +5,7 @@ import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {discoverWindowsEnvironment} from './windows-fixture-preflight.mjs';
-import {fail} from './business-runtime-assets.mjs';
+import {fail,validScope} from './business-runtime-assets.mjs';
 const ref=v=>typeof v==='string'&&/^@e[1-9][0-9]{0,8}$/.test(v);
 const literal=v=>typeof v==='string'&&v.length>0&&v.length<=256&&!v.startsWith('-')&&!/[\x00-\x1f\x7f]/.test(v);
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -14,10 +14,14 @@ function command(c,address){
  const [a,b,x]=c;
  if(a==='open'&&c.length===2&&b===address)return c;
  if(['close','snapshot'].includes(a)&&c.length===1)return c;
+ if(a==='snapshot'&&b==='-s'&&validScope(x)&&c.length===3)return c;
+ if(a==='get'&&b==='count'&&validScope(x)&&c.length===3)return c;
+ if(a==='is'&&b==='visible'&&validScope(x)&&c.length===3)return c;
+ if(a==='press'&&b==='Enter'&&c.length===2)return c;
  if(a==='get'&&b==='url'&&c.length===2)return c;
  if(a==='get'&&['value','text'].includes(b)&&ref(x)&&c.length===3)return c;
  if(a==='is'&&['checked','visible','enabled'].includes(b)&&ref(x)&&c.length===3)return c;
- if(['click','check','uncheck'].includes(a)&&ref(b)&&c.length===2)return c;
+ if(['click','check','uncheck','focus'].includes(a)&&ref(b)&&c.length===2)return c;
  if(['fill','select'].includes(a)&&ref(b)&&literal(x)&&c.length===3)return c;
  fail('NATIVE_COMMAND_INVALID');
 }
@@ -37,10 +41,10 @@ export function nativeTransport({address,origin,session,metrics,run=spawnSync,di
  }
  function count(c){metrics.browserCommands++;if(c[0]==='snapshot')metrics.snapshots++}
  return {
-  invoke(c,ms){command(c,address);count(c);const r=raw(c,undefined,ms);if(r?.success!==true||!object(r.data))fail('CLI_REJECTED');return r.data},
+  invoke(c,ms){command(c,address);if(c[0]==='press')fail('NATIVE_PRESS_CONTEXT_REQUIRED');count(c);const r=raw(c,undefined,ms);if(r?.success!==true||!object(r.data))fail('CLI_REJECTED');return r.data},
   batch(cs,ms){
    if(!Array.isArray(cs)||cs.length<1||cs.length>64)fail('BATCH_LIMIT');
-   for(const c of cs){command(c,address);if(['open','close','click'].includes(c[0]))fail('NATIVE_BATCH_ACTION_DENIED');count(c)}
+   for(const [i,c] of cs.entries()){command(c,address);if(c[0]==='press'&&cs[i-1]?.[0]!=='focus')fail('NATIVE_PRESS_CONTEXT_REQUIRED');if(['open','close','click'].includes(c[0]))fail('NATIVE_BATCH_ACTION_DENIED');count(c)}
    metrics.batches++;const rows=raw(['batch','--bail'],JSON.stringify(cs),ms);
    if(!Array.isArray(rows)||rows.length!==cs.length)fail('BATCH_RESULT_INCOMPLETE');
    return rows.map((r,i)=>{

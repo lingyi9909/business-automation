@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>合成业务测试页</title>
+<style>
+ body{font:16px system-ui,sans-serif;margin:32px;color:#172033} label{display:block;margin:12px 0}
+ input,button,select{font:inherit;padding:8px} [role=option],h2[tabindex]{cursor:pointer;padding:8px;border-bottom:1px solid #ddd}
+ #dynamic-options{width:300px;border:1px solid #aaa;box-shadow:0 3px 8px #bbb;margin:8px 0;background:white}
+ .watermark{pointer-events:none;position:fixed;inset:0;background:repeating-linear-gradient(30deg,transparent,transparent 140px,#ddd3 142px,transparent 144px)}
+</style>
+<body><main id="app"></main>
+<script>
+// Application fixture logic only. Automation is exclusively agent-browser CLI.
+const app=document.getElementById('app');
+let requested=false,searchTimer,optionTimer,linkTimer;
+const mode=new URL(location.href).searchParams.get('mode')||'ok';
+function login(){
+ app.innerHTML='<h1>登录页面</h1><label>用户名 <input aria-label="用户名" id="user"></label><label>密码 <input type="password" aria-label="密码" id="password"></label><button id="request">获取验证码</button><label>验证码 <input aria-label="验证码" id="captcha"></label><button id="login">登录</button>';
+ requested=false;
+ document.getElementById('request').onclick=()=>{if(!document.getElementById('user').value||!document.getElementById('password').value)return;requested=true;const b=document.getElementById('request');b.disabled=true;b.textContent='重发 (59)';setTimeout(()=>{if(b.isConnected)b.textContent='重发 (58)'},400)};
+ document.getElementById('login').onclick=()=>{if(mode==='login-fail'||!requested||!document.getElementById('captcha').value){const e=document.createElement('div');e.setAttribute('role','alert');e.setAttribute('aria-label','登录失败');e.textContent='登录失败';app.append(e);return}home()};
+}
+function home(){
+ app.innerHTML='<h1>测试系统首页</h1><label>业务搜索 <input aria-label="业务搜索" id="search"></label><div id="results"></div><div class="watermark" aria-hidden="true"></div>';
+ document.getElementById('search').addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;e.preventDefault();const q=e.target.value;clearTimeout(searchTimer);document.getElementById('results').replaceChildren();
+  searchTimer=setTimeout(()=>{if(q!=='测试业务'||!document.getElementById('results'))return;const h=document.createElement('h2');h.tabIndex=0;h.textContent='测试业务';h.onclick=form;document.getElementById('results').append(h)},300);
+ });
+}
+function form(){
+ app.innerHTML='<h1>业务准备页</h1><label>名称 <input aria-label="名称" id="name"></label><button role="combobox" aria-label="类别" aria-expanded="false" id="category">请选择类别</button> <button aria-label="已选类别" id="selected">未选择</button><div id="popup"></div><div id="child"></div><div aria-label="其他列表" role="listbox"><div role="option" tabindex="0">机构甲</div></div><button id="logout">退出登录</button>';
+ document.getElementById('category').onclick=openOptions;
+ document.getElementById('logout').onclick=login;
+}
+function openOptions(){
+ const b=document.getElementById('category');if(b.getAttribute('aria-expanded')==='true')return;b.setAttribute('aria-expanded','true');
+ document.getElementById('popup').innerHTML='<div id="dynamic-options" role="listbox" aria-label="动态选项"><input aria-label="筛选类别" id="filter"><div id="options"></div></div>';
+ document.getElementById('filter').addEventListener('input',e=>loadOptions(e.target.value));
+ loadOptions('');
+}
+function loadOptions(query){
+ clearTimeout(optionTimer);const box=document.getElementById('options');if(!box)return;box.replaceChildren();
+ optionTimer=setTimeout(()=>{
+  if(!box.isConnected)return;
+  const labels=mode==='missing-option'?['其他机构']:['机构甲','未枚举机构','机构乙'].filter(s=>!query||s.includes(query));
+  if(mode==='ambiguous-option'&&labels.length)labels.push(labels[0]);
+  for(const label of labels){const opt=document.createElement('div');opt.setAttribute('role','option');opt.tabIndex=0;opt.textContent=label;opt.onclick=()=>choose(label);box.append(opt)}
+ },400);
+}
+function choose(label){
+ document.getElementById('selected').textContent=mode==='wrong-selection'?'错误结果':label;
+ document.getElementById('category').setAttribute('aria-expanded','false');
+ document.getElementById('popup').replaceChildren();document.getElementById('child').replaceChildren();clearTimeout(linkTimer);
+ linkTimer=setTimeout(()=>{const child=document.getElementById('child');if(child)child.innerHTML='<h2>子类别已加载</h2><label>子类别 <select aria-label="子类别"><option value="">请选择</option><option value="C1">C1</option><option value="C2">C2</option></select></label>'},300);
+}
+login();
+</script></body></html>
