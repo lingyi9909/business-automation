@@ -1,3 +1,4 @@
+import {cssOk} from './business-locator.mjs';
 // Native transport for real test form preparation; follows V0.1.11's JSON protocol.
 // No browser JS, raw shell execution, model calls, or persistent credential files.
 import {spawnSync} from 'node:child_process';
@@ -7,22 +8,26 @@ import {join} from 'node:path';
 import {discoverWindowsEnvironment} from './windows-fixture-preflight.mjs';
 import {fail,validScope} from './business-runtime-assets.mjs';
 const ref=v=>typeof v==='string'&&/^@e[1-9][0-9]{0,8}$/.test(v);
-const literal=v=>typeof v==='string'&&v.length>0&&v.length<=256&&!v.startsWith('-')&&!/[\x00-\x1f\x7f]/.test(v);
+const sel=v=>ref(v)||cssOk(v);
+const literal=v=>typeof v==='string'&&v.length<=256&&!v.startsWith('-')&&!/[\x00-\x1f\x7f]/.test(v);
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function command(c,address){
  if(!Array.isArray(c))fail('NATIVE_COMMAND_INVALID');
  const [a,b,x]=c;
  if(a==='open'&&c.length===2&&b===address)return c;
  if(['close','snapshot'].includes(a)&&c.length===1)return c;
- if(a==='snapshot'&&b==='-s'&&validScope(x)&&c.length===3)return c;
- if(a==='get'&&b==='count'&&validScope(x)&&c.length===3)return c;
- if(a==='is'&&b==='visible'&&validScope(x)&&c.length===3)return c;
- if(a==='press'&&b==='Enter'&&c.length===2)return c;
+ if(a==='snapshot'&&b==='-s'&&cssOk(x)&&c.length===3)return c;
+ if(a==='get'&&b==='count'&&cssOk(x)&&c.length===3)return c;
+ if(a==='is'&&b==='visible'&&cssOk(x)&&c.length===3)return c;
+ if(a==='press'&&['Enter','Tab','Escape','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(b)&&c.length===2)return c;
  if(a==='get'&&b==='url'&&c.length===2)return c;
- if(a==='get'&&['value','text'].includes(b)&&ref(x)&&c.length===3)return c;
- if(a==='is'&&['checked','visible','enabled'].includes(b)&&ref(x)&&c.length===3)return c;
- if(['click','check','uncheck','focus'].includes(a)&&ref(b)&&c.length===2)return c;
- if(['fill','select'].includes(a)&&ref(b)&&literal(x)&&c.length===3)return c;
+ if(a==='get'&&['value','text'].includes(b)&&sel(x)&&c.length===3)return c;
+ if(a==='is'&&['checked','visible','enabled'].includes(b)&&sel(x)&&c.length===3)return c;
+ if(a==='get'&&b==='attr'&&sel(x)&&c.length===4&&/^(?:aria-[a-z-]+|title|class|id|readonly|disabled)$/.test(c[3]))return c;
+ if(a==='scroll'&&['up','down'].includes(b)&&/^\d{1,4}$/.test(x)&&c[3]==='-s'&&cssOk(c[4])&&c.length===5)return c;
+ if(a==='scrollintoview'&&sel(b)&&c.length===2)return c;
+ if(['click','check','uncheck','focus'].includes(a)&&sel(b)&&c.length===2)return c;
+ if(['fill','select'].includes(a)&&sel(b)&&literal(x)&&c.length===3)return c;
  fail('NATIVE_COMMAND_INVALID');
 }
 export function nativeTransport({address,origin,session,metrics,run=spawnSync,discover=discoverWindowsEnvironment}){
@@ -39,7 +44,7 @@ export function nativeTransport({address,origin,session,metrics,run=spawnSync,di
   if(r.error||r.status!==0)fail('CLI_FAILED');
   try{return JSON.parse(r.stdout)}catch{fail('CLI_OUTPUT_UNSUPPORTED')}
  }
- function count(c){metrics.browserCommands++;if(c[0]==='snapshot')metrics.snapshots++}
+ function count(c){metrics.browserCommands++;if(c[0]==='snapshot'){metrics.snapshots++;if(c[1]==='-s')metrics.localSnapshots=(metrics.localSnapshots??0)+1;else metrics.fullSnapshots=(metrics.fullSnapshots??0)+1}}
  return {
   invoke(c,ms){command(c,address);if(c[0]==='press')fail('NATIVE_PRESS_CONTEXT_REQUIRED');count(c);const r=raw(c,undefined,ms);if(r?.success!==true||!object(r.data))fail('CLI_REJECTED');return r.data},
   batch(cs,ms){

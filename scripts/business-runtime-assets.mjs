@@ -1,3 +1,4 @@
+import {locatorOk,cssOk} from './business-locator.mjs';
 // V0.3.0: load existing local DRAFT assets and compile only the verified prepare-only subset.
 // Do not interpret LOGIN.md/SKILL.md as executable instructions. They are knowledge and digest inputs.
 import {readFileSync,existsSync,lstatSync,realpathSync,readdirSync} from 'node:fs';
@@ -8,13 +9,13 @@ export const fail=(code,detail)=>{const e=Error(code);e.code=code;if(detail)e.de
 const idOk=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(s)&&! /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(s);
 const own=(o,k)=>o&&Object.hasOwn(o,k);
 const known=v=>v!==null&&v!==undefined&&v!=='UNVERIFIED';
-const validLoc=l=>l&&typeof l.role==='string'&&l.role.trim()&&typeof l.name==='string'&&l.name.trim()&&!/@e[0-9]+/.test(l.name);
+const validLoc=locatorOk;
 const needed=(v,where)=>{if(!v)fail('CONFIG_INCOMPLETE',where)};
 const writes=new Set(['fill','select','check','uncheck']);
 const clicks=new Set(['click','navigate','choose']);
 const states=new Set(['visible','present','absent','hidden','enabled','disabled','checked','unchecked','initialized','authenticated','logged-out','failed','expired','text-match']);
 const forbidden=/提交|审批|保存|删除|发布|生效|撤销|支付|付款|转账|确认创建|确认新增|submit|approve|save|delete|publish|activate|pay|transfer|send|authorize/i;
-function safeClick(l,where){needed(validLoc(l),where);if(forbidden.test(l.name))fail('PERSISTENT_ACTION_DENIED',where)}
+function safeClick(l,where){needed(validLoc(l),where);if(forbidden.test((l.name??'').replace(/\s+/g,'')))fail('PERSISTENT_ACTION_DENIED',where)}
 function readDoc(p){const st=lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.size>256*1024||realpathSync(p)!==p)fail('UNSAFE_ASSET_PATH');return readFileSync(p,'utf8')}
 function features(list,where){needed(Array.isArray(list)&&list.length>=1&&list.every(validLoc)&&new Set(list.map(l=>JSON.stringify(l))).size===list.length,where)}
 function loc(map,key,where){needed(known(key)&&own(map,key)&&validLoc(map[key]),where);return map[key]}
@@ -90,7 +91,7 @@ export function compileAssets(assets){
  needed(input.fields.length>0&&plan.pages.length>0&&plan.stages.length>0,'business-plan');
  const fields=new Map(input.fields.map(f=>[f.id,f]));
  for(const f of fields.values()){
-  needed(['string','number','integer','boolean','enum','date','time','datetime'].includes(f.type)&&typeof f.required==='boolean','field.'+f.id);
+  needed(['string','number','integer','boolean','enum','date','time','datetime','string-array','date-range','datetime-range'].includes(f.type)&&typeof f.required==='boolean','field.'+f.id);
   if(f.missingPolicy!==undefined)needed(['reject','ignore','preserve'].includes(f.missingPolicy),'field.'+f.id+'.missingPolicy');
   if(f.constraints!==undefined){needed(f.constraints&&Object.values(f.constraints).every(known),'field.'+f.id+'.constraints');
    if(f.constraints.pattern!==undefined){try{new RegExp(f.constraints.pattern,'u')}catch{fail('CONFIG_INCOMPLETE','field.'+f.id+'.pattern')}}
@@ -98,7 +99,7 @@ export function compileAssets(assets){
   if(f.type==='enum')needed(Array.isArray(f.constraints?.enum)&&f.constraints.enum.length>0&&f.constraints.enum.every(x=>typeof x==='string'||typeof x==='number'),'field.'+f.id+'.enum');
  }
  const pages=new Map(plan.pages.map(p=>[p.id,p]));
- for(const p of pages.values()){features(p.features,'page.'+p.id+'.features');noUnknown(p.unverified,'page.'+p.id+'.unverified')}
+ for(const p of pages.values()){if(p.scope){needed(cssOk(p.scope),'page.'+p.id+'.scope');p.features=p.features.map(l=>({...l,scope:p.scope}));p.locators=Object.fromEntries(Object.entries(p.locators).map(([k,l])=>[k,l&&typeof l==='object'?{...l,scope:p.scope}:l]));}features(p.features,'page.'+p.id+'.features');noUnknown(p.unverified,'page.'+p.id+'.unverified')}
  const stages=[];const written=new Set();const displayLabels=new Map();
  for(const s of plan.stages){
   const where='stage.'+s.id;const page=pages.get(s.page);needed(page&&['single','batch'].includes(s.mode),where);if(s.unverified!==undefined)noUnknown(s.unverified,where+'.unverified');
@@ -121,7 +122,7 @@ export function compileAssets(assets){
    }
    if(a.kind==='dynamic-select'){
     const f=fields.get(a.parameter),locator=loc(page.locators,a.target,where+'.target'),d=a.dynamic;
-    needed(f&&['string','number','integer','enum'].includes(f.type)&&s.mode==='single'&&!known(a.pageRef)&&validScope(d?.scope)&&typeof d.optionRole==='string'&&d.optionRole.trim(),where+'.dynamic');
+    needed(f&&['string','number','integer','enum','string-array'].includes(f.type)&&s.mode==='single'&&!known(a.pageRef)&&cssOk(d?.scope)&&typeof d.optionRole==='string'&&d.optionRole.trim(),where+'.dynamic');
     safeClick(locator,where);
     const search=known(d.searchTarget)?loc(page.locators,d.searchTarget,where+'.searchTarget'):null;
     if(search)needed(['textbox','searchbox','combobox'].includes(search.role)&&!forbidden.test(search.name),where+'.searchTarget');
@@ -134,7 +135,18 @@ export function compileAssets(assets){
     }
     needed(!displayLabels.has(a.parameter),where+'.duplicateDynamicParameter');displayLabels.set(a.parameter,labels);
     needed(s.reads.some(r=>r.parameter===a.parameter),where+'.dynamicReadback');written.add(a.parameter);
-    return {...a,locator,dynamic:{scope:d.scope,optionRole:d.optionRole,search,labels},destination:null};
+    needed(!!d.multiple===(f.type==='string-array'),where+'.multiple');if(d.multiple)needed(cssOk(d.selectedCss)&&cssOk(d.removeCss)&&labels.size===0,where+'.multipleReadback');
+    if(d.optionCss)needed(cssOk(d.optionCss)&&cssOk(d.selectedCss)&&(!d.scrollCss||cssOk(d.scrollCss)),where+'.optionCss');
+    if(d.strategy==='keyboard')needed(d.association&&search&&d.optionCss,where+'.keyboardAssociation');
+    if(d.multiple)needed(d.optionCss&&d.association&&locator.scope&&s.reads.some(r=>r.parameter===a.parameter&&r.method==='titles'),where+'.multipleContract');
+    return {...a,locator,dynamic:{...d,search,association:d.association?loc(page.locators,d.association,where+'.association'):null,labels},destination:null};
+   }
+   if(a.kind==='picker'){
+    const f=fields.get(a.parameter),locator=loc(page.locators,a.target,where+'.target'),p=a.picker;
+    needed(f&&['date','time','datetime','date-range','datetime-range'].includes(f.type)&&s.mode==='single'&&s.reads.some(r=>r.parameter===a.parameter),where+'.picker');
+    needed(p.mode==='input'||p.mode==='panel'&&cssOk(p.scope),where+'.pickerMode');
+    if(f.type.endsWith('-range'))needed(p.endTarget,where+'.pickerEnd');
+    written.add(a.parameter);return {...a,locator,picker:{...p,type:f.type,end:p.endTarget?loc(page.locators,p.endTarget,where+'.pickerEnd'):null},destination:null};
    }
    if(a.kind==='choose'){
     const f=fields.get(a.parameter);needed(f?.type==='enum'&&s.mode==='single'&&s.actions.filter(a=>!['observe','wait','read'].includes(a.kind)).length===1,where+'.choose');
@@ -146,9 +158,9 @@ export function compileAssets(assets){
    const target=loc(page.locators,a.target,where+'.target');
    if(clicks.has(a.kind)){safeClick(target,where);needed(s.mode==='single'&&s.actions.filter(a=>!['observe','wait','read'].includes(a.kind)).length===1,where+'.singleClick');needed(!known(a.parameter),where+'.clickParameter')}
    else if(writes.has(a.kind)){
-    const f=fields.get(a.parameter);needed(f,where+'.parameter');written.add(a.parameter);
+    const f=fields.get(a.parameter);needed(f&&!['string-array','date-range','datetime-range'].includes(f.type),where+'.parameter');written.add(a.parameter);
     if(['check','uncheck'].includes(a.kind))needed(f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role),where+'.boolean');
-    if(a.kind==='fill')needed(['textbox','spinbutton','searchbox','combobox'].includes(target.role)&&f.type!=='boolean',where+'.fill');
+    if(a.kind==='fill')needed((target.css||target.id||target.testid||target.placeholder||target.label||['textbox','spinbutton','searchbox','combobox'].includes(target.role))&&f.type!=='boolean',where+'.fill');
     if(a.kind==='select')needed(['combobox','listbox'].includes(target.role)&&f.type!=='boolean',where+'.select');
    }else fail('CONFIG_INCOMPLETE',where+'.unsupportedAction');
    const destination=known(a.pageRef)?pages.get(a.pageRef):null;
@@ -156,10 +168,10 @@ export function compileAssets(assets){
    if(known(a.pageRef))needed(destination&&clicks.has(a.kind),where+'.destination');
    return {...a,locator:target,destination};
   });
-  if(s.mode==='batch')needed(actions.length>0&&actions.length<=30&&actions.every(a=>writes.has(a.kind))&&new Set(actions.map(a=>JSON.stringify(a.locator))).size===actions.length,where+'.batch');
+  if(s.mode==='batch')needed(actions.length>0&&actions.length<=30&&actions.every(a=>writes.has(a.kind)&&(!a.locator.scope||a.locator.css||a.locator.id||a.locator.testid||a.locator.placeholder||a.locator.label)&&!a.locator.fallback)&&new Set(actions.map(a=>JSON.stringify(a.locator))).size===actions.length,where+'.batch');
   if(s.mode==='single')needed(actions.length<=1,where+'.single');
   const dest=actions[0]?.destination??page;
-  needed(s.reads.length<=62,where+'.readbackLimit');const reads=s.reads.map(r=>{const f=fields.get(r.parameter);needed(f,where+'.readParameter');const target=loc(dest.locators,r.target,where+'.readTarget');const method=r.method??(f.type==='boolean'?'checked':'value');needed(method==='checked'?f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role):method==='text'?f.type!=='boolean':method==='value'&&f.type!=='boolean'&&['textbox','spinbutton','searchbox','combobox','listbox'].includes(target.role),where+'.readRole');if(r.compare==='label')needed(method!=='checked'&&displayLabels.has(r.parameter),where+'.labelRead');return {...r,locator:target,type:f.type,method}});
+  needed(s.reads.length<=62,where+'.readbackLimit');const reads=s.reads.map(r=>{const f=fields.get(r.parameter);needed(f,where+'.readParameter');const target=loc(dest.locators,r.target,where+'.readTarget');const method=r.method??(f.type==='boolean'?'checked':'value');needed(method==='titles'?f.type==='string-array':method==='range'?f.type.endsWith('-range')&&r.endTarget:method==='checked'?f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role):method==='text'?f.type!=='boolean':method==='value'&&f.type!=='boolean'&&(target.css||target.id||target.testid||target.placeholder||target.label||['textbox','spinbutton','searchbox','combobox','listbox'].includes(target.role)),where+'.readRole');if(f.type==='string-array')needed(method==='titles'&&!!target.css,where+'.arrayRead');if(f.type.endsWith('-range'))needed(method==='range',where+'.rangeRead');if(r.compare==='label')needed(method!=='checked'&&displayLabels.has(r.parameter),where+'.labelRead');return {...r,locator:target,type:f.type,method,end:r.endTarget?loc(dest.locators,r.endTarget,where+'.readEnd'):null}});
   let wait=null;if(s.waitState!==undefined&&s.waitState!==null){needed(known(s.waitState),where+'.wait');needed(!known(s.waitState.pageRef)||s.waitState.pageRef===dest.id,where+'.waitPage');wait=marker(s.waitState,dest.locators,where+'.wait')}
   if(['click','navigate'].includes(actions[0]?.kind))needed(actions[0].destination||wait,where+'.clickEvidence');
   stages.push({id:s.id,page,dest,mode:s.mode,actions,reads,wait,timeoutMs,dependsOn:s.dependsOn});
@@ -189,6 +201,8 @@ export function normalizeInput(compiled,request){
   if(f.type==='boolean'){if(typeof v!=='boolean')fail('INPUT_INVALID',where)}
   else if(['number','integer'].includes(f.type)){if(typeof v!=='number'||!Number.isFinite(v)||f.type==='integer'&&!Number.isSafeInteger(v))fail('INPUT_INVALID',where);scalar(String(v),where)}
   else if(f.type==='enum'){if(!f.constraints.enum.some(x=>Object.is(x,v)))fail('INPUT_INVALID',where);scalar(String(v),where)}
+  else if(f.type==='string-array'){if(!Array.isArray(v)||v.length>30||new Set(v).size!==v.length)fail('INPUT_INVALID',where);for(const x of v)scalar(x,where)}
+  else if(f.type.endsWith('-range')){if(!Array.isArray(v)||v.length!==2||!v.every(x=>typeof x==='string'&&(f.type==='date-range'?dateOk(x):datetimeOk(x)))||v[0]>v[1])fail('INPUT_INVALID',where)}
   else {scalar(v,where);if(f.type==='date'&&!dateOk(v)||f.type==='time'&&!timeOk(v)||f.type==='datetime'&&!datetimeOk(v))fail('INPUT_INVALID',where)}
   const x=f.constraints??{};
   if(x.enum&&!x.enum.some(item=>Object.is(item,v))||typeof v==='number'&&(x.min!==undefined&&v<x.min||x.max!==undefined&&v>x.max)||typeof v==='string'&&(x.minLength!==undefined&&v.length<x.minLength||x.maxLength!==undefined&&v.length>x.maxLength||x.pattern!==undefined&&!new RegExp(x.pattern,'u').test(v)))fail('INPUT_INVALID',where);
