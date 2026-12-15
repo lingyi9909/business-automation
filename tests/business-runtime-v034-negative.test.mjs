@@ -15,6 +15,7 @@ const cli=process.env.BA_V034_NATIVE_CLI;
 const drawer='.ant-drawer-content',item=label=>drawer+' .ant-form-item:has(label[title="'+label+'"])';
 const popup='.ant-picker-dropdown:not(.ant-picker-dropdown-hidden)';
 for(const [mode,key,expected] of [
+ ['enter-close-drawer','async-org',['LOCATOR_NOT_FOUND','READBACK_MISMATCH','DROPDOWN_SCOPE_LOST','DROPDOWN_NOT_CLOSED','CONTROL_SCOPE_LOST','STATE_TIMEOUT']],
  ['foreign-select','type',['DROPDOWN_FOREIGN_OPEN']],
  ['foreign-picker','date',['POPUP_FOREIGN_OPEN']],
  ['multi-picker','date',['DROPDOWN_SCOPE_AMBIGUOUS','POPUP_FOREIGN_OPEN']],
@@ -45,7 +46,7 @@ for(const [mode,key,expected] of [
    form.locators.foreignReady={role:'button',name:'双浮层已开启'};
   }
   if(form.locators.foreignOpen)before.push({id:'foreign-open',page:'form',mode:'single',actions:[{kind:'click',target:'foreignOpen'}],reads:[],timeoutMs:10000,waitState:{target:'foreignReady',expected:'visible'},dependsOn:[]});
-  action.timeoutMs=mode==='covered-virtual'?10000:15000;
+  action.timeoutMs=['covered-virtual','enter-close-drawer'].includes(mode)?10000:15000;
   plan.stages=[...nav,...before,action,final];
   for(let i=0;i<plan.stages.length;i++)plan.stages[i].dependsOn=i?[plan.stages[i-1].id]:[];
   writeFileSync(planPath,JSON.stringify(plan));writeFileSync(schemaPath,JSON.stringify(schema));
@@ -61,7 +62,7 @@ for(const [mode,key,expected] of [
      const read=(c)=>{try{return n.invoke(c,2000)}catch{return null}};
      const selected=label=>read(['get','count',item(label)+' .ant-select-selection-item'])?.count;
      const value=label=>read(['get','value',item(label)+' input'])?.value;
-     evidence={type:selected('业务类型'),status:selected('业务状态'),virtual:selected('虚拟机构'),date:value('业务日期'),editable:value('可输入日期'),time:value('业务时间'),pickerCount:read(['get','count',popup])?.count};
+     evidence={type:selected('业务类型'),status:selected('业务状态'),virtual:selected('虚拟机构'),date:value('业务日期'),editable:value('可输入日期'),time:value('业务时间'),pickerCount:read(['get','count',popup])?.count,drawerVisible:read(['is','visible',drawer])?.visible??false,listOrg:read(['get','text','section[aria-label="列表查询区域"] .ant-form-item:has(label[title="机构名称"]) .ant-select-selection-item'])?.text};
     }
     return n.invoke(cmd,ms);
    }};
@@ -71,6 +72,7 @@ for(const [mode,key,expected] of [
   console.log('V034_NEGATIVE '+mode+' '+JSON.stringify({status:r.status,failedStep:r.failedStep,evidence,modelCalls:r.modelCallsFromProgram}));
   assert.equal(r.status,'STOPPED');assert.ok(expected.includes(r.failedStep?.code),JSON.stringify(r.failedStep));
   assert.equal(r.modelCallsFromProgram,0);assert.ok(evidence);
+  if(mode==='enter-close-drawer'){assert.equal(evidence.drawerVisible,false);assert.equal(evidence.listOrg,'列表机构');assert.equal(r.completedStages.includes('choose-async-org'),false);return}
   assert.equal(evidence.type,0);assert.equal(evidence.status,0);assert.equal(evidence.virtual,0);
   // A pending edit in a disabled time picker may show a transient value; do not treat it as committed.
   assert.equal(evidence.date,'');assert.equal(evidence.editable,'');

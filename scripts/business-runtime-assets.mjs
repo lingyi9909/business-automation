@@ -192,6 +192,7 @@ export function normalizeInput(compiled,request){
  if(!request||typeof request!=='object'||Array.isArray(request)||request.confirmDigest!==compiled.digest||request.environment!=='test')fail('CONFIRMATION_REQUIRED');
  let u;try{u=new URL(request.address)}catch{fail('INPUT_INVALID','address')}
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password)fail('INPUT_INVALID','address');
+ if(request.ignoreHttpsErrors!==undefined&&typeof request.ignoreHttpsErrors!=='boolean')fail('INPUT_INVALID','ignoreHttpsErrors');
  const c=request.credentials;const credential={};for(const k of ['username','password','captcha'])credential[k]=scalar(c?.[k],'credentials.'+k);
  const supplied=request.businessData;if(!supplied||typeof supplied!=='object'||Array.isArray(supplied))fail('INPUT_INVALID','businessData');
  for(const k of Object.keys(supplied))if(!compiled.fields.has(k))fail('INPUT_INVALID','unknownField');
@@ -210,5 +211,5 @@ export function normalizeInput(compiled,request){
   data[f.id]=v;
  }
  for(const stage of compiled.stages)for(const a of stage.actions){if(a.locator?.role==='radio'&&data[a.parameter]===false)fail('INPUT_INVALID','field.'+a.parameter+'.radioFalse');if(a.kind==='uncheck'&&data[a.parameter]===true)fail('INPUT_INVALID','field.'+a.parameter+'.uncheckTrue')}
- return {address:u.href,origin:u.origin,credential,data};
+ return {address:u.href,origin:u.origin,credential,data,ignoreHttpsErrors:u.protocol==='https:'&&request.ignoreHttpsErrors!==false};
 }

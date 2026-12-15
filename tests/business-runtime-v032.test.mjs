@@ -62,7 +62,7 @@ function fake(mode='ok'){
   throw Error('unexpected '+op)
  }
  const run=(_exe,args,opts)=>{
-  assert.equal(opts.shell,false);const c=args.slice(7);if(c[0]==='--headed')c.shift();
+  assert.equal(opts.shell,false);const c=args.slice(7);if(c[0]==='--headed')c.shift();if(c[0]==='--ignore-https-errors')c.shift();
   const result=c[0]==='batch'?JSON.parse(opts.input).map(command=>({command,success:true,result:exec(command)})):{success:true,data:exec(c)};
   return {status:0,stdout:JSON.stringify(result),stderr:''}
  };

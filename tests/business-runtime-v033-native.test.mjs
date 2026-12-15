@@ -20,18 +20,24 @@ test('V033 actual Ant Design full business '+i,{skip:!cli,timeout:600000},async 
  const c=compileAssets(loadAssets(base,systemId,businessId));
  const server=spawn(process.execPath,[fileURLToPath(new URL('../fixtures/v033/server.mjs',import.meta.url))],{stdio:['ignore','pipe','pipe']});t.after(()=>server.kill());
  const [first]=await once(server.stdout,'data');const port=Number(first.toString().trim());assert.ok(port>0);
- const address='http://127.0.0.1:'+port+'/';
+ const address=(process.env.BA_ANT_TLS_CERT?'https':'http')+'://127.0.0.1:'+port+'/';
+ const strict=process.env.BA_V035_STRICT==='1';
+ const launch=[];
  const createTransport=o=>nativeTransport({...o,discover:()=>({approval:{path:cli}}),run:(exe,args,opts)=>{
  const r=spawnSync(exe,args,opts),c=args.slice(7);
+ if(c.includes('open'))launch.push({ignore:args.includes('--ignore-https-errors'),session:args[args.indexOf('--session')+1]});
  if(r.status!==0&&['click','scrollintoview','scroll','get','is'].includes(c[0]))console.log('TRACE_FAIL',JSON.stringify({c,status:r.status,stdout:r.stdout?.slice(0,1000),stderr:r.stderr?.slice(0,500)}));
  return r;
  }});
  const options={createTransport};
  let r;
  try{
-  r=await runBusiness(c,{...requestFor(c,undefined,address),businessData:dataFor(i)},options);
+  r=await runBusiness(c,{...requestFor(c,undefined,address),businessData:dataFor(i),...(strict?{ignoreHttpsErrors:false}:{})},options);
   console.log('V033_NATIVE_REPORT '+i+' '+JSON.stringify(r));
   assert.equal(r.identityVerification,'NOT_REQUIRED');assert.equal(r.metrics.identityChecks,0);assert.equal(r.modelCallsFromProgram,0);
+  assert.equal(r.executionMode,'DETERMINISTIC');assert.equal(r.deterministicStatus,r.status);assert.equal(r.agentCliCalls,0);assert.equal(r.deterministicCliCalls,r.metrics.cliCalls);assert.equal(r.totalModelCalls,'UNKNOWN');
+  assert.equal(launch.length,1);assert.equal(launch[0].session,r.session);assert.equal(launch[0].ignore,address.startsWith('https:')&&!strict);
+  if(strict&&address.startsWith('https:')){assert.equal(r.status,'STOPPED');assert.equal(r.failedStep.code,'HTTPS_CERTIFICATE_ERROR');assert.equal(r.failedStep.step,'open');assert.equal(r.httpsCertificateMode,'VERIFY');return}
   assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.equal(r.identityVerification,'NOT_REQUIRED');assert.equal(r.metrics.identityChecks,0);
   if(process.env.BA_V034_OVERLAYS){for(const k of ['nested-open-','nested-close-','drawer-close-','modal-open-','modal-close-','drawer-open-'])assert.equal(r.completedStages.filter(x=>x.startsWith(k)).length,Number(process.env.BA_V034_OVERLAYS));}
   assert.equal(r.navigation,'VERIFIED');assert.equal(r.fields.filter(x=>x.final&&x.result==='VERIFIED').length,Object.keys(dataFor(i)).length);assert.equal(r.modelCallsFromProgram,0);

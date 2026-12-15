@@ -63,7 +63,7 @@ function fake(mode='ok',protocol='result'){
  const run=(exe,args,opts)=>{
   assert.equal(exe,'fake-agent-browser');assert.equal(opts.shell,false);argvs.push(args);
   assert.ok(!args.includes('SECRET-PW')&&!args.includes('FIXED-CODE')&&!args.includes('test-user'));
-  const cmd=args.slice(7);if(cmd[0]==='--headed')cmd.shift();
+  const cmd=args.slice(7);if(cmd[0]==='--headed')cmd.shift();if(cmd[0]==='--ignore-https-errors')cmd.shift();
   const body=cmd[0]==='batch'?JSON.parse(opts.input).map(command=>({command,success:true,[protocol]:exec(command)})):{success:true,data:exec(cmd)};
   if(mode==='batch-incomplete'&&cmd[0]==='batch'&&JSON.parse(opts.input).some(c=>c[0]==='fill'))body.pop();
   return {status:0,stdout:JSON.stringify(body),stderr:''}

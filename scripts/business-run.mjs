@@ -20,6 +20,6 @@ async function main(){
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  main().then(r=>{console.log(JSON.stringify(r));if(r.status==='STOPPED')process.exitCode=1}).catch(e=>{
-  const c=e.code??e.message;console.error(JSON.stringify({status:'STOPPED',phase:'PRECHECK',error:typeof c==='string'&&/^[A-Z_]+$/.test(c)?c:'RUNTIME_FAILED',...(typeof e.detail==='string'&&/^[a-zA-Z0-9_.-]{1,120}$/.test(e.detail)?{detail:e.detail}:{}),modelCallsFromProgram:0,submissionAuthorized:false}));process.exitCode=1
+  const c=e.code??e.message;console.error(JSON.stringify({status:'STOPPED',phase:'PRECHECK',executionMode:process.argv[2]==='run'?'DETERMINISTIC':'NOT_APPLICABLE',deterministicStatus:process.argv[2]==='run'?'STOPPED':'NOT_RUN',finalBusinessStatus:'STOPPED',deterministicCliCalls:0,agentCliCalls:0,agentStatus:'NOT_RUN',totalModelCalls:'UNKNOWN',totalElapsedMs:'UNKNOWN',error:typeof c==='string'&&/^[A-Z_]+$/.test(c)?c:'RUNTIME_FAILED',...(typeof e.detail==='string'&&/^[a-zA-Z0-9_.-]{1,120}$/.test(e.detail)?{detail:e.detail}:{}),modelCallsFromProgram:0,submissionAuthorized:false}));process.exitCode=1
  });
 }

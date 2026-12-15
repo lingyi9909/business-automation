@@ -31,7 +31,7 @@ function command(c,address){
  if(['fill','select'].includes(a)&&sel(b)&&literal(x)&&c.length===3)return c;
  fail('NATIVE_COMMAND_INVALID');
 }
-export function nativeTransport({address,origin,session,metrics,run=spawnSync,discover=discoverWindowsEnvironment}){
+export function nativeTransport({address,origin,session,metrics,ignoreHttpsErrors=new URL(address).protocol==='https:',run=spawnSync,discover=discoverWindowsEnvironment}){
  const exe=discover().approval.path;
  const dir=mkdtempSync(join(tmpdir(),'ba-form-ready-'));
  try{writeFileSync(join(dir,'agent-browser.json'),'{}',{flag:'wx',mode:0o600})}catch(e){rmSync(dir,{recursive:true,force:true});throw e}
@@ -39,11 +39,15 @@ export function nativeTransport({address,origin,session,metrics,run=spawnSync,di
  const prefix=['--config',join(dir,'agent-browser.json'),'--session',session,'--allowed-domains',new URL(origin).hostname,'--json'];
  function raw(args,input,timeoutMs){
   metrics.cliCalls++;const bucket=args[0]==='get'||args[0]==='is'?args[0]+'.'+args[1]:args[0];metrics.cliKinds??={};metrics.cliKinds[bucket]=(metrics.cliKinds[bucket]??0)+1;const start=performance.now();
-  const r=run(exe,[...prefix,...(args[0]==='open'?['--headed']:[]),...args],{input,shell:false,windowsHide:true,cwd:dir,env,encoding:'utf8',timeout:Math.max(1,Math.min(15000,timeoutMs??15000)),maxBuffer:1024*1024,stdio:[input===undefined?'ignore':'pipe','pipe','pipe']});
+  const r=run(exe,[...prefix,...(args[0]==='open'?['--headed',...(new URL(address).protocol==='https:'&&ignoreHttpsErrors?['--ignore-https-errors']:[])]:[]),...args],{input,shell:false,windowsHide:true,cwd:dir,env,encoding:'utf8',timeout:Math.max(1,Math.min(15000,timeoutMs??15000)),maxBuffer:1024*1024,stdio:[input===undefined?'ignore':'pipe','pipe','pipe']});
   metrics.cliElapsedMs+=Math.round(performance.now()-start);
   if(r.error?.code==='ETIMEDOUT')fail('CLI_TIMEOUT');
+  // Classify certificate failures without emitting raw CLI output (which may contain sensitive data).
+  const certificateError=value=>typeof value==='string'&&/(?:ERR_CERT_[A-Z_]+|ERR_SSL_PINNED_KEY_NOT_IN_CERT_CHAIN|CERTIFICATE_VERIFY_FAILED|certificate (?:verify failed|has expired|is not trusted|authority invalid)|self[- ]signed certificate|unable to verify (?:the first|local issuer) certificate|unable to get local issuer certificate)/i.test(value);
+  let body;try{body=JSON.parse(r.stdout)}catch{}
+  if(args[0]==='open'&&(r.status!==0||body?.success===false)&&[body?.error,r.stderr,r.stdout].some(certificateError))fail('HTTPS_CERTIFICATE_ERROR');
   if(r.error||r.status!==0)fail('CLI_FAILED');
-  try{return JSON.parse(r.stdout)}catch{fail('CLI_OUTPUT_UNSUPPORTED')}
+  if(body===undefined)fail('CLI_OUTPUT_UNSUPPORTED');return body;
  }
  function count(c){metrics.browserCommands++;if(c[0]==='snapshot'){metrics.snapshots++;if(c[1]==='-s')metrics.localSnapshots=(metrics.localSnapshots??0)+1;else metrics.fullSnapshots=(metrics.fullSnapshots??0)+1}}
  return {

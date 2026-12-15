@@ -397,7 +397,8 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
  try{
   input=normalizeInput(compiled,request);
   if(request.mode!==undefined&&request.mode!=='prepare')fail('MODE_INVALID');
-  transport=createTransport({address:input.address,origin:input.origin,session,metrics:report.metrics});
+  transport=createTransport({address:input.address,origin:input.origin,session,metrics:report.metrics,ignoreHttpsErrors:input.ignoreHttpsErrors});
+  report.httpsCertificateMode=new URL(input.address).protocol==='http:'?'NOT_APPLICABLE':input.ignoreHttpsErrors?'IGNORE_TEST_CERTIFICATE_ERRORS':'VERIFY';
   report.phase='LOGIN';where='open';deadline=clock()+120000;opened=true;invoke(['open',input.address]);
   let s=capture();features(s,compiled.login.features);rejectLoginFailure(s,true);
   const l=compiled.login.locators;where='credentials';
@@ -468,7 +469,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   if(report.phase==='LOGIN'&&report.login!=='VERIFIED')report.login='FAILED';
   if(opened&&transport){try{transport.invoke(['close'],5000);report.cleanup='CLOSED'}catch{report.cleanup='CLOSE_UNCONFIRMED'}}
  }finally{try{transport?.dispose()}catch{}report.programElapsedMs=Math.round(clock()-started)}
- return report;
+ return {...report,executionMode:'DETERMINISTIC',deterministicStatus:report.status,finalBusinessStatus:report.status,deterministicCliCalls:report.metrics.cliCalls,agentCliCalls:0,agentStatus:'NOT_RUN',totalModelCalls:'UNKNOWN',totalElapsedMs:'UNKNOWN'};
 }
 // Explicit follow-up only: FORM_READY must remain visible. Verify logout page and session state.
 export async function logoutBusiness(compiled,request,{createTransport=nativeTransport,pause=sleep,clock=()=>performance.now()}={}){

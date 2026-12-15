@@ -6,10 +6,10 @@ const {RangePicker}=DatePicker;
 const testMode=new URLSearchParams(location.search).get('mode');
 const opts=(xs)=>xs.map(v=>({value:v,label:v}));
 const large=opts(Array.from({length:240},(_,i)=>'机构'+String(i+1).padStart(3,'0')));
-function AsyncSelect({value,onChange}){
+function AsyncSelect({value,onChange,onInputKeyDown}){
  const [items,setItems]=useState([]),[q,setQ]=useState('');
  useEffect(()=>{setItems([]);const t=setTimeout(()=>setItems(opts(['华北机构','华南机构','华东机构'].filter(x=>x.includes(q)))),350);return()=>clearTimeout(t)},[q]);
- return <Select showSearch filterOption={false} onSearch={setQ} options={items} value={value} onChange={onChange}/>;
+ return <Select showSearch filterOption={false} onSearch={setQ} options={items} value={value} onChange={onChange} onInputKeyDown={onInputKeyDown}/>;
 }
 function App(){
  const [logged,setLogged]=useState(false),[captcha,setCaptcha]=useState(false),[list,setList]=useState(false),[drawer,setDrawer]=useState(false),[ready,setReady]=useState(false),[modal,setModal]=useState(false),[nested,setNested]=useState(false),[forcePopups,setForcePopups]=useState(false),[org,setOrg]=useState(),[linked,setLinked]=useState([]);
@@ -37,7 +37,7 @@ function App(){
  <Form.Item label="机构名称"><Select options={opts(['机构甲','机构乙'])} value={org} onChange={setOrg}/></Form.Item>
  <Form.Item label="业务类型"><Select options={opts(['类型A','类型B'])}/></Form.Item>
  <Form.Item label="业务状态"><Select options={opts(['启用','停用'])}/></Form.Item>
- <Form.Item label="异步机构"><AsyncSelect/></Form.Item>
+ <Form.Item label="异步机构"><AsyncSelect onInputKeyDown={testMode==='enter-close-drawer'?e=>{if(e.key==='Enter'){setDrawer(false);setReady(false)}}:undefined}/></Form.Item>
  <Form.Item label="虚拟机构"><Select virtual listHeight={128} options={large} popupRender={testMode==='covered-virtual'?menu=><div style={{position:'relative'}}>{menu}<div aria-label="遮挡测试层" style={{position:'absolute',inset:0,zIndex:20,background:'transparent'}}/></div>:undefined}/></Form.Item>
  <Form.Item label="多选机构"><Select mode="multiple" allowClear defaultValue={['标签乙']} options={opts(['标签甲','标签乙','标签丙'])}/></Form.Item>
  <Form.Item label="业务日期"><DatePicker open={testMode==='multi-picker'?forcePopups:undefined} inputReadOnly disabledDate={testMode==='disabled-date'?d=>d.format('YYYY-MM-DD')==='2027-01-06':undefined}/></Form.Item>
