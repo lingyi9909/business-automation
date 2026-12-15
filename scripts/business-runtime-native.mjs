@@ -19,14 +19,14 @@ function command(c,address){
  if(a==='snapshot'&&b==='-s'&&cssOk(x)&&c.length===3)return c;
  if(a==='get'&&b==='count'&&cssOk(x)&&c.length===3)return c;
  if(a==='is'&&b==='visible'&&cssOk(x)&&c.length===3)return c;
- if(a==='press'&&['Enter','Tab','Escape','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(b)&&c.length===2)return c;
+ if(a==='press'&&['Enter','Tab','Escape','ArrowDown','ArrowUp','ArrowLeft','ArrowRight','End','Shift+Home','Backspace'].includes(b)&&c.length===2)return c;
  if(a==='get'&&b==='url'&&c.length===2)return c;
  if(a==='get'&&['value','text'].includes(b)&&sel(x)&&c.length===3)return c;
  if(a==='is'&&['checked','visible','enabled'].includes(b)&&sel(x)&&c.length===3)return c;
  if(a==='get'&&b==='attr'&&sel(x)&&c.length===4&&/^(?:aria-[a-z-]+|title|class|id|readonly|disabled)$/.test(c[3]))return c;
  if(a==='scroll'&&['up','down'].includes(b)&&/^\d{1,4}$/.test(x)&&c[3]==='-s'&&cssOk(c[4])&&c.length===5)return c;
  if(a==='scrollintoview'&&sel(b)&&c.length===2)return c;
- if(['click','check','uncheck','focus'].includes(a)&&sel(b)&&c.length===2)return c;
+ if(['click','check','uncheck','focus','hover'].includes(a)&&sel(b)&&c.length===2)return c;
  if(['fill','select'].includes(a)&&sel(b)&&literal(x)&&c.length===3)return c;
  fail('NATIVE_COMMAND_INVALID');
 }
@@ -49,7 +49,7 @@ export function nativeTransport({address,origin,session,metrics,run=spawnSync,di
   invoke(c,ms){command(c,address);if(c[0]==='press')fail('NATIVE_PRESS_CONTEXT_REQUIRED');count(c);const r=raw(c,undefined,ms);if(r?.success!==true||!object(r.data))fail('CLI_REJECTED');return r.data},
   batch(cs,ms){
    if(!Array.isArray(cs)||cs.length<1||cs.length>64)fail('BATCH_LIMIT');
-   for(const [i,c] of cs.entries()){command(c,address);if(c[0]==='press'&&cs[i-1]?.[0]!=='focus')fail('NATIVE_PRESS_CONTEXT_REQUIRED');if(['open','close','click'].includes(c[0]))fail('NATIVE_BATCH_ACTION_DENIED');count(c)}
+   for(const [i,c] of cs.entries()){command(c,address);if(c[0]==='press'&&cs[i-1]?.[0]!=='focus'&&!(c[1]==='Shift+Home'&&cs[i-1]?.[0]==='press'&&cs[i-1][1]==='End'&&cs[i-2]?.[0]==='focus')&&!(c[1]==='Backspace'&&cs[i-1]?.[0]==='press'&&cs[i-1][1]==='Shift+Home'&&cs[i-2]?.[0]==='press'&&cs[i-2][1]==='End'&&cs[i-3]?.[0]==='focus'))fail('NATIVE_PRESS_CONTEXT_REQUIRED');if(['open','close','click'].includes(c[0]))fail('NATIVE_BATCH_ACTION_DENIED');count(c)}
    metrics.batches++;const rows=raw(['batch','--bail'],JSON.stringify(cs),ms);
    if(!Array.isArray(rows)||rows.length!==cs.length)fail('BATCH_RESULT_INCOMPLETE');
    return rows.map((r,i)=>{

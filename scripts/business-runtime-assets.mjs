@@ -203,7 +203,7 @@ export function normalizeInput(compiled,request){
   else if(f.type==='enum'){if(!f.constraints.enum.some(x=>Object.is(x,v)))fail('INPUT_INVALID',where);scalar(String(v),where)}
   else if(f.type==='string-array'){if(!Array.isArray(v)||v.length>30||new Set(v).size!==v.length)fail('INPUT_INVALID',where);for(const x of v)scalar(x,where)}
   else if(f.type.endsWith('-range')){if(!Array.isArray(v)||v.length!==2||!v.every(x=>typeof x==='string'&&(f.type==='date-range'?dateOk(x):datetimeOk(x)))||v[0]>v[1])fail('INPUT_INVALID',where)}
-  else {scalar(v,where);if(f.type==='date'&&!dateOk(v)||f.type==='time'&&!timeOk(v)||f.type==='datetime'&&!datetimeOk(v))fail('INPUT_INVALID',where)}
+  else {if(!(f.type==='string'&&v===''&&f.constraints?.minLength===0))scalar(v,where);if(f.type==='date'&&!dateOk(v)||f.type==='time'&&!timeOk(v)||f.type==='datetime'&&!datetimeOk(v))fail('INPUT_INVALID',where)}
   const x=f.constraints??{};
   if(x.enum&&!x.enum.some(item=>Object.is(item,v))||typeof v==='number'&&(x.min!==undefined&&v<x.min||x.max!==undefined&&v>x.max)||typeof v==='string'&&(x.minLength!==undefined&&v.length<x.minLength||x.maxLength!==undefined&&v.length>x.maxLength||x.pattern!==undefined&&!new RegExp(x.pattern,'u').test(v)))fail('INPUT_INVALID',where);
   data[f.id]=v;

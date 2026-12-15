@@ -147,7 +147,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   if(!Number.isInteger(count)||count<0)fail('CLI_OUTPUT_UNSUPPORTED');
   if(count>1)fail('DROPDOWN_SCOPE_AMBIGUOUS');
   if(count===0)return false;
-  const v=invoke(['is','visible',selector]).visible;
+  let v;try{v=invoke(['is','visible',selector]).visible}catch(e){if(['CLI_FAILED','CLI_REJECTED'].includes(code(e))&&countValue(invoke(['get','count',selector]))===0)return false;throw e}
   if(typeof v!=='boolean')fail('CLI_OUTPUT_UNSUPPORTED');
   return v;
  }
@@ -180,6 +180,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   if(d.multiple&&count(selected)>0){
    // Clear only unwanted tags, identified by exact title, never by ordinal.
    // A clear-all button is allowed only inside the field, then recreate desired set.
+   const control=resolve(s,a.locator);invoke(['scrollintoview',control]);invoke(['hover',control]);await pause(120);
    cssClick(a.locator.scope+' '+d.removeCss);
    if(count(selected)!==0)fail('DROPDOWN_CLEAR_FAILED');
   }
@@ -246,8 +247,8 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
  async function picker(s,a){
   const p=a.picker,raw=input.data[a.parameter],values=Array.isArray(raw)?raw:[raw],locs=[a.locator,p.end];
   if(p.mode==='input'){
-   for(let i=0;i<values.length;i++){const r=resolve(capture(),locs[i]);invoke(['fill',r,pickerText(values[i])]);batch([['focus',r],['press',p.commit??'Tab']])}
-   return
+   for(let i=0;i<values.length;i++){const r=resolve(capture(),locs[i]);invoke(['scrollintoview',r]);invoke(['fill',r,pickerText(values[i])]);batch([['focus',r],['press',p.commit??'Tab']])}
+   if(p.scope)await poll(()=>!scopeOpen(p.scope)?true:null,'PICKER_NOT_CLOSED');return
   }
   const pop=p.scope;
   const open=async l=>{if(!scopeOpen(pop)){const r=resolve(capture(),l);invoke(['scrollintoview',r]);invoke(['click',r])}await poll(()=>scopeOpen(pop)?true:null,'PICKER_SCOPE_NOT_FOUND');await pause(180)};
@@ -369,9 +370,15 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
      if(invoke(['get','value',ref]).value!==first.keyword)fail('NAV_SEARCH_VALUE_MISMATCH');
      guardWrite(s);batch([['focus',ref],['press','Enter']]);
     }else{
-     const cs=active.map(a=>{where=a.target??a.parameter;return actionCommand(s,a)});where=first.target??first.parameter??'dispatch';
-     if(stage.mode==='batch')guardedBatch(s,cs);
-     else {guardWrite(s);invoke(cs[0])}
+     const groups=active.map(a=>{
+      where=a.target??a.parameter;const command=actionCommand(s,a);
+      // Clearing via actual keyboard input triggers controlled component change events.
+      if(command[0]==='fill'&&command[2]==='')return [['focus',command[1]],['press','End'],['press','Shift+Home'],['press','Backspace']];
+      return [command];
+     });where=first.target??first.parameter??'dispatch';
+     if(stage.mode==='batch'||groups[0].length>1){
+      let commands=[];for(const group of groups){if(commands.length+group.length>64){guardedBatch(s,commands);commands=[]}commands.push(...group)}if(commands.length)guardedBatch(s,commands);
+     }else {guardWrite(s);invoke(groups[0][0])}
     }
     for(const row of records)row.result='ACKNOWLEDGED';
    }

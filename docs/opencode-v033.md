@@ -6,4 +6,4 @@ Windows Node24 运行依赖仍为原有 Node/OpenCode/agent-browser/Chrome，无
 
 ## 独立真实 Ant 测试
 
-fixtures/v033 是独立测试应用。外网开发机进入该目录 npm ci；将已安装测试依赖按内网规程离线携带（测试专用，不放到运行包）。从项目根目录配置 BA_V033_NATIVE_CLI 为实际 agent-browser 可执行文件绝对路径，运行 node --test tests/business-runtime-v033-native.test.mjs。Windows PowerShell 用 $env:BA_V033_NATIVE_CLI='C:\path\agent-browser.exe'；macOS 以环境变量前缀执行。测试本地启动 React/Ant 5.27.6 服务，不访问真实业务。测试运行后关闭专用测试会话，实际业务执行成功则保留表单。全量测试 node --test tests/*.test.mjs；未配置实际 CLI 时相关用例跳过。R38—R43 的最终结果以实际测试报告为准。
+fixtures/v033 是独立测试应用。外网开发机进入该目录 npm ci；将已安装测试依赖按内网规程离线携带（测试专用，不放到运行包）。从项目根目录配置 BA_V033_NATIVE_CLI 为实际 agent-browser 可执行文件绝对路径，运行 node --test tests/business-runtime-v033-native.test.mjs。Windows PowerShell 用 $env:BA_V033_NATIVE_CLI='C:\path\agent-browser.exe'；macOS 以环境变量前缀执行。测试本地启动 React/Ant 5.27.6 服务，不访问真实业务。测试运行后关闭专用测试会话，实际业务执行成功则保留表单。全量测试 node --test --test-concurrency=1 tests/*.test.mjs；未配置实际 CLI 时相关用例跳过。R38—R43 的最终结果以实际测试报告为准。新增标准16字段链路含 Table/Modal/重复 Drawer、备注清空、预置多选、日期输入及只读日期时间范围；内网测试仍需逐项确认现有组件行为和实际版本。
