@@ -20,6 +20,7 @@ function command(c,address){
  if(a==='get'&&b==='count'&&cssOk(x)&&c.length===3)return c;
  if(a==='is'&&b==='visible'&&cssOk(x)&&c.length===3)return c;
  if(a==='press'&&['Enter','Tab','Escape','ArrowDown','ArrowUp','ArrowLeft','ArrowRight','End','Shift+Home','Backspace'].includes(b)&&c.length===2)return c;
+ if(a==='wait'&&cssOk(b)&&x==='--state'&&['visible','hidden','detached'].includes(c[3])&&c.length===4)return c;
  if(a==='get'&&b==='url'&&c.length===2)return c;
  if(a==='get'&&['value','text'].includes(b)&&sel(x)&&c.length===3)return c;
  if(a==='is'&&['checked','visible','enabled'].includes(b)&&sel(x)&&c.length===3)return c;
@@ -37,7 +38,7 @@ export function nativeTransport({address,origin,session,metrics,run=spawnSync,di
  const env={};for(const [k,v] of Object.entries(process.env))if(/^(path|systemroot|windir|systemdrive|programfiles(?:\(x86\))?|programw6432|localappdata|appdata|userprofile|home|tmp|temp|tmpdir|lang|lc_all|display|xauthority)$/i.test(k))env[k]=v;
  const prefix=['--config',join(dir,'agent-browser.json'),'--session',session,'--allowed-domains',new URL(origin).hostname,'--json'];
  function raw(args,input,timeoutMs){
-  metrics.cliCalls++;const start=performance.now();
+  metrics.cliCalls++;const bucket=args[0]==='get'||args[0]==='is'?args[0]+'.'+args[1]:args[0];metrics.cliKinds??={};metrics.cliKinds[bucket]=(metrics.cliKinds[bucket]??0)+1;const start=performance.now();
   const r=run(exe,[...prefix,...(args[0]==='open'?['--headed']:[]),...args],{input,shell:false,windowsHide:true,cwd:dir,env,encoding:'utf8',timeout:Math.max(1,Math.min(15000,timeoutMs??15000)),maxBuffer:1024*1024,stdio:[input===undefined?'ignore':'pipe','pipe','pipe']});
   metrics.cliElapsedMs+=Math.round(performance.now()-start);
   if(r.error?.code==='ETIMEDOUT')fail('CLI_TIMEOUT');

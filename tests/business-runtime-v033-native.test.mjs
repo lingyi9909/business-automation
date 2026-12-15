@@ -12,11 +12,11 @@ import {loadAssets,compileAssets} from '../scripts/business-runtime-assets.mjs';
 import {runBusiness,logoutBusiness} from '../scripts/business-runtime.mjs';
 import {nativeTransport} from '../scripts/business-runtime-native.mjs';
 const cli=process.env.BA_V033_NATIVE_CLI;
-for(const i of [0,1]){
+for(const i of Array.from({length:2*Number(process.env.BA_V034_ROUNDS||1)},(_,n)=>n%2)){
 test('V033 actual Ant Design full business '+i,{skip:!cli,timeout:600000},async t=>{
  const base=realpathSync(mkdtempSync(join(tmpdir(),'ba-v033-native-')));t.after(()=>rmSync(base,{recursive:true,force:true}));
  mkdirSync(join(base,'business-assets'));cpSync(fileURLToPath(new URL('../business-assets/templates/',import.meta.url)),join(base,'business-assets','templates'),{recursive:true});
- createAntAssets(base);
+ createAntAssets(base,{scopedProbes:process.env.BA_V034_SCOPED==='1',overlayCycles:Number(process.env.BA_V034_OVERLAYS||0)});
  const c=compileAssets(loadAssets(base,systemId,businessId));
  const server=spawn(process.execPath,[fileURLToPath(new URL('../fixtures/v033/server.mjs',import.meta.url))],{stdio:['ignore','pipe','pipe']});t.after(()=>server.kill());
  const [first]=await once(server.stdout,'data');const port=Number(first.toString().trim());assert.ok(port>0);
@@ -33,6 +33,7 @@ test('V033 actual Ant Design full business '+i,{skip:!cli,timeout:600000},async 
   console.log('V033_NATIVE_REPORT '+i+' '+JSON.stringify(r));
   assert.equal(r.identityVerification,'NOT_REQUIRED');assert.equal(r.metrics.identityChecks,0);assert.equal(r.modelCallsFromProgram,0);
   assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.equal(r.identityVerification,'NOT_REQUIRED');assert.equal(r.metrics.identityChecks,0);
+  if(process.env.BA_V034_OVERLAYS){for(const k of ['nested-open-','nested-close-','drawer-close-','modal-open-','modal-close-','drawer-open-'])assert.equal(r.completedStages.filter(x=>x.startsWith(k)).length,Number(process.env.BA_V034_OVERLAYS));}
   assert.equal(r.navigation,'VERIFIED');assert.equal(r.fields.filter(x=>x.final&&x.result==='VERIFIED').length,Object.keys(dataFor(i)).length);assert.equal(r.modelCallsFromProgram,0);
   const probe=nativeTransport({address,origin:new URL(address).origin,session:r.session,metrics:{cliCalls:0,browserCommands:0,cliElapsedMs:0,snapshots:0,batches:0},discover:()=>({approval:{path:cli}})});
   try{

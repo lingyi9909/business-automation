@@ -1,4 +1,4 @@
-import {locatorOk,cssOk} from './business-locator.mjs';
+import {locatorOk,cssOk,scopedLocator} from './business-locator.mjs';
 // V0.3.0: load existing local DRAFT assets and compile only the verified prepare-only subset.
 // Do not interpret LOGIN.md/SKILL.md as executable instructions. They are knowledge and digest inputs.
 import {readFileSync,existsSync,lstatSync,realpathSync,readdirSync} from 'node:fs';
@@ -17,7 +17,7 @@ const states=new Set(['visible','present','absent','hidden','enabled','disabled'
 const forbidden=/提交|审批|保存|删除|发布|生效|撤销|支付|付款|转账|确认创建|确认新增|submit|approve|save|delete|publish|activate|pay|transfer|send|authorize/i;
 function safeClick(l,where){needed(validLoc(l),where);if(forbidden.test((l.name??'').replace(/\s+/g,'')))fail('PERSISTENT_ACTION_DENIED',where)}
 function readDoc(p){const st=lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.size>256*1024||realpathSync(p)!==p)fail('UNSAFE_ASSET_PATH');return readFileSync(p,'utf8')}
-function features(list,where){needed(Array.isArray(list)&&list.length>=1&&list.every(validLoc)&&new Set(list.map(l=>JSON.stringify(l))).size===list.length,where)}
+function features(list,where){needed(Array.isArray(list)&&list.length>=1&&list.every(l=>validLoc(l))&&new Set(list.map(l=>JSON.stringify(l))).size===list.length,where)}
 function loc(map,key,where){needed(known(key)&&own(map,key)&&validLoc(map[key]),where);return map[key]}
 function marker(m,map,where,allowIdentity=false,allowDynamicName=false){
  needed(m&&known(m)&&known(m.target)&&known(m.expected),where);
@@ -98,8 +98,8 @@ export function compileAssets(assets){
   }
   if(f.type==='enum')needed(Array.isArray(f.constraints?.enum)&&f.constraints.enum.length>0&&f.constraints.enum.every(x=>typeof x==='string'||typeof x==='number'),'field.'+f.id+'.enum');
  }
- const pages=new Map(plan.pages.map(p=>[p.id,p]));
- for(const p of pages.values()){if(p.scope){needed(cssOk(p.scope),'page.'+p.id+'.scope');p.features=p.features.map(l=>({...l,scope:p.scope}));p.locators=Object.fromEntries(Object.entries(p.locators).map(([k,l])=>[k,l&&typeof l==='object'?{...l,scope:p.scope}:l]));}features(p.features,'page.'+p.id+'.features');noUnknown(p.unverified,'page.'+p.id+'.unverified')}
+ const pages=new Map(plan.pages.map(p=>[p.id,{...p}]));
+ for(const p of pages.values()){if(p.readyScope!==undefined)needed(p.scope&&cssOk(p.readyScope),'page.'+p.id+'.readyScope');if(p.scope){needed(cssOk(p.scope),'page.'+p.id+'.scope');p.features=p.features.map(l=>scopedLocator(l,p.scope));p.locators=Object.fromEntries(Object.entries(p.locators).map(([k,l])=>[k,scopedLocator(l,p.scope)]));}features(p.features,'page.'+p.id+'.features');noUnknown(p.unverified,'page.'+p.id+'.unverified')}
  const stages=[];const written=new Set();const displayLabels=new Map();
  for(const s of plan.stages){
   const where='stage.'+s.id;const page=pages.get(s.page);needed(page&&['single','batch'].includes(s.mode),where);if(s.unverified!==undefined)noUnknown(s.unverified,where+'.unverified');
@@ -166,6 +166,7 @@ export function compileAssets(assets){
    const destination=known(a.pageRef)?pages.get(a.pageRef):null;
    if(a.kind==='navigate')needed(destination,where+'.destination');
    if(known(a.pageRef))needed(destination&&clicks.has(a.kind),where+'.destination');
+   if(a.overlay)needed(a.kind==='click'&&destination&&destination.id!==page.id&&(a.overlay==='open'?destination.scope&&destination.readyScope:a.overlay==='close'&&page.scope&&page.readyScope),where+'.overlay');
    return {...a,locator:target,destination};
   });
   if(s.mode==='batch')needed(actions.length>0&&actions.length<=30&&actions.every(a=>writes.has(a.kind)&&(!a.locator.scope||a.locator.css||a.locator.id||a.locator.testid||a.locator.placeholder||a.locator.label)&&!a.locator.fallback)&&new Set(actions.map(a=>JSON.stringify(a.locator))).size===actions.length,where+'.batch');
@@ -174,7 +175,7 @@ export function compileAssets(assets){
   needed(s.reads.length<=62,where+'.readbackLimit');const reads=s.reads.map(r=>{const f=fields.get(r.parameter);needed(f,where+'.readParameter');const target=loc(dest.locators,r.target,where+'.readTarget');const method=r.method??(f.type==='boolean'?'checked':'value');needed(method==='titles'?f.type==='string-array':method==='range'?f.type.endsWith('-range')&&r.endTarget:method==='checked'?f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role):method==='text'?f.type!=='boolean':method==='value'&&f.type!=='boolean'&&(target.css||target.id||target.testid||target.placeholder||target.label||['textbox','spinbutton','searchbox','combobox','listbox'].includes(target.role)),where+'.readRole');if(f.type==='string-array')needed(method==='titles'&&!!target.css,where+'.arrayRead');if(f.type.endsWith('-range'))needed(method==='range',where+'.rangeRead');if(r.compare==='label')needed(method!=='checked'&&displayLabels.has(r.parameter),where+'.labelRead');return {...r,locator:target,type:f.type,method,end:r.endTarget?loc(dest.locators,r.endTarget,where+'.readEnd'):null}});
   let wait=null;if(s.waitState!==undefined&&s.waitState!==null){needed(known(s.waitState),where+'.wait');needed(!known(s.waitState.pageRef)||s.waitState.pageRef===dest.id,where+'.waitPage');wait=marker(s.waitState,dest.locators,where+'.wait')}
   if(['click','navigate'].includes(actions[0]?.kind))needed(actions[0].destination||wait,where+'.clickEvidence');
-  stages.push({id:s.id,page,dest,mode:s.mode,actions,reads,wait,timeoutMs,dependsOn:s.dependsOn});
+  stages.push({id:s.id,page,dest,mode:s.mode,actions,reads,wait,timeoutMs,dependsOn:s.dependsOn,reidentify:s.reidentify===true});
  }
  // Final readback covers every declared input, including dependent fields overwritten during navigation.
  needed(stages.some(s=>s.actions.some(a=>a.kind==='navigate'&&a.destination)),'business-plan.navigation');

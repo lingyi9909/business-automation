@@ -58,29 +58,31 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
  }
  function countValue(x){const n=x.count;if(!Number.isInteger(n)||n<0)fail('CLI_OUTPUT_UNSUPPORTED');return n}
  function count(sel){return countValue(invoke(['get','count',sel]))}
- function visible(sel){const v=invoke(['is','visible',sel]).visible;if(typeof v!=='boolean')fail('CLI_OUTPUT_UNSUPPORTED');return v}
+ function visible(sel){let v;try{v=invoke(['is','visible',sel]).visible}catch(e){if(!sel.startsWith('@')&&['CLI_FAILED','CLI_REJECTED'].includes(code(e))&&count(sel)===0)return false;throw e}if(typeof v!=='boolean')fail('CLI_OUTPUT_UNSUPPORTED');return v}
  function unique(sel,optional=false){const n=count(sel);if(n>1)fail('LOCATOR_AMBIGUOUS');if(n===1&&visible(sel))return sel;if(optional)return null;fail('LOCATOR_NOT_FOUND')}
- function resolve(s,l,optional=false,namePattern=null){
+ function resolve(s,l,optional=false,namePattern=null,attributeOnly=false){
   const candidates=[l,...(l.fallback??[]).map(x=>({...x,scope:l.scope}))];
   for(const x of candidates){
-   if(x.scope&&!unique(x.scope,true))continue;
    const css=selectorFor(x);
-   if(css){const r=unique(css,true);if(r)return r;continue}
+   if(css&&x.scope){const rows=batch([['get','count',x.scope],['get','count',css]]);const a=countValue(rows[0]),b=countValue(rows[1]);if(a>1||b>1)fail('LOCATOR_AMBIGUOUS');if(a===1&&b===1&&(attributeOnly||visible(css)))return css;continue}
+   if(x.scope&&!unique(x.scope,true))continue;
+   if(css){if(attributeOnly){const n=count(css);if(n>1)fail('LOCATOR_AMBIGUOUS');if(n===1)return css;continue}const r=unique(css,true);if(r)return r;continue}
    if(x.scope){
     const sc=scopedCapture(x.scope),hits=scopedRefs(sc).filter(([,r])=>match(r,x));
-    const seen=hits.map(([id])=>'@'+id).filter(visible);if(seen.length>1)fail('LOCATOR_AMBIGUOUS');if(seen.length===1)return seen[0];
+    const seen=hits.map(([id])=>'@'+id).filter(r=>attributeOnly||visible(r));if(seen.length>1)fail('LOCATOR_AMBIGUOUS');if(seen.length===1)return seen[0];
    }else{const r=target(s,x,true,namePattern);if(r)return r}
   }
   if(optional)return null;fail('LOCATOR_NOT_FOUND');
  }
  function features(s,list){for(const l of list)resolve(s,l)}
+ function pageReady(p){return !p.readyScope||!!unique(p.readyScope,true)}
  function predicate(s,m){
   const r=resolve(s,m.locator,true,m.namePattern);
   // Exact passive tree observations are valid even when the CLI does not assign a ref.
   // A missing ref never authorizes a write or actual visible/enabled/text state read.
   const passive=()=>!m.namePattern&&!m.locator.scope&&!selectorFor(m.locator)&&snapshotNodes(s).some(n=>match(n,m.locator));
   if(m.expected==='absent')return r===null&&!passive();
-  if(!r)return passiveStates.has(m.expected)&&passive();
+  if(!r)return m.expected==='hidden'||passiveStates.has(m.expected)&&passive();
   if(passiveStates.has(m.expected))return true;
   if(m.expected==='text-match'){const v=invoke(['get','text',r]).text;if(typeof v!=='string'||v.length>1024)fail('CLI_OUTPUT_UNSUPPORTED');return m.pattern.test(v)}
   const property=['checked','unchecked'].includes(m.expected)?'checked':['enabled','disabled'].includes(m.expected)?'enabled':'visible';
@@ -100,7 +102,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   const until=Math.min(deadline,clock()+limit);
   for(let i=0;i<=Math.ceil(limit/200);i++){
    if(clock()>=until)break;const s=capture();verify?.(s);
-   if((!page||page.features.every(l=>resolve(s,l,true)!==null))&&predicate(s,m))return s;
+   if((!page||pageReady(page)&&page.features.every(l=>resolve(s,l,true)!==null))&&predicate(s,m))return s;
    if(clock()>=until)break;await pause(Math.min(200,Math.max(1,until-clock())))
   }
   fail('STATE_TIMEOUT')
@@ -108,9 +110,42 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
  async function waitPage(p,verify){
   const until=deadline;
   for(let i=0;i<300&&clock()<until;i++){
-   const s=capture();verify?.(s);if(p.features.every(l=>resolve(s,l,true)!==null))return s;
+   const s=capture();verify?.(s);if(pageReady(p)&&p.features.every(l=>resolve(s,l,true)!==null))return s;
    await pause(Math.min(200,Math.max(1,until-clock())))
   }fail('PAGE_FEATURE_MISMATCH')
+ }
+ async function closeOverlay(s,stage){
+  const a=stage.actions[0],source=stage.page;
+  const sel=stage.wait&&selectorFor(stage.wait.locator);
+  if(!source.readyScope||!source.scope||a.overlay!=='close'&&sel!==source.scope)fail('CONFIG_INCOMPLETE','overlay.close');
+  report.metrics.overlayTransitions??=[];
+  const record={stage:stage.id,attempts:0,observations:[]};report.metrics.overlayTransitions.push(record);
+  for(let attempt=0;attempt<3;attempt++){
+   if(!scopeOpen(source.scope))return;
+   // Never dispatch into an entering or leaving overlay. Observe actual state.
+   const settled=await poll(()=>!scopeOpen(source.scope)?'hidden':pageReady(source)?'ready':null,'OVERLAY_TRANSITION_UNCERTAIN');
+   if(settled==='hidden')return;
+   const full=capture(),r=resolve(full,a.locator);const enabled=invoke(['is','enabled',r]).enabled;
+   if(enabled!==true)fail('OVERLAY_CLOSE_DISABLED');
+   guardWrite(full);
+   record.attempts++;
+   try{invoke(['click',r])}catch(e){if(!['CLI_FAILED','CLI_REJECTED'].includes(code(e)))throw e;record.observations.push(code(e))}
+   // Allow motion to settle, but avoid long native waits on an unacknowledged click.
+   // A second click is allowed only on a still visible and settled close control.
+   const until=Math.min(deadline,clock()+1200);
+   let moving=false;
+   while(clock()<until){
+    if(!scopeOpen(source.scope)){record.observations.push('HIDDEN');return}
+    const ready=pageReady(source);if(!ready)moving=true;
+    if(record.observations.at(-1)!==(ready?'VISIBLE_READY':'VISIBLE_MOVING'))record.observations.push(ready?'VISIBLE_READY':'VISIBLE_MOVING');
+    await pause(80);
+   }
+   if(moving){
+    await poll(()=>!scopeOpen(source.scope)?'hidden':pageReady(source)?'ready':null,'OVERLAY_TRANSITION_UNCERTAIN');
+    if(!scopeOpen(source.scope))return;
+   }
+  }
+  fail('OVERLAY_CLOSE_UNCONFIRMED');
  }
  function guardWrite(s){if(scope(invoke(['get','url']))!==s.url)fail('PAGE_CHANGED_BEFORE_WRITE')}
  function guardedBatch(s,cs){guardWrite(s);const results=batch(cs);if(scope(invoke(['get','url']))!==s.url)fail('PAGE_CHANGED_AFTER_WRITE');return results}
@@ -164,9 +199,9 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   }
   fail(error);
  }
- function associatedPopup(a){
+ function associatedPopup(a,s){
   const d=a.dynamic;if(!d.association)return d.scope;
-  const css=selectorFor(d.association);let ref;if(css){const n=count(css);if(n>1)fail('LOCATOR_AMBIGUOUS');if(n!==1)return null;ref=css}else ref=resolve(capture(),d.association,true);if(!ref)return null;const id=invoke(['get','attr',ref,'aria-controls']).value;
+  const css=selectorFor(d.association);let ref;if(css&&!d.association.fallback){const n=count(css);if(n>1)fail('LOCATOR_AMBIGUOUS');if(n!==1)return null;ref=css}else ref=resolve(d.association.scope?s:capture(),d.association,true,null,true);if(!ref)return null;const id=invoke(['get','attr',ref,'aria-controls']).value;
   if(typeof id!=='string'||!/^[a-zA-Z0-9_-]+$/.test(id))return null;
   return d.scope+':has([id="'+id+'"])';
  }
@@ -187,17 +222,17 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   for(const label of labels){
    where=a.target+'.open';
    let full=s;checkSession(full);
-   const owned=associatedPopup(a);
+   const owned=associatedPopup(a,full);
    if(!owned||!scopeOpen(owned)){if(scopeOpen(d.scope))fail('DROPDOWN_FOREIGN_OPEN');const ref=resolve(full,a.locator);invoke(['scrollintoview',ref]);guardWrite(full);invoke(['click',ref])}
-   const popup=await poll(()=>{const p=associatedPopup(a);return p&&scopeOpen(p)?p:null},'DROPDOWN_SCOPE_NOT_FOUND');
+   const popup=await poll(()=>{const p=associatedPopup(a,full);return p&&scopeOpen(p)?p:null},'DROPDOWN_SCOPE_NOT_FOUND');
    if(d.search){where=a.target+'.search';const full=capture();checkSession(full);const r=resolve(full,d.search);guardedBatch(full,[['fill',r,label]]);}
    where=a.target+'.option';let found=null;
    const selector=popup+' '+d.optionCss+'[title='+JSON.stringify(label)+']';
    for(let step=0;step<= (d.maxScroll??0);step++){
-    for(let i=0;i< (d.scrollCss?3:20);i++){const counts=batch([['get','count',popup],['get','count',selector]]);if(countValue(counts[0])!==1)fail('DROPDOWN_SCOPE_LOST');const n=countValue(counts[1]);if(n>1)fail('DROPDOWN_OPTION_AMBIGUOUS');if(n===1&&visible(selector)){found=selector;break}await pause(120)}
+    for(let i=0;i< (d.scrollCss?1:20);i++){const counts=batch([['get','count',popup],['get','count',selector]]);if(countValue(counts[0])!==1)fail('DROPDOWN_SCOPE_LOST');const n=countValue(counts[1]);if(n>1)fail('DROPDOWN_OPTION_AMBIGUOUS');if(n===1&&visible(selector)){found=selector;break}await pause(120)}
     if(found)break;
     if(!d.scrollCss||step===(d.maxScroll??0))break;
-    const scroll=popup+' '+d.scrollCss;unique(scroll);invoke(['scroll','down','96','-s',scroll]);
+    const scroll=popup+' '+d.scrollCss;unique(scroll);invoke(['scroll','down',String(d.scrollStep??96),'-s',scroll]);await pause(100);
    }
    if(!found)fail('DROPDOWN_OPTION_NOT_FOUND');
    if(d.strategy==='keyboard'){
@@ -247,36 +282,62 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
  async function picker(s,a){
   const p=a.picker,raw=input.data[a.parameter],values=Array.isArray(raw)?raw:[raw],locs=[a.locator,p.end];
   if(p.mode==='input'){
+   if(p.scope&&scopeOpen(p.scope))fail('POPUP_FOREIGN_OPEN');
    for(let i=0;i<values.length;i++){const r=resolve(capture(),locs[i]);invoke(['scrollintoview',r]);invoke(['fill',r,pickerText(values[i])]);batch([['focus',r],['press',p.commit??'Tab']])}
    if(p.scope)await poll(()=>!scopeOpen(p.scope)?true:null,'PICKER_NOT_CLOSED');return
   }
   const pop=p.scope;
-  const open=async l=>{if(!scopeOpen(pop)){const r=resolve(capture(),l);invoke(['scrollintoview',r]);invoke(['click',r])}await poll(()=>scopeOpen(pop)?true:null,'PICKER_SCOPE_NOT_FOUND');await pause(180)};
-  async function selectDate(date){
+  if(scopeOpen(pop))fail('POPUP_FOREIGN_OPEN');
+  const ownerFor=l=>p.ownerCss?selectorFor({css:p.ownerCss,scope:l.scope}):null;
+  const confirmOwner=l=>{if(!scopeOpen(pop))fail('POPUP_SCOPE_LOST');const owner=ownerFor(l);if(owner&&!unique(owner,true))fail('POPUP_OWNER_UNCONFIRMED')};
+  let owned=false;
+  const open=async l=>{
+   if(scopeOpen(pop)){if(!owned)fail('POPUP_FOREIGN_OPEN')}
+   else {const full=capture();checkSession(full);const r=resolve(full,l);guardWrite(full);invoke(['scrollintoview',r]);invoke(['click',r]);owned=true}
+   await poll(()=>scopeOpen(pop)?true:null,'PICKER_SCOPE_NOT_FOUND');
+   if(p.ownerCss)await poll(()=>unique(selectorFor({css:p.ownerCss,scope:l.scope}),true),'POPUP_OWNER_UNCONFIRMED');
+   await pause(180)
+  };
+  async function selectDate(date,owner){
    const goal=date.slice(0,7),months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
    for(let i=0;i<150;i++){
     const cell=pop+' td[title="'+date+'"].ant-picker-cell-in-view:not(.ant-picker-cell-disabled)';
-    if(count(cell)===1&&visible(cell)){cssClick(cell);return}
-    if(count(cell)>1)fail('LOCATOR_AMBIGUOUS');
+    const cells=count(cell);
+    if(cells===1&&visible(cell)){confirmOwner(owner);invoke(['scrollintoview',cell]);invoke(['click',cell]);return}
+    if(cells>1)fail('LOCATOR_AMBIGUOUS');
     where=a.target+'.date.header';const ym=unique(pop+' .ant-picker-date-panel .ant-picker-header-view'),text=invoke(['get','text',ym]).text,m=text.match(/([A-Za-z]{3})\s*(\d{4})/);
     if(!m||!months.includes(m[1]))fail('PICKER_MONTH_UNSUPPORTED');
     const current=m[2]+'-'+String(months.indexOf(m[1])+1).padStart(2,'0');
-    if(current===goal)fail('PICKER_DATE_DISABLED_OR_MISSING');
+    if(current===goal){if(count(pop+' td[title="'+date+'"].ant-picker-cell-in-view.ant-picker-cell-disabled')===1)fail('PICKER_DATE_DISABLED');fail('PICKER_DATE_DISABLED_OR_MISSING')}
     const delta=(Number(goal.slice(0,4))-Number(current.slice(0,4)))*12+Number(goal.slice(5))-Number(current.slice(5));
-    where=a.target+'.date.navigate';cssClick(pop+' .ant-picker-date-panel '+(delta>=12?'.ant-picker-header-super-next-btn':delta<=-12?'.ant-picker-header-super-prev-btn':delta>0?'.ant-picker-header-next-btn':'.ant-picker-header-prev-btn'));
+    where=a.target+'.date.navigate';confirmOwner(owner);cssClick(pop+' .ant-picker-date-panel '+(delta>=12?'.ant-picker-header-super-next-btn':delta<=-12?'.ant-picker-header-super-prev-btn':delta>0?'.ant-picker-header-next-btn':'.ant-picker-header-prev-btn'));
     await pause(100);
    }fail('PICKER_DATE_LIMIT');
   }
-  async function selectTime(time){
+  async function selectTime(time,owner){
+   confirmOwner(owner);
    const parts=time.split(':');for(let i=0;i<3;i++){
     const sel=pop+' .ant-picker-time-panel-column[data-type="'+['hour','minute','second'][i]+'"] li[data-value="'+Number(parts[i]??0)+'"]:not(.ant-picker-time-panel-cell-disabled)';
-    where=a.target+'.time.'+['hour','minute','second'][i];const r=unique(sel);invoke(['scrollintoview',r]);await pause(180);invoke(['click',r]);await pause(400)
+    where=a.target+'.time.'+['hour','minute','second'][i];
+    const selected=sel+'.ant-picker-time-panel-cell-selected';
+    if(count(sel)===0&&count(sel.replace(':not(.ant-picker-time-panel-cell-disabled)','.ant-picker-time-panel-cell-disabled'))===1)fail('PICKER_TIME_DISABLED');
+    if(count(selected)===1)continue;
+    let chosen=false;
+    for(let attempt=0;attempt<3;attempt++){
+     confirmOwner(owner);const r=unique(sel);invoke(['scrollintoview',r]);await pause(100);
+     if(count(selected)===1){chosen=true;break}
+     try{invoke(['click',r])}catch(e){if(!['CLI_FAILED','CLI_REJECTED'].includes(code(e)))throw e}
+     const end=Math.min(deadline,clock()+700);
+     while(clock()<end){if(count(selected)===1){chosen=true;break}await pause(80)}
+     if(chosen)break;
+    }
+    if(!chosen)fail('PICKER_TIME_SELECTION_UNCONFIRMED')
    }
    where=a.target+'.time.confirm';
    const confirm=pop+' .ant-picker-ok button:not([disabled])';
    for(let attempt=0;attempt<3;attempt++){
     if(!scopeOpen(pop))return;
-    const r=await poll(()=>unique(confirm,true),'PICKER_CONFIRM_DISABLED');
+    confirmOwner(owner);const r=await poll(()=>unique(confirm,true),'PICKER_CONFIRM_DISABLED');
     invoke(['scrollintoview',r]);await pause(300);
     if(!scopeOpen(pop))return;
     try{invoke(['click',unique(confirm)]);await pause(250);return}catch(e){
@@ -287,8 +348,8 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   }
   for(let i=0;i<values.length;i++){
    await open(locs[i]);
-   const v=values[i],parts=v.split('T');if(p.type!=='time')await selectDate(parts[0]);
-   if(p.type==='time'||p.type.startsWith('datetime'))await selectTime(p.type==='time'?v:parts[1]);
+   const v=values[i],parts=v.split('T');if(p.type!=='time')await selectDate(parts[0],locs[i]);
+   if(p.type==='time'||p.type.startsWith('datetime'))await selectTime(p.type==='time'?v:parts[1],locs[i]);
   }
   await poll(()=>!scopeOpen(pop)?true:null,'PICKER_NOT_CLOSED');
  }
@@ -352,7 +413,12 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   checkSession(s);report.login='VERIFIED';
   for(let i=0;i<compiled.stages.length;i++){
    const stage=compiled.stages[i];report.phase=stage.id;where='page';deadline=clock()+stage.timeoutMs;
-   s=capture();checkSession(s);features(s,stage.page.features);
+   // The preceding stage has already captured and checked its destination. Reuse
+   // that evidence only within the same explicitly scoped view, with fresh feature
+   // and URL checks; scoped role locators always capture their own current subtree.
+   const reuse=i>0&&!stage.reidentify&&!!stage.page.scope&&compiled.stages[i-1].dest.id===stage.page.id;
+   if(!reuse)s=capture();else {guardWrite(s);report.metrics.reusedSnapshots=(report.metrics.reusedSnapshots??0)+1}
+   checkSession(s);features(s,stage.page.features);
    const navigation=opClick(stage.actions[0]);
    if(!stage.dependsOn.every(d=>report.completedStages.includes(d)))fail('STAGE_DEPENDENCY_MISSING');
    const active=stage.actions.filter(a=>!(writes.has(a.kind)||a.kind==='choose')||own(input.data,a.parameter));
@@ -376,7 +442,8 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
       if(command[0]==='fill'&&command[2]==='')return [['focus',command[1]],['press','End'],['press','Shift+Home'],['press','Backspace']];
       return [command];
      });where=first.target??first.parameter??'dispatch';
-     if(stage.mode==='batch'||groups[0].length>1){
+     if(first.kind==='click'&&stage.page.readyScope&&(first.overlay==='close'||stage.wait?.expected==='absent'&&selectorFor(stage.wait.locator)===stage.page.scope)){await closeOverlay(s,stage)}
+     else if(stage.mode==='batch'||groups[0].length>1){
       let commands=[];for(const group of groups){if(commands.length+group.length>64){guardedBatch(s,commands);commands=[]}commands.push(...group)}if(commands.length)guardedBatch(s,commands);
      }else {guardWrite(s);invoke(groups[0][0])}
     }

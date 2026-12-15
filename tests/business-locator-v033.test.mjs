@@ -58,3 +58,23 @@ test('R41 range read requires both endpoints',t=>{
  const x=fixture(t);x.patch(a=>{a.stages.find(s=>s.id==='pick-range').reads[0].method='value'});
  assert.throws(x.load,{message:'CONFIG_INCOMPLETE'});
 });
+
+test('R45 anonymous locator inherits page scope through draft and compile',t=>{
+ const x=fixture(t);x.patch(a=>{a.pages.find(p=>p.id==='form').locators.orgInput={role:'combobox',name:''}});
+ assert.equal(x.load().stages.find(s=>s.id==='choose-org').actions[0].dynamic.association.scope,scoped);
+});
+test('R45 field scope composes with page scope',t=>{
+ const x=fixture(t);x.patch(a=>{a.pages.find(p=>p.id==='form').locators.orgInput={role:'combobox',name:'',scope:'.ant-form-item:has(label[title="机构名称"])'}});
+ assert.equal(x.load().stages.find(s=>s.id==='choose-org').actions[0].dynamic.association.scope,scoped+' .ant-form-item:has(label[title="机构名称"])');
+});
+test('R45 anonymous fallback inherits effective field scope',t=>{
+ const x=fixture(t);x.patch(a=>{a.pages.find(p=>p.id==='form').locators.orgInput={css:'.missing',role:'combobox',scope:'.ant-form-item:has(label[title="机构名称"])',fallback:[{role:'combobox',name:''}]}});
+ const loc=x.load().stages.find(s=>s.id==='choose-org').actions[0].dynamic.association;
+ assert.ok(locatorOk(loc));assert.equal(loc.scope,scoped+' .ant-form-item:has(label[title="机构名称"])');assert.equal(loc.fallback[0].name,'');
+});
+
+test('R45 sibling relative selectors cannot escape inherited scope',()=>{
+ assert.equal(locatorOk({css:'+ .foreign'},scoped),false);
+ assert.equal(locatorOk({css:'input',scope:'~ .foreign'},scoped),false);
+ assert.equal(locatorOk({css:'.missing',scope:scoped,fallback:[{css:'+ .foreign'}]}),false);
+});
