@@ -4,7 +4,7 @@
 
 ## 1. 运行边界
 
-仍使用原 business-knowledge-compile → compileStages → runBusiness → nativeTransport。V2 仅可结构检查、编译，普通业务 inspect/run/logout 不开放，候选证据准入与稳定生效待 M4。实际 M3 验收通过隔离虚构 fixture 调用同一执行器，不增加普通入口的测试绕过。独立认证沿用 M2 的证据、摘要、地址、版本和会话回执。编译版本 v2-m3.1，新的 V2 planDigest 对应确切闭包和 IR；旧 V2 确认摘要不能直接沿用。V1 十文件摘要、资产根和原 IR 保持兼容。
+仍使用原 business-knowledge-compile → compileStages → runBusiness → nativeTransport。V2 仅可结构检查、编译，普通业务 inspect/run/logout 不开放，候选证据准入与稳定生效待 M4。实际 M3 验收通过隔离虚构 fixture 调用同一执行器，不增加普通入口的测试绕过。独立认证沿用 M2 的证据、摘要、地址、版本和会话回执。编译版本 v2-m3.2（R64），新的 V2 planDigest 对应确切闭包和 IR；旧 V2 确认摘要不能直接沿用。V1 十文件摘要、资产根和原 IR 保持兼容。
 
 查看实际本地资产路径：
 
@@ -35,6 +35,8 @@ values.queryMode=input/mapped 与 matchMode=input/mapped/code-name 独立，映�
 ## 4. 观察字段及行
 
 write 字段执行实际组件策略并立即回读；observe 不引用写组件，纯观察阶段，无 fill/select/check。expected.source=literal/input/mapped；expectedInputs 与 lookupInputs 放在本次 stdin businessData 中，不写表单、不独立计入最终字段。缺失或映射错误在 open 前停止。observe 按实际 value/text/checked 等及 settled marker 轮询，依赖已完成且已回读。旧值即便相同，有已知待处理联动时仍需实际就绪或变化证据。最终全字段重新实际回读，观察漂移失败。实际报告不保存真实字段值。
+
+**R64 联动观察门禁：** 按观察字段的直接、传递写入祖先，在每个实际父写入阶段前保存实际回读基线。已绑定行别名重新验证唯一行身份并仅在该行内读取；尚未绑定/不在当前页为 UNCOLLECTED，稳定 CSS 唯一作用域内确证零匹配为 ABSENT，隐藏/不可识别为 UNAVAILABLE，存在则为 PRESENT 且记录是否匹配及 settled 状态。缺失基线不是完成证据。实际父字段无变化仅在目标及声明回读一致的简单写入或现有下拉已选中路径中证明，不重复写入。单个实际变化祖先需要实际值变化、确证不存在后出现或新 settled marker 转换；多个实际变化祖先要求可信的聚合 settled marker 新转换（不能将单次值变化归因于全部父字段）。已验证的静态观察/无变化父字段仍只要求实际值及配置的 settled 条件。缺少完成证据有界停止；不增加固定延时。观察完成前不允许依赖写入，最后仍实际回读每字段及保护旧行。报告 metrics.observationBaselines、observationEvidence、unchangedParents 不记录真实值。
 
 add-row 只点击一次；紧接 wait-row，实际表格唯一、行身份集合只多一个，旧身份不变，绑定 runtime alias。表格行范围根据实际稳定键而非 ordinal 定位。attribute-difference、cell-text-difference、unique-feature 均以实际 UI 读取为依据；cell-text/feature 识别需要能够通过原生 DOM 读取得到可安全表达的稳定 row handle（data-row-key 或 data-testid）；无稳定 handle、虚拟不完整集合等明确 STOP。仅在 wait-row 有界等待期间发现 count 在读取前后变化时重新读取集合，不重新点击新增；稳定集合仍无法识别则停止。读取 native get html 仅用于提取渲染 DOM 的候选安全属性，随后实际 count/visibility/单元格文本确认，不读取 React 内部状态，不修改 DOM，不持久保存 @eN。已有行 row-click 同样通过精确键或声明的 lookupInputs。行字段目前支持稳定 fill/select/check/uncheck 及可读观察；复杂 row 内动态组件/独立 wait 仍不支持，编译拒绝。实际新增行字段最终重新定位；已知旧行的对应字段值新增前后逐一实际读取比对，不声称所有未知字段已覆盖。
 

@@ -3,7 +3,7 @@
 import {resolveKnowledge,canonicalHash} from './business-knowledge.mjs';
 import {joinScope,scopedLocator,locatorOk,selectorFor,cssOk} from './business-locator.mjs';
 import {compileStages,fail} from './business-runtime-assets.mjs';
-const VERSION='v2-m3.1';
+const VERSION='v2-m3.2';
 const need=(v,code='KNOWLEDGE_LOWERING_INVALID',detail)=>{if(!v)fail(code,detail)};
 const unsupported=detail=>fail('KNOWLEDGE_STRATEGY_NOT_IMPLEMENTED',detail);
 const key=r=>r.kind+':'+r.id;

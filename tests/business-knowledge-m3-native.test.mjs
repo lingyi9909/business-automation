@@ -114,3 +114,150 @@ for(const scenario of ['name-match','old-value','already-selected'])test('M3 act
  const f=await fixture(t,id,0,scenario,'attribute-difference',(ex,data)=>subset(ex,data,id,ids,{mutate:(b,e,d)=>{if(scenario==='name-match'){d.active='Synthetic Alpha';b.fields[0].values.codeName.inputPart='name'}}}));
  let r;try{r=await runBusiness(f.c,f.request,f.options);console.log('M3_TARGETED '+scenario+' '+JSON.stringify(r));assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.equal(r.fields.filter(x=>x.final&&x.result==='VERIFIED').length,ids.length);if(scenario==='already-selected'){assert.equal(r.metrics.selectCommits?.length??0,0);assert.equal(r.metrics.selectFallbacks?.length??0,0)}}finally{if(r?.session)f.close(r.session)}
 });
+
+// R64: every observation uses the newly resolved actual row, not a page-global
+// selector. Original rows retain their own read-only values and controls.
+function rowObservePlan(ex,data,scenario){
+ const b=ex.assets.find(a=>a.kind==='business'&&a.id==='register-a').data;
+ b.fields=b.fields.filter(f=>['line-name','line-amount'].includes(f.id));
+ const parent2=['r64-multi-noop','r64-multi-marker'].includes(scenario);
+ const transitive=scenario.startsWith('r64-transitive-');
+ const marker=['r64-marker','r64-multi-marker','r64-noop'].includes(scenario);
+ const obs=(id,css,expected,dependsOn,settled=false)=>({id,type:'string',mode:'observe',rowRef:'new-detail',dependsOn,observation:{locator:{css,role:'textbox'},method:'value',expected:{source:'literal',expected},timeoutMs:4500,...(settled?{settled:{locator:{testid:'line-settled'},expected:'visible'}}:{})},verification:{gaps:['synthetic row observation']}});
+ const order=['line-name'];
+ if(parent2){b.fields.push({...structuredClone(b.fields.find(f=>f.id==='line-name')),id:'line-other',slots:{control:{css:'.line-other',role:'textbox'}}});data['line-other']=scenario==='r64-multi-noop'?'Existing parent':'Changed parent';order.push('line-other')}
+ if(transitive){b.fields.push(obs('line-mid','.line-mid','Expected mid',['line-name']));order.push('line-mid')}
+ b.fields.push(obs('line-linked','.line-linked','Expected',transitive?['line-mid']:parent2?['line-name','line-other']:['line-name'],marker));
+ b.fields.find(f=>f.id==='line-amount').dependsOn=['line-linked'];order.push('line-linked','line-amount');
+ b.stages=b.stages.filter(s=>['add-row','wait-row'].includes(s.kind));
+ const page=b.preparePage;
+ for(const id of order)b.stages.push({id,kind:'field',page,field:id,dependsOn:[],timeoutMs:15000});
+ b.stages.push({id:'verify',kind:'final-readback',page,fields:order,dependsOn:[],timeoutMs:15000});
+ for(const k of Object.keys(data))if(!order.includes(k))delete data[k]
+}
+const rowCases=[
+ ['r64-normal',true,'VALUE_TRANSITION','PRESENT',false],
+ ['r64-stale',false,null,'PRESENT',true],
+ ['r64-wrong',false,null,'PRESENT',true],
+ ['r64-rerender',true,'VALUE_TRANSITION','PRESENT',false],
+ ['r64-absent',true,'VALUE_TRANSITION','ABSENT',null],
+ ['r64-marker',true,'SETTLED_TRANSITION','PRESENT',true],
+ ['r64-noop',true,'NO_PARENT_CHANGE',null,null],
+ ['r64-multi-noop',false,null,'PRESENT',true],
+ ['r64-multi-marker',true,'SETTLED_TRANSITION','PRESENT',true],
+ ['r64-transitive-good',true,'VALUE_TRANSITION','PRESENT',false],
+ ['r64-transitive-bad',false,null,'PRESENT',true],
+ ['r64-final-drift',false,'VALUE_TRANSITION','PRESENT',false]
+];
+for(const [scenario,success,evidence,baseline,matched] of rowCases)test('R64 actual row observe '+scenario,{skip:!cli||process.env.BA_R64_R65!=='1',timeout:120000},async t=>{
+ const f=await fixture(t,'a',0,scenario,'attribute-difference',(ex,data)=>rowObservePlan(ex,data,scenario));
+ let proof,readError;
+ const observeUI=native=>{
+  const get=(what,sel)=>native.invoke(['get',what,sel],5000)[what],row=key=>'[data-testid="details"] [data-row-key="'+key+'"] ';
+  const value=(key,sel)=>get('value',row(key)+sel);
+  proof={linked:value('new-c','.line-linked'),name:value('new-c','.line-name'),amount:value('new-c','.line-amount input'),changes:get('text',row('new-c')+'.line-changes'),oldA:value('old-a','.line-linked'),oldB:value('old-b','.line-linked'),oldNameA:value('old-a','.line-name'),oldNameB:value('old-b','.line-name'),oldAmountA:value('old-a','.line-amount input'),oldAmountB:value('old-b','.line-amount input'),list:get('value','section[data-testid="list"] input'),rows:get('count','[data-testid="details"] .ant-table-row')};
+ };
+ const monitored=o=>{const native=transport(o);return {...native,invoke(cmd,ms){if(cmd[0]==='close')try{observeUI(native)}catch(e){readError=e.code??'UNKNOWN'}return native.invoke(cmd,ms)}}};
+ let r;try{
+  r=await runBusiness(f.c,f.request,{createTransport:monitored});
+  if(r.status==='FORM_READY'){const p=transport({address:f.address,origin:new URL(f.address).origin,session:r.session,metrics:{cliCalls:0,browserCommands:0,cliElapsedMs:0,snapshots:0,batches:0}});try{observeUI(p)}finally{p.dispose()}}
+  console.log('R64_ROW '+scenario+' '+JSON.stringify({status:r.status,failedStep:r.failedStep,writes:r.writes,fields:r.fields,baselines:r.metrics.observationBaselines??[],evidence:r.metrics.observationEvidence??[],unchanged:r.metrics.unchangedParents??[],proof,readError,programElapsedMs:r.programElapsedMs,metrics:r.metrics,modelCalls:r.modelCallsFromProgram}));
+  assert.equal(r.status,success?'FORM_READY':'STOPPED',JSON.stringify(r.failedStep));assert.equal(readError,undefined);assert.equal(r.modelCallsFromProgram,0);assert.equal(r.agentCliCalls,0);assert.equal(r.submissionAuthorized,false);
+  assert.equal(proof.list,'list original');assert.equal(proof.rows,3);assert.equal(proof.oldA,'Original linked');assert.equal(proof.oldB,'Original linked');assert.equal(proof.oldNameA,'original-a');assert.equal(proof.oldNameB,'original-b');assert.equal(proof.oldAmountA,'11');assert.equal(proof.oldAmountB,'22');
+  const bases=(r.metrics.observationBaselines??[]).filter(x=>x.parameter==='line-linked'),ev=(r.metrics.observationEvidence??[]).find(x=>x.parameter==='line-linked');
+  if(baseline){assert.equal(bases[0]?.state,baseline);assert.equal(bases[0]?.matched,matched)}else assert.equal(bases.length,0);
+  if(evidence)assert.equal(ev?.evidence,evidence);else assert.equal(ev,undefined);
+  if(success){assert.equal(proof.linked,'Expected');assert.equal(proof.amount,'40');assert.equal(r.fields.filter(x=>x.final&&x.result==='VERIFIED').length,f.c.fields.size)}
+  else{assert.equal(r.failedStep.code,'OBSERVATION_VALUE_MISMATCH');if(scenario!=='r64-final-drift'){assert.equal(proof.amount,'0');assert.ok(!r.writes.some(w=>w.parameter==='line-amount'))}else{assert.equal(proof.linked,'Wrong after amount');assert.ok(r.writes.some(w=>w.parameter==='line-amount'))}}
+  if(scenario==='r64-noop'){assert.equal(proof.changes,'0');assert.ok(!r.writes.some(w=>w.parameter==='line-name'))}
+  if(scenario==='r64-multi-noop'){assert.equal(bases.length,1);assert.ok(r.metrics.unchangedParents.some(x=>x.parameter==='line-other'));assert.ok(!r.writes.some(w=>w.parameter==='line-other'))}
+  if(scenario==='r64-multi-marker'){assert.equal(bases.length,2);assert.deepEqual(new Set(ev.changedParents),new Set(['line-name','line-other']))}
+  if(scenario.startsWith('r64-transitive-')){assert.ok(bases[0].parents.includes('line-name'));assert.ok(r.metrics.observationEvidence.some(x=>x.parameter==='line-mid'))}
+ }finally{if(r?.session)f.close(r.session)}
+});
+
+// R65: the proof is the actual modal contents before the runner closes it,
+// not the button text, inferred row key or fixture state.
+const existingCases=[
+ ['key-middle','attribute','two','',false,'two | Record Beta | ID-B'],
+ ['key-reordered','attribute','three','',true,'three | Record Gamma | ID-C'],
+ ['text-middle','cell-text','Record Beta','',false,'two | Record Beta | ID-B'],
+ ['text-reordered','cell-text','Record Alpha','',true,'one | Record Alpha | ID-A'],
+ ['duplicate-key','attribute','two','r65-duplicate-key',false,'ROW_IDENTITY_AMBIGUOUS'],
+ ['duplicate-text','cell-text','Record Beta','r65-duplicate-text',false,'ROW_IDENTITY_AMBIGUOUS'],
+ ['missing-key','attribute','missing','',false,'ROW_NOT_FOUND'],
+ ['missing-text','cell-text','Missing record','',false,'ROW_NOT_FOUND'],
+ ['unidentified','attribute','two','r65-unidentified',false,'ROW_IDENTITY_UNSUPPORTED']
+];
+for(const [label,keyMode,key,fault,reorder,expected] of existingCases)test('R65 actual row click '+label,{skip:!cli||process.env.BA_R64_R65!=='1',timeout:120000},async t=>{
+ const f=await fixture(t,'b',0,fault,'attribute-difference',(ex,data)=>{
+  const b=ex.assets.find(a=>a.kind==='business'&&a.id==='register-b').data;
+  b.fields=b.fields.filter(x=>x.id==='name');b.stages=b.stages.filter(x=>x.kind==='field'&&x.field==='name'||x.kind==='final-readback');b.stages.at(-1).fields=['name'];delete b.expectedInputs;
+  for(const k of Object.keys(data))if(!['name','record-key'].includes(k))delete data[k];data['record-key']=key;
+  const table=ex.assets.find(a=>a.kind==='page'&&a.id==='table').data,rows=table.rows.existing;
+  if(keyMode==='cell-text'){rows.keyMode='cell-text';delete rows.keyAttribute;rows.keyCellCss='.existing-name'}
+  if(reorder){
+   table.locators.reorder={role:'button',name:'Reorder records'};table.locators['reorder-ready']={testid:'reorder-ready'};
+   const nav=ex.assets.find(a=>a.kind==='navigation'&&a.id==='branch-b').data,idx=nav.steps.findIndex(x=>x.id==='detail'),detail=nav.steps[idx];
+   nav.steps.splice(idx,0,{id:'reorder',kind:'click',from:detail.from,to:detail.from,target:'reorder',wait:{target:'reorder-ready',expected:'visible'},timeoutMs:10000})
+  }
+ });
+ let modalProof,orderProof,opens,actualCount,actionCount,modalVisible=false;
+ const monitored=o=>{const native=transport(o),get=(what,sel)=>native.invoke(['get',what,sel],5000)[what],table='section[data-testid="list"] section[data-testid="table-shell"]';
+  const inspect=()=>{actualCount=get('count',table+' .ant-table-row');actionCount=get('count',table+' .ant-table-row button');opens=get('text',table+' [data-testid="record-opens"]');const selector='.ant-modal:not(.ant-modal-hidden) [data-testid="record-identity"]';if(get('count',selector)===1&&native.invoke(['is','visible',selector],5000).visible===true){modalVisible=true;modalProof=get('text',selector)}};
+  return {...native,invoke(cmd,ms){if(cmd[0]==='close'||cmd[0]==='click'&&get('count',table+' [data-testid="record-opens"]')===1)inspect();const result=native.invoke(cmd,ms);
+   if(cmd[0]==='click'&&get('count',table+' [data-testid="record-opens"]')===1){
+    inspect();if(reorder&&actualCount===3){const html=get('html',table+' .ant-table');orderProof=[...html.matchAll(/<tr\b[^>]*\bdata-row-key="([^"]+)"/g)].map(m=>m[1])}
+   }return result}}
+ };
+ let r;try{
+  r=await runBusiness(f.c,f.request,{createTransport:monitored});
+  const success=expected.includes(' | ');
+  console.log('R65_ROW '+label+' '+JSON.stringify({status:r.status,failedStep:r.failedStep,modalProof,modalVisible,orderProof,opens,actualCount,actionCount,writes:r.writes,modelCalls:r.modelCallsFromProgram,programElapsedMs:r.programElapsedMs,metrics:r.metrics}));
+  assert.equal(r.status,success?'FORM_READY':'STOPPED',JSON.stringify(r.failedStep));assert.equal(actualCount,3);assert.equal(actionCount,3);assert.equal(r.modelCallsFromProgram,0);assert.equal(r.submissionAuthorized,false);
+  if(success){assert.equal(modalVisible,true);assert.equal(modalProof,expected);assert.equal(opens,'1');if(reorder)assert.deepEqual(orderProof,['three','one','two'])}
+  else{assert.equal(r.failedStep.code,expected);assert.equal(opens,'0');assert.equal(modalProof,undefined);assert.equal(r.writes.length,0)}
+ }finally{if(r?.session)f.close(r.session)}
+});
+
+test('R64 uncollected row baseline cannot prove a later matching value',{skip:!cli||process.env.BA_R64_R65!=='1',timeout:120000},async t=>{
+ const f=await fixture(t,'a',0,'r64-unbound','attribute-difference',(ex,data)=>{
+  const b=ex.assets.find(a=>a.kind==='business'&&a.id==='register-a').data;
+  const originalName=structuredClone(b.fields.find(x=>x.id==='name'));
+  const nameValue=data.name;rowObservePlan(ex,data,'r64-unbound');
+  b.fields=b.fields.filter(x=>x.id!=='line-name');b.fields.unshift(originalName);
+  b.fields.find(x=>x.id==='line-linked').dependsOn=['name'];
+  b.stages=b.stages.filter(x=>x.field!=='line-name');b.stages.unshift({id:'name',kind:'field',page:b.preparePage,field:'name',dependsOn:[],timeoutMs:15000});
+  b.stages.at(-1).fields=['name','line-linked','line-amount'];delete data['line-name'];data.name=nameValue
+ });
+ let r;try{
+  r=await runBusiness(f.c,f.request,f.options);console.log('R64_EXTRA uncollected '+JSON.stringify({status:r.status,failedStep:r.failedStep,writes:r.writes,baselines:r.metrics.observationBaselines,evidence:r.metrics.observationEvidence,programElapsedMs:r.programElapsedMs,modelCalls:r.modelCallsFromProgram}));
+  assert.equal(r.status,'STOPPED');assert.equal(r.failedStep.code,'OBSERVATION_VALUE_MISMATCH');assert.equal(r.metrics.observationBaselines[0].state,'UNCOLLECTED');assert.ok(!r.writes.some(w=>w.parameter==='line-amount'));assert.equal(r.modelCallsFromProgram,0)
+ }finally{if(r?.session)f.close(r.session)}
+});
+
+test('R64 already-selected dynamic parent keeps legitimate unchanged observation',{skip:!cli||process.env.BA_R64_R65!=='1',timeout:120000},async t=>{
+ const f=await fixture(t,'b',0,'already-selected','attribute-difference',(ex,data)=>subset(ex,data,'b',['virtual','system-state'],{mutate:b=>{
+  b.fields.find(f=>f.id==='system-state').dependsOn=['virtual'];
+  const st=b.stages.find(s=>s.field==='system-state');b.stages=b.stages.filter(s=>s!==st);b.stages.splice(b.stages.length-1,0,st)
+ }}));
+ let r;try{
+  r=await runBusiness(f.c,f.request,f.options);console.log('R64_EXTRA selected-parent '+JSON.stringify({status:r.status,failedStep:r.failedStep,writes:r.writes,fields:r.fields,baselines:r.metrics.observationBaselines,evidence:r.metrics.observationEvidence,programElapsedMs:r.programElapsedMs,metrics:r.metrics,modelCalls:r.modelCallsFromProgram}));
+  assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.equal(r.metrics.selectCommits?.length??0,0);assert.equal(r.metrics.selectFallbacks?.length??0,0);assert.equal(r.writes.find(w=>w.parameter==='virtual').result,'ALREADY_SELECTED');assert.equal(r.metrics.observationEvidence.find(x=>x.parameter==='system-state').evidence,'NO_PARENT_CHANGE');assert.equal(r.modelCallsFromProgram,0)
+ }finally{if(r?.session)f.close(r.session)}
+});
+
+
+test('R64 already-selected legacy dropdown parent does not invent a write',{skip:!cli||process.env.BA_R64_R65!=='1',timeout:120000},async t=>{
+ const f=await fixture(t,'a',0,'r64-legacy-selected','attribute-difference',(ex,data)=>{
+  const b=ex.assets.find(a=>a.kind==='business'&&a.id==='register-a').data;
+  b.fields=b.fields.filter(x=>x.id==='system-state');b.fields[0].dependsOn=['category'];
+  b.fields.unshift({id:'category',type:'string',mode:'write',required:true,component:{kind:'component',id:'category'},fieldScope:'.ant-form-item:has(label[title="Category"])',slots:{},dependsOn:[],verification:{gaps:['synthetic candidate']}});
+  b.stages=['category','system-state'].map(id=>({id,kind:'field',page:b.preparePage,field:id,dependsOn:[],timeoutMs:15000}));b.stages.push({id:'verify',kind:'final-readback',page:b.preparePage,fields:['category','system-state'],dependsOn:[],timeoutMs:15000});
+  for(const k of Object.keys(data))delete data[k];data.category='Alpha'
+ });
+ let r;try{
+  r=await runBusiness(f.c,f.request,f.options);console.log('R64_EXTRA legacy-selected '+JSON.stringify({status:r.status,failedStep:r.failedStep,writes:r.writes,fields:r.fields,baselines:r.metrics.observationBaselines,evidence:r.metrics.observationEvidence,programElapsedMs:r.programElapsedMs,modelCalls:r.modelCallsFromProgram}));
+  assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.equal(r.writes.find(w=>w.parameter==='category').result,'ALREADY_SELECTED');assert.equal(r.metrics.components.find(x=>x.kind==='dynamic-select').cliKinds.click??0,0);assert.equal(r.metrics.observationEvidence.find(x=>x.parameter==='system-state').evidence,'NO_PARENT_CHANGE');assert.equal(r.modelCallsFromProgram,0)
+ }finally{if(r?.session)f.close(r.session)}
+});

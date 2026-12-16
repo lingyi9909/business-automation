@@ -213,7 +213,17 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   return countValue(rows[0])===expected.length&&rows.slice(1).every(x=>countValue(x)===1)
  }
  // Row aliases contain observed identities, never a persisted snapshot ref or ordinal.
- const rowAliases=new Map(),rowPending=new Map(),verifiedFields=new Set(),observationBaselines=new Map();
+ const rowAliases=new Map(),rowPending=new Map(),verifiedFields=new Set(),observationBaselines=new Map(),parentEffects=new Map();
+ // R64: a dependency may be indirect (write -> observe -> observe).
+ // Capture every relevant ancestor before its write, not just the latest direct parent.
+ const observationPlans=new Map(),observedAncestors=new Set();
+ if(compiled.knowledgeVersion===2){
+  const ancestors=(id,out=new Set())=>{for(const dep of compiled.fields.get(id)?.dependsOn??[]){if(out.has(dep))continue;out.add(dep);ancestors(dep,out)}return out};
+  for(const st of compiled.stages.filter(x=>x.observe))for(const r of st.reads){
+   const parents=[...ancestors(r.parameter)].filter(id=>compiled.fields.get(id)?.mode!=='observe');
+   observationPlans.set(r.parameter,{r,page:st.page,parents});parents.forEach(id=>observedAncestors.add(id))
+  }
+ }
  function rowInventory(s,page,rowSet){
   checkSession(s);if(!pageReady(page))fail('CONTROL_SCOPE_LOST');
   const table=selectorFor(rowSet.table);if(!table||!unique(table,true))fail('ROW_TABLE_NOT_READY');
@@ -285,38 +295,98 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
    if(JSON.stringify(protectRows(s,page,alias,originals))!==JSON.stringify(p.protected))fail('ROW_ORIGINAL_VALUE_CHANGED');
   }
  }
- function readOne(s,r,page){
-  r=bindRow(s,page,r);
+ // "Absent" is evidence only when a scoped native CSS count actually proves
+ // absence. Hidden/unresolved controls and unbound rows are not value changes.
+ function readBound(s,r,optional=false){
   const v=r.observe?input.expected[r.parameter]:input.data[r.parameter];
-  if(r.method==='titles'){const sel=selectorFor(r.locator);if(!sel)fail('CONFIG_INCOMPLETE','titles.selector');return {ok:setMatches(sel,v)}}
-  if(r.method==='range'){const actual=[invoke(['get','value',resolve(s,r.locator)]).value,invoke(['get','value',resolve(capture(),r.end)]).value];return {ok:actual[0]===pickerText(v[0])&&actual[1]===pickerText(v[1]),actual}}
-  const prop=r.method==='checked'?'checked':r.method,actual=invoke([prop==='checked'?'is':'get',prop,resolve(s,r.locator)])[prop];
+  if(r.method==='titles'){const sel=selectorFor(r.locator);if(!sel)fail('CONFIG_INCOMPLETE','titles.selector');return {state:'PRESENT',ok:setMatches(sel,v)}}
+  function locate(l,now){
+   const ref=resolve(now,l,optional);if(ref)return {ref};
+   const css=selectorFor(l);
+   return {state:css&&!l.fallback?.length&&count(css)===0?'ABSENT':'UNAVAILABLE',ok:false}
+  }
+  const first=locate(r.locator,s);if(!first.ref)return first;
+  if(r.method==='range'){
+   const start=invoke(['get','value',first.ref]).value,second=locate(r.end,capture());if(!second.ref)return second;
+   const actual=[start,invoke(['get','value',second.ref]).value];return {state:'PRESENT',ok:actual[0]===pickerText(v[0])&&actual[1]===pickerText(v[1]),actual}
+  }
+  const prop=r.method==='checked'?'checked':r.method,actual=invoke([prop==='checked'?'is':'get',prop,first.ref])[prop];
+  if(typeof actual!==(prop==='checked'?'boolean':'string'))fail('CLI_OUTPUT_UNSUPPORTED');
   const expected=prop==='checked'?v:r.compare==='label'?(compiled.displayLabels.get(r.parameter)?.get(v)??String(v)):String(v);
-  return {ok:r.valueRule?valueMatches(actual,expectedValue(r.valueRule,v)):actual===expected||r.type==='datetime'&&actual===pickerText(v),actual}
+  return {state:'PRESENT',ok:r.valueRule?valueMatches(actual,expectedValue(r.valueRule,v)):actual===expected||r.type==='datetime'&&actual===pickerText(v),actual}
+ }
+ function readOne(s,r,page,optional=false){return readBound(s,bindRow(s,page,r),optional)}
+ function observationSample(s,plan,stagePage){
+  if(plan.page.id!==stagePage.id||plan.r.rowRef&&!rowAliases.has(plan.r.rowRef))return {state:'UNCOLLECTED',ok:false,settled:null};
+  checkSession(s);if(!pageReady(plan.page))fail('CONTROL_SCOPE_LOST');
+  const bound=bindRow(s,plan.page,plan.r);
+  const state=readBound(s,bound,true);report.metrics.readbacks++;
+  return {...state,settled:bound.settled?predicate(capture(),bound.settled):null}
+ }
+ function unchangedParent(s,stage,a){
+  // Only skip a simple write when its actual target AND declared readback agree.
+  // Modern dynamic select performs its own guarded already-selected check.
+  if(!['fill','select','check','uncheck'].includes(a.kind))return false;
+  const r=stage.reads.find(r=>r.parameter===a.parameter);if(!r)return false;
+  const bound=bindRow(s,stage.page,a),ref=resolve(capture(),bound.locator);
+  const boolean=['check','uncheck'].includes(a.kind),actual=invoke(boolean?['is','checked',ref]:['get','value',ref])[boolean?'checked':'value'];
+  const expected=boolean?input.data[a.parameter]:String(input.data[a.parameter]);
+  if(actual!==expected)return false;
+  return readOne(capture(),r,stage.page).ok
+ }
+ function prepareObservations(s,stage,actions){
+  const skipped=new Set(),samples=new Map();
+  for(const a of actions)if(observedAncestors.has(a.parameter)&&unchangedParent(s,stage,a)){
+   skipped.add(a.parameter);parentEffects.set(a.parameter,'UNCHANGED');
+   report.metrics.unchangedParents??=[];report.metrics.unchangedParents.push({stage:stage.id,parameter:a.parameter})
+  }
+  const active=actions.filter(a=>!skipped.has(a.parameter));
+  for(const [id,plan] of observationPlans){
+   const parents=active.filter(a=>plan.parents.includes(a.parameter)).map(a=>a.parameter);if(!parents.length)continue;
+   samples.set(id,{parents,stage:stage.id,...observationSample(capture(),plan,stage.page)})
+  }
+  return {active,samples}
+ }
+ function recordObservationEffects(active,samples,unchanged){
+  for(const a of active)if(observedAncestors.has(a.parameter))parentEffects.set(a.parameter,unchanged.has(a.parameter)?'UNCHANGED':'DISPATCHED');
+  for(const [id,sample] of samples){
+   const parents=sample.parents.filter(p=>!unchanged.has(p));if(!parents.length)continue;
+   const epochs=observationBaselines.get(id)??[];
+   epochs.push({...sample,parents});observationBaselines.set(id,epochs);
+   report.metrics.observationBaselines??=[];report.metrics.observationBaselines.push({stage:sample.stage,parameter:id,parents,state:sample.state,matched:sample.state==='PRESENT'?sample.ok:null,settled:sample.settled})
+  }
  }
  async function observeField(s,stage){
   const r=stage.reads[0],originalDeadline=deadline,end=Math.min(deadline,clock()+r.timeoutMs);
   where=r.parameter;
-  const f=compiled.fields.get(r.parameter);
+  const f=compiled.fields.get(r.parameter),plan=observationPlans.get(r.parameter);
   if(f.dependsOn.some(d=>!verifiedFields.has(d)))fail('DEPENDENCY_NOT_READY');
+  const epochs=observationBaselines.get(r.parameter)??[],last=epochs.at(-1);
+  const changed=plan.parents.filter(p=>parentEffects.get(p)==='DISPATCHED');
+  // A missing capture cannot become a successful baseline. Each actual write
+  // ancestor must have an epoch, including when the row was not yet bound.
+  if(plan.parents.some(p=>!parentEffects.has(p))||changed.some(p=>!epochs.some(e=>e.parents.includes(p))))fail('OBSERVATION_BASELINE_MISSING');
   let sawDifferent=false,sawUnsettled=false;deadline=end;
   try{for(let i=0;i<300&&clock()<end;i++){
    const now=capture();checkSession(now);if(!pageReady(stage.page))fail('CONTROL_SCOPE_LOST');features(now,stage.page.features);
-   const bound=bindRow(now,stage.page,r);
-   const state=readOne(now,r,stage.page);report.metrics.readbacks++;
-   if(!state.ok)sawDifferent=true;
-   const settled=bound.settled?predicate(now,bound.settled):true;
-   if(!settled)sawUnsettled=true;
-   const prior=observationBaselines.get(r.parameter);
-   // When an old value already matched before a parent write, a fresh change
-   // or explicit verified settled marker is needed, not mere visibility.
-   if(state.ok&&settled&&(!prior?.ok||sawDifferent||bound.settled&&(!prior.settled||sawUnsettled))){
-    report.fields.push({stage:report.phase,parameter:r.parameter,result:'VERIFIED',final:false,observe:true});verifiedFields.add(r.parameter);return
+   const bound=bindRow(now,stage.page,r),state=readBound(now,bound,true);report.metrics.readbacks++;
+   if(state.state==='PRESENT'&&!state.ok)sawDifferent=true;
+   const settled=bound.settled?predicate(capture(),bound.settled):true;
+   if(bound.settled&&!settled)sawUnsettled=true;
+   // A fresh settled marker can prove completion even if the value stayed
+   // unchanged. For multiple actual parents, require this aggregate evidence
+   // rather than attributing one observed value transition to every parent.
+   const freshSettled=!!bound.settled&&settled&&(last?.settled===false||sawUnsettled);
+   const freshValue=last?.state==='ABSENT'||last?.state==='PRESENT'&&(!last.ok||sawDifferent);
+   const evidence=!changed.length?'NO_PARENT_CHANGE':freshSettled?'SETTLED_TRANSITION':changed.length===1&&freshValue?'VALUE_TRANSITION':null;
+   if(state.state==='PRESENT'&&state.ok&&settled&&evidence){
+    report.fields.push({stage:report.phase,parameter:r.parameter,result:'VERIFIED',final:false,observe:true,...(r.rowRef?{rowRef:r.rowRef}:{})});verifiedFields.add(r.parameter);
+    report.metrics.observationEvidence??=[];report.metrics.observationEvidence.push({parameter:r.parameter,stage:report.phase,changedParents:changed,evidence});return
    }
    await pause(Math.min(200,Math.max(1,end-clock())))
   }
   }catch(e){if(!['STAGE_TIMEOUT','CLI_TIMEOUT'].includes(code(e))||clock()<end-1)throw e}finally{deadline=originalDeadline}
-  report.fields.push({stage:report.phase,parameter:r.parameter,result:'FAILED',final:false,observe:true});fail('OBSERVATION_VALUE_MISMATCH')
+  report.fields.push({stage:report.phase,parameter:r.parameter,result:'FAILED',final:false,observe:true,...(r.rowRef?{rowRef:r.rowRef}:{})});fail('OBSERVATION_VALUE_MISMATCH')
  }
  function checkReads(s,reads,final=false,page=null){
   const active=reads.filter(r=>r.observe||own(input.data,r.parameter));if(!active.length)return;
@@ -417,7 +487,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   };
   const marker=k=>m.markers[k]&&resolve(capture(),m.markers[k],true)!==null;
   const checkedInput=(now,checkValue=true)=>{const r=inputControl(now);if(checkValue&&invoke(['get','value',r]).value!==want.query)fail('DROPDOWN_SEARCH_VALUE_MISMATCH');return r};
-  let now=guard();if(good()){if(count(d.scope))fail('DROPDOWN_FOREIGN_OPEN');return}
+  let now=guard();if(good()){if(count(d.scope))fail('DROPDOWN_FOREIGN_OPEN');return false}
   const before=selectedValue();
   const exact=m.commitEvidence==='verified-exact-input';
   if(count(d.scope))fail('DROPDOWN_FOREIGN_OPEN');
@@ -511,8 +581,8 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   const d=a.dynamic,values=d.multiple?input.data[a.parameter]:[input.data[a.parameter]],labels=values.map(v=>d.labels.get(v)??String(v));
   const selected=selectorFor({css:d.selectedCss,scope:a.locator.scope});
   const has=v=>selected&&count(selected+'[title='+JSON.stringify(v)+']')===1;
-  if(d.multiple&&setMatches(selected,labels))return;
-  if(!d.multiple&&selected&&has(labels[0]))return;
+  if(d.multiple&&setMatches(selected,labels))return false;
+  if(!d.multiple&&selected&&has(labels[0]))return false;
   if(d.multiple&&count(selected)>0){
    // Clear only unwanted tags, identified by exact title, never by ordinal.
    // A clear-all button is allowed only inside the field, then recreate desired set.
@@ -752,16 +822,9 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
    checkSession(s);features(s,stage.page.features);if(compiled.knowledgeVersion===2&&!pageReady(stage.page))fail('PAGE_NOT_READY');
    const navigation=opClick(stage.actions[0]);
    if(!stage.dependsOn.every(d=>report.completedStages.includes(d)))fail('STAGE_DEPENDENCY_MISSING');
-   const active=stage.actions.filter(a=>!(writes.has(a.kind)||a.kind==='choose')||own(input.data,a.parameter));
-   for(const a of active)if(a.parameter&&compiled.fields.get(a.parameter)?.dependsOn?.some(d=>!verifiedFields.has(d)))fail('DEPENDENCY_NOT_READY');
-   // Capture actual observation value before a parent action to distinguish stale matching values.
-   if(compiled.knowledgeVersion===2)for(const f of compiled.fields.values()){
-    if(f.mode!=='observe'||!active.some(a=>f.dependsOn.includes(a.parameter)))continue;
-    const r=compiled.stages.find(st=>st.observe)?.reads.find(r=>r.parameter===f.id)??compiled.stages.flatMap(st=>st.observe?st.reads:[]).find(r=>r.parameter===f.id);
-    if(!r||r.rowRef)continue;
-    const ref=resolve(capture(),r.locator,true);
-    if(ref){const now=capture();observationBaselines.set(f.id,{...readOne(now,r,stage.page),settled:r.settled?predicate(now,r.settled):false})}
-   }
+   const requested=stage.actions.filter(a=>!(writes.has(a.kind)||a.kind==='choose')||own(input.data,a.parameter));
+   for(const a of requested)if(a.parameter&&compiled.fields.get(a.parameter)?.dependsOn?.some(d=>!verifiedFields.has(d)))fail('DEPENDENCY_NOT_READY');
+   const {active,samples}=prepareObservations(s,stage,requested),unchanged=new Set();
    where='actions';
    if(active.length){
     const records=active.filter(a=>writes.has(a.kind)||a.kind==='choose').map(a=>({stage:stage.id,parameter:a.parameter,result:'DISPATCHED'}));report.writes.push(...records);
@@ -780,7 +843,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
      invoke(['click',control]);
     }else if(first.kind==='dynamic-select'||first.kind==='picker'){
      const began=clock(),before=compiled.knowledgeVersion===2?sample():null;
-     try{if(first.kind==='picker')await picker(s,first);else if(first.dynamic.optionCss||first.dynamic.modern)await extendedSelect(s,first,stage.page);else await dynamicSelect(s,first)}
+     try{if(first.kind==='picker')await picker(s,first);else if(first.dynamic.optionCss||first.dynamic.modern){if(await extendedSelect(s,first,stage.page)===false&&observedAncestors.has(first.parameter))unchanged.add(first.parameter)}else await dynamicSelect(s,first)}
      finally{report.metrics.components.push({stage:stage.id,kind:first.kind,elapsedMs:Math.round(clock()-began),...(before?delta(before):{})})}
     }
     else if(first.kind==='nav-press'){
@@ -799,7 +862,8 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
       let commands=[];for(const group of groups){if(commands.length+group.length>64){guardedBatch(s,commands);commands=[]}commands.push(...group)}if(commands.length)guardedBatch(s,commands);
      }else {guardWrite(s);invoke(groups[0][0])}
     }
-    for(const row of records)row.result='ACKNOWLEDGED';
+    for(const row of records)row.result=unchanged.has(row.parameter)?'ALREADY_SELECTED':'ACKNOWLEDGED';
+    recordObservationEffects(active,samples,unchanged);
    }
    where='wait';
    if(stage.rowWait){
