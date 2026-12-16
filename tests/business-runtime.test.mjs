@@ -121,7 +121,7 @@ test('V030 configuration digest changes on knowledge or plan edit',t=>{
 
 test('V030 actual CLI list, inspect and invalid stdin stop without credential files',t=>{
  const x=setup(t);const project=fileURLToPath(new URL('../',import.meta.url));
- for(const n of ['scripts','dist','package.json'])cpSync(join(project,n),join(x.base,n),{recursive:true});
+ for(const n of ['scripts','dist','package.json','docs'])cpSync(join(project,n),join(x.base,n),{recursive:true});
  const command=(args,input)=>spawnSync(process.execPath,[join(x.base,'scripts','business-run.mjs'),...args],{cwd:x.base,encoding:'utf8',input,timeout:10000});
  let r=command(['list']);assert.equal(r.status,0);assert.equal(JSON.parse(r.stdout).assets[0].businessId,businessId);
  r=command(['inspect',systemId,businessId]);assert.equal(r.status,0,r.stderr);const inspected=JSON.parse(r.stdout);assert.equal(inspected.status,'READY_FOR_USER_CONFIRMATION');assert.equal(inspected.digest,x.compiled.digest);assert.equal(inspected.submissionAuthorized,false);
@@ -219,7 +219,7 @@ test('R32 dynamic name can locate actual disabled state, not just text',async t=
 });
 test('R34 real CLI rejects malformed datetime without browser discovery',t=>{
  const x=setup(t);x.patch(x.paths.biz,'input-schema.json',v=>{v.fields.find(f=>f.id==='date').type='datetime'});const c=x.load(),project=fileURLToPath(new URL('../',import.meta.url));
- for(const n of ['scripts','dist','package.json'])cpSync(join(project,n),join(x.base,n),{recursive:true});
+ for(const n of ['scripts','dist','package.json','docs'])cpSync(join(project,n),join(x.base,n),{recursive:true});
  const request={...x.request,confirmDigest:c.digest,businessData:{...x.request.businessData,date:'2026-12-11T09:30Tjunk'}};
  const r=spawnSync(process.execPath,[join(x.base,'scripts','business-run.mjs'),'run',systemId,businessId],{cwd:x.base,encoding:'utf8',input:JSON.stringify(request),timeout:10000});
  assert.equal(r.status,1,r.stderr);const report=JSON.parse(r.stdout);assert.equal(report.phase,'PRECHECK');assert.equal(report.failedStep.code,'INPUT_INVALID');assert.equal(report.metrics.cliCalls,0);assert.equal(report.cleanup,'NOT_NEEDED');

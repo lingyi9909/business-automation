@@ -10,6 +10,7 @@ import {requestFor} from '../fixtures/v032/pilot-assets.mjs';
 import {createAntAssets,dataFor,systemId,businessId} from '../fixtures/v033/pilot-assets.mjs';
 import {loadAssets,compileAssets} from '../scripts/business-runtime-assets.mjs';
 import {runBusiness,logoutBusiness} from '../scripts/business-runtime.mjs';
+import {initWorkspace,migrateLegacy} from '../scripts/business-workspace.mjs';
 import {nativeTransport} from '../scripts/business-runtime-native.mjs';
 const cli=process.env.BA_V033_NATIVE_CLI;
 for(const i of Array.from({length:2*Number(process.env.BA_V034_ROUNDS||1)},(_,n)=>n%2)){
@@ -17,7 +18,8 @@ test('V033 actual Ant Design full business '+i,{skip:!cli,timeout:600000},async 
  const base=realpathSync(mkdtempSync(join(tmpdir(),'ba-v033-native-')));t.after(()=>rmSync(base,{recursive:true,force:true}));
  mkdirSync(join(base,'business-assets'));cpSync(fileURLToPath(new URL('../business-assets/templates/',import.meta.url)),join(base,'business-assets','templates'),{recursive:true});
  createAntAssets(base,{scopedProbes:process.env.BA_V034_SCOPED==='1',overlayCycles:Number(process.env.BA_V034_OVERLAYS||0)});
- const c=compileAssets(loadAssets(base,systemId,businessId));
+ let c=compileAssets(loadAssets(base,systemId,businessId));
+ if(process.env.BA_M1_MIGRATED==='1'){const workspace=realpathSync(mkdtempSync(join(tmpdir(),'ba-m1-独立 知识-')));t.after(()=>rmSync(workspace,{recursive:true,force:true}));initWorkspace(workspace);const migration=migrateLegacy(workspace,join(base,'business-assets','local'));const next=compileAssets(loadAssets(join(workspace,'legacy'),systemId,businessId));assert.deepEqual(next,c);console.log('M1_MIGRATED_IR '+JSON.stringify({files:migration.files,digestUnchanged:next.digest===c.digest}));c=next;}
  const server=spawn(process.execPath,[fileURLToPath(new URL('../fixtures/v033/server.mjs',import.meta.url))],{stdio:['ignore','pipe','pipe']});t.after(()=>server.kill());
  const [first]=await once(server.stdout,'data');const port=Number(first.toString().trim());assert.ok(port>0);
  const address=(process.env.BA_ANT_TLS_CERT?'https':'http')+'://127.0.0.1:'+port+'/';

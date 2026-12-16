@@ -2,6 +2,10 @@
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {listAssets,loadAssets,compileAssets,fail} from './business-runtime-assets.mjs';
+import {activeWorkspace,legacyBase,readCatalog} from './business-workspace.mjs';
+import {knowledgeList} from './business-knowledge-cli.mjs';
+import {existsSync} from 'node:fs';
+import {join} from 'node:path';
 import {runBusiness,logoutBusiness} from './business-runtime.mjs';
 const base=resolve(fileURLToPath(new URL('../',import.meta.url)));
 async function stdinJson(){
@@ -10,9 +14,14 @@ async function stdinJson(){
 }
 async function main(){
  const [op,s,b,...extra]=process.argv.slice(2);
- if(op==='list'&&!s&&!b&&!extra.length)return {status:'ASSET_LIST',assets:listAssets(base)};
+ const w=activeWorkspace(base);
+ if(op==='list'&&!s&&!b&&!extra.length){const v1=w?(existsSync(join(w,'legacy','business-assets','local'))?listAssets(join(w,'legacy')):[]):listAssets(base);return {status:'ASSET_LIST',assets:[...v1.map(a=>({...a,schemaVersion:1,source:'legacy'})),...(w?knowledgeList(w):[])]};}
  if(!['inspect','run','logout'].includes(op)||!s||!b||extra.length)fail('INVALID_ARGUMENTS');
- const compiled=compileAssets(loadAssets(base,s,b));
+ if(!/^[a-z][a-z0-9-]{0,47}$/.test(s)||!/^[a-z][a-z0-9-]{0,47}$/.test(b))fail('INVALID_ASSET_ID');
+ if(w&&existsSync(join(w,'systems',s,'catalog.json'))&&readCatalog(w,s).active.some(x=>x.kind==='business'&&x.id===b))fail('KNOWLEDGE_EXECUTION_NOT_IMPLEMENTED');
+ const legacy=w?join(w,'legacy'):base;
+ if(w&&existsSync(join(w,'systems',s,'candidates','businesses',b))&&!existsSync(join(legacy,'business-assets','local','businesses',b,'manifest.json')))fail('KNOWLEDGE_EXECUTION_NOT_IMPLEMENTED');
+ const compiled=compileAssets(loadAssets(legacyBase(base),s,b));
  if(op==='inspect')return {status:'READY_FOR_USER_CONFIRMATION',systemId:s,businessId:b,digest:compiled.digest,mode:'FORM_READY_ONLY',
   fields:[...compiled.fields.values()].map(f=>({id:f.id,type:f.type,required:f.required,constraints:f.constraints,missingPolicy:f.missingPolicy})),
   stages:compiled.stages.map(x=>({id:x.id,mode:x.mode,actions:x.actions.map(a=>({kind:a.kind,target:a.target,parameter:a.parameter})),reads:x.reads.map(r=>r.parameter)})),logoutAvailable:!!compiled.logout,submissionAuthorized:false};
