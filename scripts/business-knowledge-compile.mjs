@@ -3,7 +3,7 @@
 import {resolveKnowledge,canonicalHash} from './business-knowledge.mjs';
 import {joinScope,scopedLocator,locatorOk,selectorFor,cssOk} from './business-locator.mjs';
 import {compileStages,fail} from './business-runtime-assets.mjs';
-const VERSION='v2-m2.1';
+const VERSION='v2-m2.2';
 const need=(v,code='KNOWLEDGE_LOWERING_INVALID',detail)=>{if(!v)fail(code,detail)};
 const unsupported=detail=>fail('KNOWLEDGE_STRATEGY_NOT_IMPLEMENTED',detail);
 const key=r=>r.kind+':'+r.id;
@@ -18,7 +18,9 @@ function context(root,system,id,options){
   if(pages.has(key(r)))return pages.get(key(r));const d=get(r),parent=d.parent?page(d.parent):null;
   need(d.scopeMode!=='root'||!parent);need(d.scopeMode==='root'||parent);
   const scope=d.scopeMode==='descendant'?joinScope(parent.scope,d.scope):d.scope;
-  const readyScope=d.readyScope?(d.scopeMode==='descendant'?joinScope(parent.scope,d.readyScope):d.readyScope):undefined;
+  // R61: scope is relative only for descendant. readyScope is always a verified
+  // document-level selector, independent of scopeMode; never infer from CSS text.
+  const readyScope=d.readyScope;
   if(scope)need(cssOk(scope));if(readyScope)need(cssOk(readyScope));
   const p={id:d.pageRef,scope,readyScope,features:structuredClone(d.features),locators:structuredClone(d.locators),unverified:[],viewKind:d.viewKind,parentScopes:parent?[...new Set([...(parent.parentScopes??[]),parent.scope].filter(Boolean))]:[]};
   pages.set(key(r),p);return p

@@ -31,6 +31,9 @@ function command(c,address){
  if(['fill','select'].includes(a)&&sel(b)&&literal(x)&&c.length===3)return c;
  fail('NATIVE_COMMAND_INVALID');
 }
+// Same cap for runtime and isolated first-open probes; command deadlines remain bounded.
+export const NATIVE_OPEN_BUDGET_MS=15000;
+export const NATIVE_COMMAND_BUDGET_MS=15000;
 export function nativeTransport({address,origin,session,metrics,ignoreHttpsErrors=new URL(address).protocol==='https:',run=spawnSync,discover=discoverWindowsEnvironment}){
  const exe=discover().approval.path;
  const dir=mkdtempSync(join(tmpdir(),'ba-form-ready-'));
@@ -39,7 +42,7 @@ export function nativeTransport({address,origin,session,metrics,ignoreHttpsError
  const prefix=['--config',join(dir,'agent-browser.json'),'--session',session,'--allowed-domains',new URL(origin).hostname,'--json'];
  function raw(args,input,timeoutMs){
   metrics.cliCalls++;const bucket=args[0]==='get'||args[0]==='is'?args[0]+'.'+args[1]:args[0];metrics.cliKinds??={};metrics.cliKinds[bucket]=(metrics.cliKinds[bucket]??0)+1;const start=performance.now();
-  const r=run(exe,[...prefix,...(args[0]==='open'?['--headed',...(new URL(address).protocol==='https:'&&ignoreHttpsErrors?['--ignore-https-errors']:[])]:[]),...args],{input,shell:false,windowsHide:true,cwd:dir,env,encoding:'utf8',timeout:Math.max(1,Math.min(15000,timeoutMs??15000)),maxBuffer:1024*1024,stdio:[input===undefined?'ignore':'pipe','pipe','pipe']});
+  const r=run(exe,[...prefix,...(args[0]==='open'?['--headed',...(new URL(address).protocol==='https:'&&ignoreHttpsErrors?['--ignore-https-errors']:[])]:[]),...args],{input,shell:false,windowsHide:true,cwd:dir,env,encoding:'utf8',timeout:Math.max(1,Math.min(args[0]==='open'?NATIVE_OPEN_BUDGET_MS:NATIVE_COMMAND_BUDGET_MS,timeoutMs??NATIVE_COMMAND_BUDGET_MS)),maxBuffer:1024*1024,stdio:[input===undefined?'ignore':'pipe','pipe','pipe']});
   metrics.cliElapsedMs+=Math.round(performance.now()-start);
   if(r.error?.code==='ETIMEDOUT')fail('CLI_TIMEOUT');
   // Classify certificate failures without emitting raw CLI output (which may contain sensitive data).

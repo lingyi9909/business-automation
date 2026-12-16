@@ -3,7 +3,7 @@ import {selectorFor,cssOk} from './business-locator.mjs';
 import {randomUUID} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {fail,normalizeInput} from './business-runtime-assets.mjs';
-import {nativeTransport} from './business-runtime-native.mjs';
+import {nativeTransport,NATIVE_OPEN_BUDGET_MS,NATIVE_COMMAND_BUDGET_MS} from './business-runtime-native.mjs';
 import {captchaFailurePresent,sessionExpired} from './business-explore-core.mjs';
 const match=(a,b)=>a.role===b.role&&a.name===b.name;
 const own=(o,k)=>Object.hasOwn(o,k);
@@ -61,7 +61,7 @@ function createResolver({invoke,batch,scope,freshGlobal=false}){
   if(optional)return null;fail('LOCATOR_NOT_FOUND');
  }
  function features(s,list){for(const l of list)resolve(s,l)}
- function pageReady(p){return (!p.parentScopes||p.parentScopes.every(s=>!!unique(s,true)))&&(!p.readyScope||!!unique(p.readyScope,true))}
+ function pageReady(p){return (!p.parentScopes||p.parentScopes.every(s=>!!unique(s,true))&&(!p.scope||!!unique(p.scope,true)))&&(!p.readyScope||!!unique(p.readyScope,true))}
  function predicate(s,m){
   const r=resolve(s,m.locator,true,m.namePattern);
   // Exact passive tree observations are valid even when the CLI does not assign a ref.
@@ -110,10 +110,17 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   status:'STOPPED',phase:'PRECHECK',login:'NOT_RUN',identityVerification:'NOT_REQUIRED',navigation:'NOT_RUN',completedStages:[],fields:[],failedStep:null,notExecuted:compiled.stages.map(s=>s.id),writes:[],cleanup:'NOT_NEEDED',modelCallsFromProgram:0,externalModelCalls:null,userElapsedMs:null,
   metrics:{cliCalls:0,browserCommands:0,snapshots:0,batches:0,readbacks:0,cliElapsedMs:0,identityChecks:0,fullSnapshots:0,localSnapshots:0,components:[]},programElapsedMs:0,submissionAuthorized:false};
  if(compiled.knowledgeVersion===2){report.knowledgeVersion=2;report.planDigest=compiled.planDigest;report.knowledgeSources=compiled.knowledgeSources;report.stageSources=compiled.stageSources}
+ // R63 observational counters only. Each phase is measured once; component
+ // deltas are a subset of field phases, not additive to the phase totals.
+ const metricKeys=['cliCalls','browserCommands','snapshots','fullSnapshots','localSnapshots','batches','readbacks','cliElapsedMs'];
+ const sample=()=>({at:clock(),...Object.fromEntries(metricKeys.map(k=>[k,report.metrics[k]??0])),cliKinds:{...report.metrics.cliKinds}});
+ function delta(a){const b=sample();return {...Object.fromEntries(metricKeys.map(k=>[k,b[k]-a[k]])),elapsedMs:Math.round(b.at-a.at),cliKinds:Object.fromEntries(Object.keys(b.cliKinds).map(k=>[k,b.cliKinds[k]-(a.cliKinds[k]??0)]).filter(([,v])=>v))}}
+ let measurement=null;
+ function measure(kind,stage){if(compiled.knowledgeVersion!==2)return;if(measurement){report.metrics.phases??=[];report.metrics.phases.push({kind:measurement.kind,stage:measurement.stage,...delta(measurement.before)})}measurement=kind?{kind,stage,before:sample()}:null}
  let transport,opened=false,deadline=Infinity,where='input';
  const taskDeadline=started+600000;
- const remaining=()=>{const n=Math.ceil(Math.min(deadline,taskDeadline)-clock());if(n<=0)fail('STAGE_TIMEOUT');return Math.min(15000,n)};
- const invoke=c=>transport.invoke(c,remaining());
+ const remaining=(cap=NATIVE_COMMAND_BUDGET_MS)=>{const n=Math.ceil(Math.min(deadline,taskDeadline)-clock());if(n<=0)fail('STAGE_TIMEOUT');return Math.min(cap,n)};
+ const invoke=c=>transport.invoke(c,remaining(c[0]==='open'?NATIVE_OPEN_BUDGET_MS:NATIVE_COMMAND_BUDGET_MS));
  const batch=cs=>transport.batch(cs,remaining());
  let input;
  const scope=d=>{
@@ -145,7 +152,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
  async function waitPage(p,verify){
   const until=deadline;
   for(let i=0;i<300&&clock()<until;i++){
-   const s=capture();verify?.(s);if(pageReady(p)&&p.features.every(l=>resolve(s,l,true)!==null))return s;
+   try{const s=capture();verify?.(s);if(pageReady(p)&&p.features.every(l=>resolve(s,l,true)!==null))return s}catch(e){if(compiled.knowledgeVersion!==2||!['STAGE_TIMEOUT','CLI_TIMEOUT'].includes(code(e))||clock()<until-1)throw e;break}
    await pause(Math.min(200,Math.max(1,until-clock())))
   }fail('PAGE_FEATURE_MISMATCH')
  }
@@ -468,11 +475,11 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   if(request.mode!==undefined&&request.mode!=='prepare')fail('MODE_INVALID');
   transport=createTransport({address:input.address,origin:input.origin,session,metrics:report.metrics,ignoreHttpsErrors:input.ignoreHttpsErrors});
   report.httpsCertificateMode=new URL(input.address).protocol==='http:'?'NOT_APPLICABLE':input.ignoreHttpsErrors?'IGNORE_TEST_CERTIFICATE_ERRORS':'VERIFY';
-  report.phase='LOGIN';where='open';deadline=clock()+120000;opened=true;invoke(['open',input.address]);
+  report.phase='LOGIN';where='open';measure('authentication','LOGIN');deadline=clock()+120000;opened=true;invoke(['open',input.address]);
   let s=await authenticate();
   if(compiled.authOnly){report.phase='AUTHENTICATED';report.status='AUTHENTICATED';report.cleanup='SESSION_RETAINED_FOR_INSPECTION';report.authId=compiled.authId}else{
   for(let i=0;i<compiled.stages.length;i++){
-   const stage=compiled.stages[i];report.phase=stage.id;where='page';deadline=clock()+stage.timeoutMs;
+   const stage=compiled.stages[i];measure(compiled.stageSources?.[stage.id]?.asset?.kind==='navigation'?'navigation':stage.actions.length?'field':'readback',stage.id);report.phase=stage.id;where='page';deadline=clock()+stage.timeoutMs;
    // The preceding stage has already captured and checked its destination. Reuse
    // that evidence only within the same explicitly scoped view, with fresh feature
    // and URL checks; scoped role locators always capture their own current subtree.
@@ -487,9 +494,9 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
     const records=active.filter(a=>writes.has(a.kind)||a.kind==='choose').map(a=>({stage:stage.id,parameter:a.parameter,result:'DISPATCHED'}));report.writes.push(...records);
     const first=active[0];
     if(first.kind==='dynamic-select'||first.kind==='picker'){
-     const began=clock();
+     const began=clock(),before=compiled.knowledgeVersion===2?sample():null;
      try{if(first.kind==='picker')await picker(s,first);else if(first.dynamic.optionCss)await extendedSelect(s,first);else await dynamicSelect(s,first)}
-     finally{report.metrics.components.push({stage:stage.id,kind:first.kind,elapsedMs:Math.round(clock()-began)})}
+     finally{report.metrics.components.push({stage:stage.id,kind:first.kind,elapsedMs:Math.round(clock()-began),...(before?delta(before):{})})}
     }
     else if(first.kind==='nav-press'){
      where=first.target+'.press';const ref=resolve(s,first.locator);
@@ -519,8 +526,8 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
    report.completedStages.push(stage.id);report.notExecuted=compiled.stages.slice(i+1).map(x=>x.id)
   }
   // End on the same authenticated prepared form, not on a logout page.
-  where='final';const last=compiled.stages.at(-1);deadline=clock()+last.timeoutMs;s=capture();checkSession(s);features(s,last.dest.features);
-  if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');checkReads(s,last.reads,true);s=capture();checkSession(s);features(s,last.dest.features);
+  measure('final','FINAL');where='final';const last=compiled.stages.at(-1);deadline=clock()+last.timeoutMs;s=capture();checkSession(s);features(s,last.dest.features);
+  if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');checkReads(s,last.reads,true);s=capture();checkSession(s);features(s,last.dest.features);if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');
   report.phase='FORM_READY';report.status='FORM_READY';report.cleanup='SESSION_RETAINED_FOR_INSPECTION';
   }
  }catch(e){
@@ -528,7 +535,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   if(compiled.stages.some(s=>s.id===report.phase)&&!report.completedStages.includes(report.phase)){report.notExecuted=report.notExecuted.filter(x=>x!==report.phase);report.incompleteStage=report.phase}
   if(report.phase==='LOGIN'&&report.login!=='VERIFIED')report.login='FAILED';
   if(opened&&transport){try{transport.invoke(['close'],5000);report.cleanup='CLOSED'}catch{report.cleanup='CLOSE_UNCONFIRMED'}}
- }finally{try{transport?.dispose()}catch{}report.programElapsedMs=Math.round(clock()-started)}
+ }finally{measure(null);try{transport?.dispose()}catch{}report.programElapsedMs=Math.round(clock()-started)}
  return {...report,executionMode:'DETERMINISTIC',deterministicStatus:report.status,finalBusinessStatus:compiled.authOnly?'NOT_RUN':report.status,deterministicCliCalls:report.metrics.cliCalls,agentCliCalls:0,agentStatus:'NOT_RUN',totalModelCalls:'UNKNOWN',totalElapsedMs:'UNKNOWN'};
 }
 // Explicit follow-up only: FORM_READY must remain visible. Verify logout page and session state.
@@ -549,8 +556,10 @@ export async function logoutBusiness(compiled,request,{createTransport=nativeTra
   const resolver=createResolver({invoke:c=>t.invoke(c,15000),batch:cs=>t.batch(cs,15000),scope,freshGlobal:!!compiled.login.mode});
   const {resolve,features,pageReady,predicate,authControl}=resolver;
   const v2=!!compiled.login.mode;const out=compiled.logout;
-  let s=cap();if(v2){if(!pageReady(out.page))fail('AUTH_PAGE_NOT_READY');features(s,out.features)}else for(const l of out.features)target(s,l);
-  if((v2?compiled.login.features.every(l=>resolve(s,l,true)!==null):compiled.login.features.every(l=>target(s,l,true)!==null))||sessionExpired(s.refs,s.snapshot))fail('LOGIN_EXPIRED');
+  let s=cap();
+  const expired=()=> (v2?compiled.login.features.every(l=>resolve(s,l,true)!==null):compiled.login.features.every(l=>target(s,l,true)!==null))||sessionExpired(s.refs,s.snapshot);
+  if(v2){if(expired())fail('LOGIN_EXPIRED');if(!pageReady(out.page)||!out.features.every(l=>resolve(s,l,true)!==null))fail('AUTH_PAGE_NOT_READY')}
+  else {for(const l of out.features)target(s,l);if(expired())fail('LOGIN_EXPIRED')}
   const r=v2?authControl(s,out.control,'logout'):target(s,out.control);
   if(scope(t.invoke(['get','url'],15000))!==s.url)fail('PAGE_CHANGED_BEFORE_WRITE');
   t.invoke(['click',r],15000);
@@ -559,9 +568,9 @@ export async function logoutBusiness(compiled,request,{createTransport=nativeTra
    s=cap();
    const login=v2?compiled.login.features.every(l=>resolve(s,l,true)!==null):compiled.login.features.every(l=>target(s,l,true)!==null);
    const success=v2?predicate(s,out.success):target(s,out.success.locator,true);
-   const loggedOut=login&&success&&(!v2||!out.features.every(l=>resolve(s,l,true)!==null));
+   const loggedOut=login&&success&&(!v2||pageReady(out.success.page)&&!out.features.every(l=>resolve(s,l,true)!==null));
    if(loggedOut&&(v2||(['visible'].includes(out.success.expected)?t.invoke(['is','visible',success],15000).visible===true:true))){t.invoke(['close'],5000);report.status='LOGGED_OUT';report.cleanup='CLOSED';break}
-   if(!confirmed&&out.confirm){const q=v2?resolve(s,out.confirm.locator,true):target(s,out.confirm,true);if(q){const click=v2?authControl(s,out.confirm.locator,'confirm'):q;confirmed=true;if(scope(t.invoke(['get','url'],15000))!==s.url)fail('PAGE_CHANGED_BEFORE_WRITE');t.invoke(['click',click],15000)}}
+   if(!confirmed&&out.confirm&&(!v2||pageReady(out.confirm.page)&&out.confirm.page.features.every(l=>resolve(s,l,true)!==null))){const q=v2?resolve(s,out.confirm.locator,true):target(s,out.confirm,true);if(q){const click=v2?authControl(s,out.confirm.locator,'confirm'):q;confirmed=true;if(scope(t.invoke(['get','url'],15000))!==s.url)fail('PAGE_CHANGED_BEFORE_WRITE');t.invoke(['click',click],15000)}}
    await pause(200)
   }
   if(report.status!=='LOGGED_OUT')fail('LOGOUT_UNKNOWN');

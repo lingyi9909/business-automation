@@ -16,9 +16,9 @@ M1 已验收基线 bc06b4afdb72deb95b286635b90434508d59790c。按已审核 docs/
 
 解析：M1 校验引用闭包、精确修订/实际字节 SHA256，冻结解析记录；按 systemId 隔离。编译：按真实 page parent 解析 root/descendant/portal，公共 route 按前后页连续展开；search 展开相邻 nav-fill/nav-press，检查输入真实值，focus + Enter，等待目标结果。普通 menu/Tab/click/overlay/等待都复用原阶段；同一业务各字段按 recipe slots + slotDefaults + binding 的相对 scope 合并。只复制内存对象，不修改 recipe 或生成伪 v1 JSON/Markdown/验证证据。依赖、已支持的 field/batch/click/final-readback 在原 IR 中执行。每个字段即时和最终读回，业务退出不是默认动作。
 
-页面 scope：root 独立；descendant 拼接父 scope；portal 使用自身全局稳定容器而非拼接 Drawer/Modal 的父选择器，保留父容器存在/可见/唯一性检查。readyScope 仍使用实际已验证的可操作标记。页特征与目标定位失败、歧义、父作用域丢失、未知浮层均停止。动态关联 ID 仅运行读取，不持久保存。M2 使用已支持的非持久化操作；M3 的动态已有行/新增行不提前实现。
+页面 scope：root 独立；descendant 的 scope 是相对父 DOM 子树的选择器，沿父链组合；portal 使用自身全局稳定容器而非拼接 Drawer/Modal 的父选择器，保留父容器存在/可见/唯一性检查。R61 明确 readyScope 在三种 scopeMode 下均是从 document 根解析的完整、实际验证的稳定 CSS 选择器，原样编译，不拼接父路径、不推断相对/绝对；“绝对”不要求从 html 起写。readyScope 缺省时仍校验有效 scope 和页面 features。父容器、当前容器与已配置的 readyScope 必须实际唯一且可见。字段/feature/locator.scope 仍为各自相对作用域，不改变 V1 契约。页特征与目标定位失败、歧义、父作用域丢失、未知浮层均停止。动态关联 ID 仅运行读取，不持久保存。M2 使用已支持的非持久化操作；M3 的动态已有行/新增行不提前实现。
 
-planDigest=SHA256(确定性 JSON：compilerVersion、systemId、entryKind/id、实际闭包精确引用和 contentHash、规范化符号 IR 及 stageSources)。Map/RegExp 显式转换为可序列化形状；key 排序，阶段/字段顺序保留。无关业务或经验追加不参与摘要；实际被引用修订、槽位/阶段变化导致摘要变化。planDigest 不是 M4 业务 admissionDigest；仅编译成功不允许 V2 业务执行。正式报告记录 knowledgeSources 与 stageSources（stage 映射回源知识/步骤/字段）。无 Markdown 动态解释、无运行时模型。
+R61 后 compilerVersion=v2-m2.2；V2 旧确认摘要不自动沿用，实际证据需按新摘要及实际适用性重新核对，不改 V1 十文件摘要。planDigest=SHA256(确定性 JSON：compilerVersion、systemId、entryKind/id、实际闭包精确引用和 contentHash、规范化符号 IR 及 stageSources)。Map/RegExp 显式转换为可序列化形状；key 排序，阶段/字段顺序保留。无关业务或经验追加不参与摘要；实际被引用修订、槽位/阶段变化导致摘要变化。planDigest 不是 M4 业务 admissionDigest；仅编译成功不允许 V2 业务执行。正式报告记录 knowledgeSources 与 stageSources（stage 映射回源知识/步骤/字段）。无 Markdown 动态解释、无运行时模型。
 
 ## 2. 继续使用原资产
 
@@ -74,3 +74,9 @@ node scripts/business-run.mjs logout-auth m2-demo password-only 'D:\本地草稿
 ## 5. 验收环境和下一阶段
 
 Mac Node26.0.0、agent-browser0.45.0、真实 Ant Design5.27.6 / React18.3.1。实际 V2 fixture 测试调用 compileKnowledge/compileKnowledgeAuth + 原 runBusiness/logoutBusiness；独立认证证据专项在同一虚构系统真实探索后调用正式 auth helper，证据只在临时目录，不发布。Windows Node24、内网实际 CLI 与真实业务仍待现场确认。M3/M4/M5 未完成；不提供 V2 普通执行或 promotion。无新依赖、不保存/提交/审批、不修改 Code-Harness。
+
+## 6. R61—R63 定向整改说明
+
+- 例如 list.scope = section[data-testid="list"]；records.scope = section[data-testid="records"]（相对），records.readyScope = section[data-testid="list"] section[data-testid="records"]（完整）；table 的 scope 同样相对 records，而其 readyScope 为完整三级路径及实际状态谓词。Portal 的 scope/readyScope 均为自身挂载点的独立选择器，parent 仍作逻辑归属与状态检查。禁止使用字符串包含推测是否需要拼接；如过去自行配置了相对 readyScope，需局部改为实际验证的完整选择器，不需要全系统探索。已有 V1 原始资产、Workspace 和 Schema 字节不变。
+- 首次 open 使用原执行器 15000ms 上限；独立探索测试普通原生命令仍 5000ms，不重试启动或登录，不改全局 Chrome。退出前先验证真实会话是否已经回到登录页；过期返回 LOGIN_EXPIRED，其他未就绪页面 AUTH_PAGE_NOT_READY，均不点击退出或确认。退出 receipt 仍一次消费，未知/失败不重试。
+- R63 metrics.phases 按实际阶段记录 CLI/Snapshot/Batch/命令种类/读回/耗时；metrics.components 的增量是 field 阶段子集，不重复累加。不删检查、不改执行策略。详见 [R61—R63 独立复审报告](build-test-v036-m2-r61-r63.md)。

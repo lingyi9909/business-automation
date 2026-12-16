@@ -76,3 +76,20 @@ test('M2 explicit auth inspection not ready without exploration evidence and con
  r=cli('business-project.mjs',['knowledge','compile','m2-demo','register-a',sel]);assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).executionAuthorized,false);
  for(const op of ['inspect','run','logout']){r=cli('business-run.mjs',[op,'m2-demo','register-a'],'{}');assert.equal(r.status,1);assert.equal(JSON.parse(r.stderr).error,'KNOWLEDGE_EXECUTION_NOT_IMPLEMENTED')}
 });
+
+test('R61 scope relative; readyScope is exact absolute for root, multi descendant and portal',t=>{
+ const x=setup(t),c=x.compile();
+ const p=id=>c.stages.find(s=>s.page.id===id)?.page??c.stages.find(s=>s.dest.id===id).dest;
+ const list='section[data-testid="list"]',records=list+' section[data-testid="records"]',table=records+' section[data-testid="table-shell"]';
+ assert.equal(p('list').scope,list);assert.equal(p('list').readyScope,list);
+ assert.equal(p('records').scope,records);assert.equal(p('records').readyScope,records);
+ assert.equal(p('table').scope,table);assert.equal(p('table').readyScope,table+'[data-ready="true"]');
+ assert.deepEqual(p('table').parentScopes,[list,records]);
+ assert.deepEqual(p('drawer').parentScopes,[list,records,table]);
+ assert.equal(p('drawer').scope,'.ant-drawer-content:has([data-testid="form"])');
+ assert.ok(p('drawer').readyScope.startsWith('.ant-drawer-open '));assert.ok(p('popup').scope.startsWith('.ant-popover:'));
+ const changed=x.patch('page','records',a=>{a.data.readyScope='main > section[data-testid="list"] section[data-testid="records"]'});
+ const d=x.compile('register-a',changed);assert.notEqual(d.planDigest,c.planDigest);
+ assert.equal(d.stages.find(s=>s.dest.id==='records').dest.readyScope,'main > section[data-testid="list"] section[data-testid="records"]');
+ assert.equal(d.stages.find(s=>s.dest.id==='records').dest.scope,records);
+});
