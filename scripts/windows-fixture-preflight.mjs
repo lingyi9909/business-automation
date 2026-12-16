@@ -57,6 +57,7 @@ function probeVersion(p){
   }finally{rmSync(dir,{recursive:true,force:true});}
 }
 // 可选诊断：失败不阻塞页面测试；不返回原始版本文本或本地路径，不做匹配。
+export function readNativeVersion(){return safeVersion(probeVersion(discoverWindowsEnvironment().approval.path))}
 export function observeTool(path,{hash=digest,version=probeVersion}={}){
   const start=performance.now(),out={fingerprintPolicy:'OBSERVATION_ONLY',sha256:null,version:null,sha256Status:'NOT_AVAILABLE',versionStatus:'NOT_AVAILABLE'};
   try{const value=hash(path);if(typeof value==='string'&&/^[0-9a-f]{64}$/.test(value)){out.sha256=value;out.sha256Status='COLLECTED';}}catch{}

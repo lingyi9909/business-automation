@@ -2,7 +2,8 @@
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {listAssets,loadAssets,compileAssets,fail} from './business-runtime-assets.mjs';
-import {activeWorkspace,legacyBase,readCatalog} from './business-workspace.mjs';
+import {inspectAuth,verifyAuth,logoutAuth} from './business-knowledge-auth.mjs';
+import {activeWorkspace,legacyBase,readCatalog,readJson,idOk} from './business-workspace.mjs';
 import {knowledgeList} from './business-knowledge-cli.mjs';
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
@@ -16,6 +17,13 @@ async function main(){
  const [op,s,b,...extra]=process.argv.slice(2);
  const w=activeWorkspace(base);
  if(op==='list'&&!s&&!b&&!extra.length){const v1=w?(existsSync(join(w,'legacy','business-assets','local'))?listAssets(join(w,'legacy')):[]):listAssets(base);return {status:'ASSET_LIST',assets:[...v1.map(a=>({...a,schemaVersion:1,source:'legacy'})),...(w?knowledgeList(w):[])]};}
+ if(['inspect-auth','verify-login','logout-auth'].includes(op)){
+  if(!w||!idOk(s)||!idOk(b)||extra.length>1)fail('INVALID_ARGUMENTS');
+  const spec=extra.length?readJson(extra[0]):{};
+  if(op==='inspect-auth')return inspectAuth(w,s,b,spec).inspection;
+  const request=await stdinJson();
+  return op==='verify-login'?verifyAuth(w,s,b,spec,request):logoutAuth(w,s,b,spec,request);
+ }
  if(!['inspect','run','logout'].includes(op)||!s||!b||extra.length)fail('INVALID_ARGUMENTS');
  if(!/^[a-z][a-z0-9-]{0,47}$/.test(s)||!/^[a-z][a-z0-9-]{0,47}$/.test(b))fail('INVALID_ASSET_ID');
  if(w&&existsSync(join(w,'systems',s,'catalog.json'))&&readCatalog(w,s).active.some(x=>x.kind==='business'&&x.id===b))fail('KNOWLEDGE_EXECUTION_NOT_IMPLEMENTED');

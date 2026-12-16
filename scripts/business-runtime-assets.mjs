@@ -88,6 +88,11 @@ export function compileAssets(assets){
  }catch(e){if(e.code!=='CONFIG_INCOMPLETE')throw e}
  noUnknown(plan.unverified,'business-plan.unverified');
  needed(tests.cases.some(c=>c.id==='happy-path'&&c.verified===true&&c.expected==='OBSERVED_PREPARE_ONLY'),'test-cases.happy-path');
+ return compileStages(assets,l,out,plan,input);
+}
+// Shared stage compiler: callers establish source provenance separately.
+// No v1 document or happy-path evidence is created by v2 lowering.
+export function compileStages(assets,l,out,plan,input){
  needed(input.fields.length>0&&plan.pages.length>0&&plan.stages.length>0,'business-plan');
  const fields=new Map(input.fields.map(f=>[f.id,f]));
  for(const f of fields.values()){
@@ -193,7 +198,7 @@ export function normalizeInput(compiled,request){
  let u;try{u=new URL(request.address)}catch{fail('INPUT_INVALID','address')}
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password)fail('INPUT_INVALID','address');
  if(request.ignoreHttpsErrors!==undefined&&typeof request.ignoreHttpsErrors!=='boolean')fail('INPUT_INVALID','ignoreHttpsErrors');
- const c=request.credentials;const credential={};for(const k of ['username','password','captcha'])credential[k]=scalar(c?.[k],'credentials.'+k);
+ const c=request.credentials;const credential={};for(const k of ['username','password',...((compiled.login.mode??'request-captcha')==='password-only'?[]:['captcha'])])credential[k]=scalar(c?.[k],'credentials.'+k);
  const supplied=request.businessData;if(!supplied||typeof supplied!=='object'||Array.isArray(supplied))fail('INPUT_INVALID','businessData');
  for(const k of Object.keys(supplied))if(!compiled.fields.has(k))fail('INPUT_INVALID','unknownField');
  const data=Object.create(null);
@@ -210,6 +215,7 @@ export function normalizeInput(compiled,request){
   if(x.enum&&!x.enum.some(item=>Object.is(item,v))||typeof v==='number'&&(x.min!==undefined&&v<x.min||x.max!==undefined&&v>x.max)||typeof v==='string'&&(x.minLength!==undefined&&v.length<x.minLength||x.maxLength!==undefined&&v.length>x.maxLength||x.pattern!==undefined&&!new RegExp(x.pattern,'u').test(v)))fail('INPUT_INVALID',where);
   data[f.id]=v;
  }
+ if(compiled.knowledgeVersion===2)for(const f of compiled.fields.values())if(own(data,f.id)){if(f.dependsOn?.some(d=>!own(data,d)))fail('INPUT_DEPENDENCY_MISSING',f.id);if(f.requireMapped&&!compiled.displayLabels.get(f.id)?.has(data[f.id]))fail('INPUT_MAPPING_MISSING',f.id)}
  for(const stage of compiled.stages)for(const a of stage.actions){if(a.locator?.role==='radio'&&data[a.parameter]===false)fail('INPUT_INVALID','field.'+a.parameter+'.radioFalse');if(a.kind==='uncheck'&&data[a.parameter]===true)fail('INPUT_INVALID','field.'+a.parameter+'.uncheckTrue')}
  return {address:u.href,origin:u.origin,credential,data,ignoreHttpsErrors:u.protocol==='https:'&&request.ignoreHttpsErrors!==false};
 }

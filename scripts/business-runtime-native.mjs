@@ -24,7 +24,7 @@ function command(c,address){
  if(a==='get'&&b==='url'&&c.length===2)return c;
  if(a==='get'&&['value','text'].includes(b)&&sel(x)&&c.length===3)return c;
  if(a==='is'&&['checked','visible','enabled'].includes(b)&&sel(x)&&c.length===3)return c;
- if(a==='get'&&b==='attr'&&sel(x)&&c.length===4&&/^(?:aria-[a-z-]+|title|class|id|readonly|disabled)$/.test(c[3]))return c;
+ if(a==='get'&&b==='attr'&&sel(x)&&c.length===4&&/^(?:aria-[a-z-]+|title|class|id|readonly|disabled|type)$/.test(c[3]))return c;
  if(a==='scroll'&&['up','down'].includes(b)&&/^\d{1,4}$/.test(x)&&c[3]==='-s'&&cssOk(c[4])&&c.length===5)return c;
  if(a==='scrollintoview'&&sel(b)&&c.length===2)return c;
  if(['click','check','uncheck','focus','hover'].includes(a)&&sel(b)&&c.length===2)return c;

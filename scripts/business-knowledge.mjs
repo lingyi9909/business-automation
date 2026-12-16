@@ -11,12 +11,16 @@ const distinct=xs=>need(new Set(xs).size===xs.length,'KNOWLEDGE_CONFLICT');
 const index=xs=>{distinct(xs.map(x=>x.id));return new Map(xs.map(x=>[x.id,x]))};
 const get=(m,k)=>{need(m.has(k),'KNOWLEDGE_REFERENCE_MISSING');return m.get(k)};
 const forbidden=/提交|审批|保存|删除|发布|生效|撤销|支付|付款|转账|确认创建|确认新增|submit|approve|save|delete|publish|activate|pay|transfer|send|authorize/i;
+export function validateAuthRole(l,kind){
+ const input=['username','password','captcha'].includes(kind);
+ for(const x of [l,...(l.fallback??[])])if(x.role)need(input?['textbox','searchbox'].includes(x.role):x.role==='button','AUTH_CONTROL_TYPE_MISMATCH');
+}
 const safeClick=l=>need(l&&!forbidden.test((l.name??'').replace(/\s+/g,''))&&!forbidden.test(l.css??''),'KNOWLEDGE_ACTION_DENIED');
 const exactType=(v,t)=>t==='boolean'?typeof v==='boolean':t==='number'?typeof v==='number':t==='integer'?Number.isInteger(v):['string-array','date-range','datetime-range'].includes(t)?Array.isArray(v)&&v.every(x=>typeof x==='string')&&(!t.endsWith('range')||v.length===2):t==='enum'?['string','number'].includes(typeof v):typeof v==='string';
 const sorted=x=>Array.isArray(x)?x.map(sorted):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x;
 export const canonicalHash=x=>hash(JSON.stringify(sorted(x)));
 const ordered=xs=>[...xs].sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:a.revision-b.revision);
-export function resolveKnowledge(root,system,business,{selection=[],candidate=false,entryKind='business'}={}){
+export function resolveKnowledge(root,system,business,{selection=[],candidate=false,entryKind='business',includeRecords=false}={}){
  need(['auth','navigation','page','component','business'].includes(entryKind),'INVALID_ASSET_ID');
  need(idOk(system)&&idOk(business),'INVALID_ASSET_ID');const c=readCatalog(root,system);
  need(Array.isArray(selection)&&selection.length<=1000&&(!selection.length||candidate),'KNOWLEDGE_SELECTION_INVALID');
@@ -57,9 +61,9 @@ export function resolveKnowledge(root,system,business,{selection=[],candidate=fa
    for(const row of [...Object.values(d.rows??{}),...Object.values(d.formRows??{})]){loc(d,row.table);if(row.action)validLoc(row.action,joinScope(sc,row.rowsCss))}
   }
   if(a.kind==='auth'){
-   const l=d.login;const p=page(l.page);distinct(Object.values(l.controls));for(const k of Object.values(l.controls))loc(p,k);safeClick(loc(p,l.controls.login));if(l.controls.captchaRequest)safeClick(loc(p,l.controls.captchaRequest));
+   const l=d.login;const p=page(l.page);distinct(Object.values(l.controls));for(const [kind,k] of Object.entries(l.controls))validateAuthRole(loc(p,k),kind);safeClick(loc(p,l.controls.login));if(l.controls.captchaRequest)safeClick(loc(p,l.controls.captchaRequest));
    if(l.captchaReady)marker(l.page,l.captchaReady);for(const k of ['success','failure','expired'])if(l[k])marker(l[k].page,l[k].marker);
-   if(d.logout){loc(page(d.logout.page),d.logout.control);for(const k of ['confirm','success'])if(d.logout[k])marker(d.logout[k].page,d.logout[k].marker)}
+   if(d.logout){validateAuthRole(loc(page(d.logout.page),d.logout.control),'logout');if(d.logout.confirm)validateAuthRole(loc(page(d.logout.confirm.page),d.logout.confirm.marker.target),'confirm');for(const k of ['confirm','success'])if(d.logout[k])marker(d.logout[k].page,d.logout[k].marker)}
   }
   if(a.kind==='navigation'){
    let prev=d.entry;distinct(d.steps.map(x=>x.id));for(const st of d.steps){need(same(prev,st.from));const p=page(st.from);if(st.kind==='row-click'){need(Object.hasOwn(p.rows??{},st.target),'KNOWLEDGE_REFERENCE_MISSING');safeClick(p.rows[st.target].action)}else{const l=loc(p,st.target);if(st.kind==='search')need(same(st.from,st.to)&&['textbox','searchbox'].includes(l.role));else safeClick(l)}if(st.wait)marker(st.to,st.wait);prev=st.to}need(same(prev,d.exit));
@@ -74,7 +78,7 @@ export function resolveKnowledge(root,system,business,{selection=[],candidate=fa
   for(const ref of refs){const p=picks.get(key(ref));need(read(p,p.candidate).ref.contentHash===ref.contentHash,'KNOWLEDGE_SOURCE_CHANGED')}
   const contentDigest=canonicalHash({schemaVersion:2,systemId:system,entryKind,entryId:business,assets:refs});
   need(canonicalHash(readCatalog(root,system))===canonicalHash(c),'KNOWLEDGE_CATALOG_CHANGED');
-  return {status:'KNOWLEDGE_STRUCTURE_VALID',schemaVersion:2,systemId:system,...(entryKind==='business'?{businessId:business}:{kind:entryKind,id:business}),assets:refs,contentDigest,gaps,stageCount,readiness:'NOT_ASSESSED',executionAuthorized:false,modelCallsFromProgram:0,cliCalls:0};
+  return {status:'KNOWLEDGE_STRUCTURE_VALID',schemaVersion:2,systemId:system,...(entryKind==='business'?{businessId:business}:{kind:entryKind,id:business}),assets:refs,contentDigest,gaps,stageCount,...(includeRecords?{records:[...records.values()].map(r=>structuredClone(r.asset))}:{}),readiness:'NOT_ASSESSED',executionAuthorized:false,modelCallsFromProgram:0,cliCalls:0};
  }
  if(entryKind!=='business')return result();
  const d=b.data,fields=index(d.fields),writes=d.fields.filter(f=>f.mode==='write'),params=index([...writes,...(d.lookupInputs??[]),...(d.expectedInputs??[])]);
