@@ -1,14 +1,15 @@
-import {selectorFor,cssOk} from './business-locator.mjs';
+import {selectorFor,cssOk,scopedLocator} from './business-locator.mjs';
 // Configuration-driven FORM_READY only. No model invocation or business submit routes.
 import {randomUUID} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {fail,normalizeInput} from './business-runtime-assets.mjs';
 import {nativeTransport,NATIVE_OPEN_BUDGET_MS,NATIVE_COMMAND_BUDGET_MS} from './business-runtime-native.mjs';
+import {expectedValue,valueMatches} from './business-runtime-values.mjs';
 import {captchaFailurePresent,sessionExpired} from './business-explore-core.mjs';
 const match=(a,b)=>a.role===b.role&&a.name===b.name;
 const own=(o,k)=>Object.hasOwn(o,k);
 const writes=new Set(['fill','select','check','uncheck','dynamic-select','picker']);
-const opClick=a=>a&&['click','navigate','choose'].includes(a.kind);
+const opClick=a=>a&&['click','navigate','choose','row-click'].includes(a.kind);
 function snapshotData(data){
  if(!data||typeof data.snapshot!=='string'||!data.refs||typeof data.refs!=='object'||Array.isArray(data.refs)||Object.keys(data.refs).length>1000)fail('SNAPSHOT_INVALID');
  for(const [k,r] of Object.entries(data.refs))if(!/^e[1-9][0-9]{0,8}$/.test(k)||typeof r?.role!=='string'||typeof r?.name!=='string')fail('SNAPSHOT_INVALID');
@@ -61,7 +62,22 @@ function createResolver({invoke,batch,scope,freshGlobal=false}){
   if(optional)return null;fail('LOCATOR_NOT_FOUND');
  }
  function features(s,list){for(const l of list)resolve(s,l)}
- function pageReady(p){return (!p.parentScopes||p.parentScopes.every(s=>!!unique(s,true))&&(!p.scope||!!unique(p.scope,true)))&&(!p.readyScope||!!unique(p.readyScope,true))}
+ function pageReady(p){
+  // M3 optimization: same observation cycle, read-only native batch.
+  // No cache crosses a write, snapshot, poll, page or session; every scope is
+  // actually counted and visible. Preserve the V1 code path.
+  if(!p.parentScopes)return !p.readyScope||!!unique(p.readyScope,true);
+  const scopes=[...new Set([...p.parentScopes,p.scope,p.readyScope].filter(Boolean))];if(scopes.length>64)fail('PAGE_SCOPE_LIMIT');
+  if(!scopes.length)return true;
+  const counts=batch(scopes.map(x=>['get','count',x])).map(countValue);
+  if(counts.some(n=>n>1))fail('LOCATOR_AMBIGUOUS');if(counts.some(n=>n===0))return false;
+  let rows;try{rows=batch(scopes.map(x=>['is','visible',x]))}catch(e){
+   if(!['CLI_FAILED','CLI_REJECTED','BATCH_RESULT_INCOMPLETE','BATCH_RESULT_MISMATCH'].includes(code(e)))throw e;
+   const current=batch(scopes.map(x=>['get','count',x])).map(countValue);
+   if(current.some(n=>n>1))fail('LOCATOR_AMBIGUOUS');if(current.some(n=>n===0))return false;throw e
+  }
+  if(rows.some(r=>typeof r.visible!=='boolean'))fail('CLI_OUTPUT_UNSUPPORTED');return rows.every(r=>r.visible)
+ }
  function predicate(s,m){
   const r=resolve(s,m.locator,true,m.namePattern);
   // Exact passive tree observations are valid even when the CLI does not assign a ref.
@@ -196,8 +212,122 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   const rows=batch([['get','count',sel],...expected.map(v=>['get','count',sel+'[title='+JSON.stringify(v)+']'])]);
   return countValue(rows[0])===expected.length&&rows.slice(1).every(x=>countValue(x)===1)
  }
- function checkReads(s,reads,final=false){
-  const active=reads.filter(r=>own(input.data,r.parameter));if(!active.length)return;
+ // Row aliases contain observed identities, never a persisted snapshot ref or ordinal.
+ const rowAliases=new Map(),rowPending=new Map(),verifiedFields=new Set(),observationBaselines=new Map();
+ function rowInventory(s,page,rowSet){
+  checkSession(s);if(!pageReady(page))fail('CONTROL_SCOPE_LOST');
+  const table=selectorFor(rowSet.table);if(!table||!unique(table,true))fail('ROW_TABLE_NOT_READY');
+  if(count(table+' .rc-virtual-list-holder'))fail('ROW_INVENTORY_INCOMPLETE');
+  const rows=table+' '+rowSet.rowsCss,n=count(rows);if(n>rowSet.maxRows)fail('ROW_LIMIT');
+  if(!n)return [];
+  // Native DOM markup is a read of the rendered table, not app state. Extract only
+  // candidate safe identity attributes, then independently verify exact row selectors.
+  const html=invoke(['get','html',table]).html;if(typeof html!=='string'||html.length>750000)fail('ROW_IDENTITY_UNSUPPORTED');
+  const id=rowSet.identity;
+  const attrs=id.mode==='attribute-difference'?[id.attribute]:['data-row-key','data-testid'];
+  for(const attr of attrs){
+   const identities=markup=>[...new Set([...markup.matchAll(/\s(data-row-key|data-testid)="([^"]*)"/g)].filter(m=>m[1]===attr).map(m=>m[2]))].sort();
+   const keys=identities(html);
+   const out=[];
+   for(const key of keys){
+    if(!key||key.length>160||!/^[-\p{L}\p{N}_ .:]+$/u.test(key))continue;
+    const sel=rows+'['+attr+'='+JSON.stringify(key)+']';if(!cssOk(sel))fail('ROW_IDENTITY_UNSUPPORTED');
+    const k=count(sel);if(k>1)fail('ROW_IDENTITY_AMBIGUOUS');if(!k)continue;
+    if(!visible(sel))fail('ROW_NOT_VISIBLE');
+    let identity=key;
+    if(id.mode==='cell-text-difference'){const cell=sel+' '+id.keyCellCss;unique(cell);identity=invoke(['get','text',cell]).text;if(typeof identity!=='string'||!identity.trim()||identity.length>256)fail('ROW_IDENTITY_UNSUPPORTED');identity=identity.trim()}
+    const feature=id.mode==='unique-feature'?count(sel+' '+id.featureCss):0;if(feature>1)fail('ROW_IDENTITY_AMBIGUOUS');
+    out.push({identity,handle:key,attribute:attr,scope:sel,feature:feature===1});
+   }
+   const currentHtml=invoke(['get','html',table]).html;
+   if(typeof currentHtml!=='string'||currentHtml.length>750000)fail('ROW_IDENTITY_UNSUPPORTED');
+   if(count(rows)!==n||JSON.stringify(identities(currentHtml))!==JSON.stringify(keys))fail('ROW_INVENTORY_CHANGED');
+   if(out.length!==n)continue;
+   if(new Set(out.map(r=>r.identity)).size!==n)fail('ROW_IDENTITY_AMBIGUOUS');
+   return out
+  }
+  fail('ROW_IDENTITY_UNSUPPORTED')
+ }
+ function rowScope(s,page,alias){
+  const entry=rowAliases.get(alias);if(!entry||entry.page.id!==page.id)fail('ROW_ALIAS_UNBOUND');
+  const rows=rowInventory(s,page,entry.rowSet);
+  for(const old of entry.before)if(!rows.some(r=>r.identity===old.identity&&r.handle===old.handle&&r.attribute===old.attribute))fail('ROW_ORIGINAL_IDENTITY_CHANGED');
+  const known=[...entry.before,...[...rowAliases.values()].filter(p=>p.page.id===page.id&&selectorFor(p.rowSet.table)===selectorFor(entry.rowSet.table)).map(p=>p.row)];
+  if(rows.some(r=>!known.some(k=>k.identity===r.identity&&k.handle===r.handle&&k.attribute===r.attribute)))fail('ROW_NEW_AMBIGUOUS');
+  const hit=rows.filter(r=>r.identity===entry.row.identity&&r.handle===entry.row.handle&&r.attribute===entry.row.attribute);
+  if(hit.length!==1)fail('ROW_ALIAS_LOST');return hit[0].scope
+ }
+ function rowLocator(l,page,scope){
+  if(!l)return l;
+  // This prefix was produced by compileStages, not guessed from user CSS.
+  if(l.scope!==page.scope&&!l.scope?.startsWith(page.scope+' '))fail('ROW_SCOPE_INVALID');
+  const relative=l.scope===page.scope?'':l.scope.slice(page.scope.length+1);
+  return {...l,scope:relative?scope+' '+relative:scope}
+ }
+ function bindRow(s,page,obj){
+  if(!obj.rowRef)return obj;
+  const sel=rowScope(s,page,obj.rowRef);
+  return {...obj,locator:rowLocator(obj.locator,page,sel),end:rowLocator(obj.end,page,sel),...(obj.settled?{settled:{...obj.settled,locator:rowLocator(obj.settled.locator,page,sel)}}:{})}
+ }
+ function protectRows(s,page,alias,rows){
+  const fields=compiled.stages.at(-1).reads.filter(r=>r.rowRef===alias);
+  return rows.map(row=>({identity:row.identity,values:fields.map(r=>{
+   const l=rowLocator(r.locator,page,row.scope),ref=resolve(capture(),l);
+   if(!['value','text','checked'].includes(r.method))fail('ROW_PROTECTED_READ_UNSUPPORTED');
+   return invoke([r.method==='checked'?'is':'get',r.method,ref])[r.method]
+  })}))
+ }
+ function verifyOriginalRows(s,page){
+  for(const [alias,p] of rowAliases){
+   if(p.page.id!==page.id)fail('ROW_SCOPE_INVALID');rowScope(s,page,alias);
+   const inventory=rowInventory(s,page,p.rowSet);
+   const originals=p.before.map(old=>{const r=inventory.find(r=>r.identity===old.identity&&r.handle===old.handle&&r.attribute===old.attribute);if(!r)fail('ROW_ORIGINAL_IDENTITY_CHANGED');return r});
+   if(JSON.stringify(protectRows(s,page,alias,originals))!==JSON.stringify(p.protected))fail('ROW_ORIGINAL_VALUE_CHANGED');
+  }
+ }
+ function readOne(s,r,page){
+  r=bindRow(s,page,r);
+  const v=r.observe?input.expected[r.parameter]:input.data[r.parameter];
+  if(r.method==='titles'){const sel=selectorFor(r.locator);if(!sel)fail('CONFIG_INCOMPLETE','titles.selector');return {ok:setMatches(sel,v)}}
+  if(r.method==='range'){const actual=[invoke(['get','value',resolve(s,r.locator)]).value,invoke(['get','value',resolve(capture(),r.end)]).value];return {ok:actual[0]===pickerText(v[0])&&actual[1]===pickerText(v[1]),actual}}
+  const prop=r.method==='checked'?'checked':r.method,actual=invoke([prop==='checked'?'is':'get',prop,resolve(s,r.locator)])[prop];
+  const expected=prop==='checked'?v:r.compare==='label'?(compiled.displayLabels.get(r.parameter)?.get(v)??String(v)):String(v);
+  return {ok:r.valueRule?valueMatches(actual,expectedValue(r.valueRule,v)):actual===expected||r.type==='datetime'&&actual===pickerText(v),actual}
+ }
+ async function observeField(s,stage){
+  const r=stage.reads[0],originalDeadline=deadline,end=Math.min(deadline,clock()+r.timeoutMs);
+  where=r.parameter;
+  const f=compiled.fields.get(r.parameter);
+  if(f.dependsOn.some(d=>!verifiedFields.has(d)))fail('DEPENDENCY_NOT_READY');
+  let sawDifferent=false,sawUnsettled=false;deadline=end;
+  try{for(let i=0;i<300&&clock()<end;i++){
+   const now=capture();checkSession(now);if(!pageReady(stage.page))fail('CONTROL_SCOPE_LOST');features(now,stage.page.features);
+   const bound=bindRow(now,stage.page,r);
+   const state=readOne(now,r,stage.page);report.metrics.readbacks++;
+   if(!state.ok)sawDifferent=true;
+   const settled=bound.settled?predicate(now,bound.settled):true;
+   if(!settled)sawUnsettled=true;
+   const prior=observationBaselines.get(r.parameter);
+   // When an old value already matched before a parent write, a fresh change
+   // or explicit verified settled marker is needed, not mere visibility.
+   if(state.ok&&settled&&(!prior?.ok||sawDifferent||bound.settled&&(!prior.settled||sawUnsettled))){
+    report.fields.push({stage:report.phase,parameter:r.parameter,result:'VERIFIED',final:false,observe:true});verifiedFields.add(r.parameter);return
+   }
+   await pause(Math.min(200,Math.max(1,end-clock())))
+  }
+  }catch(e){if(!['STAGE_TIMEOUT','CLI_TIMEOUT'].includes(code(e))||clock()<end-1)throw e}finally{deadline=originalDeadline}
+  report.fields.push({stage:report.phase,parameter:r.parameter,result:'FAILED',final:false,observe:true});fail('OBSERVATION_VALUE_MISMATCH')
+ }
+ function checkReads(s,reads,final=false,page=null){
+  const active=reads.filter(r=>r.observe||own(input.data,r.parameter));if(!active.length)return;
+  if(active.some(r=>r.observe||r.rowRef)){
+   for(const r of active){const now=capture();checkSession(now);if(!pageReady(page))fail('CONTROL_SCOPE_LOST');features(now,page.features);
+    const b=bindRow(now,page,r);const result=readOne(now,r,page);
+    const ok=result.ok&&(!b.settled||predicate(now,b.settled));report.metrics.readbacks++;
+    report.fields.push({stage:report.phase,parameter:r.parameter,result:ok?'VERIFIED':'FAILED',final,...(r.observe?{observe:true}:{}),...(r.rowRef?{rowRef:r.rowRef}:{}),...(r.valueRule?.matchMode==='code-name'?{comparison:r.valueRule.codeName.inputPart,mappedLabelVerified:!!r.valueRule.mapping?.find(x=>Object.is(x.input,input.data[r.parameter]))}: {})});
+    if(!ok){where=r.parameter;fail(r.observe?'OBSERVATION_VALUE_MISMATCH':'READBACK_MISMATCH')}verifiedFields.add(r.parameter);
+   }return
+  }
   // Preserve original single native batch for legacy reads.
   const standard=active.filter(r=>!['titles','range'].includes(r.method));
   const scopedRole=standard.some(r=>r.locator.scope&&!selectorFor(r.locator));
@@ -212,10 +342,10 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
     const prop=r.method==='checked'?'checked':r.method;
     const actual=(scopedRole?invoke([r.method==='checked'?'is':'get',prop,resolve(capture(),r.locator)]):rows[standard.indexOf(r)+1])[prop];
     const expected=r.method==='checked'?v:r.compare==='label'?(compiled.displayLabels.get(r.parameter)?.get(v)??String(v)):String(v);
-    ok=actual===expected||r.type==='datetime'&&actual===pickerText(v);
+    ok=r.valueRule?valueMatches(actual,expectedValue(r.valueRule,v)):actual===expected||r.type==='datetime'&&actual===pickerText(v);
    }
-   report.metrics.readbacks++;report.fields.push({stage:report.phase,parameter:r.parameter,result:ok?'VERIFIED':'FAILED',final});
-   if(!ok){where=r.parameter;fail('READBACK_MISMATCH')}
+   report.metrics.readbacks++;report.fields.push({stage:report.phase,parameter:r.parameter,result:ok?'VERIFIED':'FAILED',final,...(r.valueRule?.matchMode==='code-name'?{comparison:r.valueRule.codeName.inputPart,mappedLabelVerified:!!r.valueRule.mapping?.find(x=>Object.is(x.input,input.data[r.parameter]))}: {})});
+   if(!ok){where=r.parameter;fail('READBACK_MISMATCH')}verifiedFields.add(r.parameter);
   }
  }
  // Scope is a verified CSS container; count and visibility are native CLI reads.
@@ -243,7 +373,141 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   return d.scope+':has([id="'+id+'"])';
  }
  function cssClick(sel){const r=unique(sel);invoke(['scrollintoview',r]);invoke(['click',r])}
- async function extendedSelect(s,a){
+ // M3: explicit new interaction protocols, within the existing dynamic-select action.
+ async function modernSelect(s,a,page){
+  const d=a.dynamic,m=d.modern,want=expectedValue(m.values,input.data[a.parameter]);
+  const selected=selectorFor(m.selectedLocator);
+  if(!selected)fail('CONFIG_INCOMPLETE','selected');
+  const selectedValue=()=>{const n=count(selected);if(n>1)fail('DROPDOWN_SELECTED_AMBIGUOUS');if(n!==1||!visible(selected))return null;const id=invoke(['get','attr',inputCss,'id']).value;if(selected===inputCss||id&&invoke(['get','attr',selected,'id']).value===id)fail('DROPDOWN_SELECTED_IS_SEARCH');return invoke(['get','text',selected]).text};
+  const good=()=>valueMatches(selectedValue(),want);
+  const guard=()=>{const now=capture();checkSession(now);if(!pageReady(page))fail('CONTROL_SCOPE_LOST');features(now,page.features);if(now.url!==s.url)fail('PAGE_CHANGED_BEFORE_WRITE');return now};
+  const inputLoc=d.search??d.association;
+  const inputCss=selectorFor(inputLoc)??(inputLoc.scope&&inputLoc.role==='combobox'?inputLoc.scope+' input[role="combobox"]':null);
+  if(!inputCss||!cssOk(inputCss))fail('DROPDOWN_INPUT_SCOPE_UNSUPPORTED');
+  const inputControl=(now,focused=true)=>{
+   const ref=resolve(now,inputLoc);
+   if(!unique(inputCss,true))fail('DROPDOWN_INPUT_LOST');
+   if(ref!==inputCss){const id=invoke(['get','attr',ref,'id']).value;if(!id||invoke(['get','attr',inputCss,'id']).value!==id)fail('DROPDOWN_INPUT_OWNER_MISMATCH')}
+   if(focused&&count(inputCss+':focus')!==1)fail('DROPDOWN_FOCUS_LOST');
+   if(!invoke(['is','enabled',inputCss]).enabled)fail('DROPDOWN_INPUT_DISABLED');
+   return inputCss
+  };
+  const activeOwner=()=>{if(m.ownerCss){const owner=a.locator.scope+' '+m.ownerCss;if(!unique(owner,true)||!(count(owner+':has(:focus)')===1||count(owner+':focus')===1))fail('DROPDOWN_OWNER_MISMATCH')}};
+  const associationCheck=now=>{
+   const ref=resolve(now,d.association,true,null,true);if(!ref)fail('DROPDOWN_INPUT_OWNER_MISMATCH');
+   const id=invoke(['get','attr',inputCss,'id']).value,associated=invoke(['get','attr',ref,'id']).value;
+   if(selectorFor(d.association)!==inputCss&&(!id||associated!==id))fail('DROPDOWN_INPUT_OWNER_MISMATCH')
+  };
+  const popupNow=(now,required=true)=>{
+   const total=count(d.scope);if(total>1)fail('DROPDOWN_SCOPE_AMBIGUOUS');
+   activeOwner();associationCheck(now);
+   if(m.ownerRule==='verified-input-owner'||m.ownerRule==='unique-new-active-owner'){
+    if(total){
+     if(m.ownerRule==='unique-new-active-owner'){const assoc=invoke(['get','attr',inputCss,'aria-controls']).value;if(assoc&&(!/^[-a-zA-Z0-9_]+$/.test(assoc)||count(d.scope+':has([id="'+assoc+'"])')!==1))fail('DROPDOWN_FOREIGN_OPEN');return scopeOpen(d.scope)?d.scope:null}
+     const id=invoke(['get','attr',inputCss,'aria-controls']).value;
+     // A visible popup needs a verifiable ownership link; otherwise fail closed.
+     if(!id||!/^[-a-zA-Z0-9_]+$/.test(id)||count(d.scope+':has([id="'+id+'"])')!==1)fail('DROPDOWN_FOREIGN_OPEN');
+     return d.scope+':has([id="'+id+'"])'
+    }
+    if(required)return null;return null
+   }
+   const p=associatedPopup(a,now);
+   if(total&&(!p||!scopeOpen(p)))fail('DROPDOWN_FOREIGN_OPEN');
+   return p&&scopeOpen(p)?p:null
+  };
+  const marker=k=>m.markers[k]&&resolve(capture(),m.markers[k],true)!==null;
+  const checkedInput=(now,checkValue=true)=>{const r=inputControl(now);if(checkValue&&invoke(['get','value',r]).value!==want.query)fail('DROPDOWN_SEARCH_VALUE_MISMATCH');return r};
+  let now=guard();if(good()){if(count(d.scope))fail('DROPDOWN_FOREIGN_OPEN');return}
+  const before=selectedValue();
+  const exact=m.commitEvidence==='verified-exact-input';
+  if(count(d.scope))fail('DROPDOWN_FOREIGN_OPEN');
+  const control=resolve(now,a.locator);guardWrite(now);
+  if(exact){const r=inputControl(now,false);invoke(['focus',r])}
+  else{invoke(['scrollintoview',control]);invoke(['click',control])}
+  now=guard();let r=inputControl(now,false);
+  // Focus only at the beginning; after typing/each key a stolen focus is an error.
+  invoke(['focus',r]);r=inputControl(now);
+  if(m.inputMode==='type'){
+   const args=['type',r];if(m.clearMode==='native-clear')args.push('--clear');else if(invoke(['get','value',r]).value!=='')fail('DROPDOWN_SEARCH_NOT_EMPTY');
+   if(m.typeDelayMs!==undefined)args.push('--delay',String(m.typeDelayMs));args.push('--',want.query);
+   guardedBatch(now,[args]);
+  }else if(m.inputMode==='fill')guardedBatch(now,[['fill',r,want.query]]);
+  const checkValue=m.inputMode!=='none';
+  function verify(){const now=guard();checkedInput(now,checkValue);return {now,popup:popupNow(now,!exact)}}
+  const sendEnter=(assertReady)=>{
+   const {now,popup}=verify();if(assertReady&&!assertReady(popup))fail('DROPDOWN_ACTIVE_OPTION_NOT_FOUND');guardWrite(now);
+   // Focus command is required by native batch protocol; it cannot repair a lost focus,
+   // because the actual focus has already been proven immediately before this batch.
+   report.metrics.selectCommits??=[];const commit={stage:report.phase,evidence:m.commitEvidence,attempts:1};report.metrics.selectCommits.push(commit);
+   batch([['focus',inputCss],['press','Enter']]);commit.acknowledged=true;
+  };
+  if(exact){
+   await poll(()=>{verify();if(marker('reject'))fail('DROPDOWN_OPTION_NOT_FOUND');if(marker('loading'))return null;return m.exactInput.readyMode==='commit-probe'||marker('ready')?true:null},'DROPDOWN_SEARCH_NOT_READY');
+   sendEnter(()=>{if(marker('reject'))fail('DROPDOWN_OPTION_NOT_FOUND');return !marker('loading')&&(m.exactInput.readyMode==='commit-probe'||marker('ready'))});await poll(()=>{guard();if(marker('reject'))fail('DROPDOWN_OPTION_NOT_FOUND');return good()?true:null},'READBACK_MISMATCH');
+  }else{
+   const attr=m.optionMatch.source==='title'?'title':m.optionMatch.source==='aria-label'?'aria-label':null;
+   const matchSelector=(popup)=>{
+    if(!popup)return null;
+    const base=popup+' '+m.optionCss;
+    if(attr&&want.label!==null){const v=base+'['+attr+'='+JSON.stringify(want.label)+']';if(!cssOk(v))fail('DROPDOWN_MATCH_SELECTOR_UNSUPPORTED');return v}
+    if(attr&&want.codeName){
+     const prefix=(want.codeName.order==='code-name')===(want.codeName.inputPart==='code');
+     const key=prefix?String(want.value)+want.codeName.separator:want.codeName.separator+String(want.value);
+     const v=base+'['+attr+(prefix?'^=':'$=')+JSON.stringify(key)+']';if(!cssOk(v))fail('DROPDOWN_MATCH_SELECTOR_UNSUPPORTED');return v
+    }
+    if(!attr){const sc=scopedCapture(popup),hits=scopedRefs(sc).filter(([,v])=>v.role===m.optionRole&&valueMatches(v.name,want));if(hits.length>1)fail('DROPDOWN_OPTION_AMBIGUOUS');if(!hits.length)return null;const ref='@'+hits[0][0];return valueMatches(invoke(['get','text',ref]).text,want)?ref:null}
+    fail('DROPDOWN_MATCH_SELECTOR_UNSUPPORTED')
+   };
+   const candidate=(popup)=>{const sel=matchSelector(popup);if(!sel)return null;if(!sel.startsWith('@')){const n=count(sel);if(n>1)fail('DROPDOWN_OPTION_AMBIGUOUS');if(!n)return null;const actual=attr?invoke(['get','attr',sel,attr]).value:invoke(['get','text',sel]).text;if(!valueMatches(actual,want))return null}if(invoke(['get','attr',sel,'aria-disabled']).value==='true'||String(invoke(['get','attr',sel,'class']).value??'').split(/\s+/).includes('ant-select-item-option-disabled'))fail('DROPDOWN_OPTION_DISABLED');return sel};
+   let found=null,owner=null;
+   for(let i=0;i<=(m.maxScroll??0);i++){
+    const result=await poll(()=>{const v=verify();if(!v.popup)return null;if(m.loadingCss&&count(v.popup+' '+m.loadingCss))return null;const c=candidate(v.popup);if(c)return {c,popup:v.popup};if(!m.scrollCss)return null;const holders=count(v.popup+' '+m.scrollCss);if(holders>1)fail('DROPDOWN_SCOPE_AMBIGUOUS');return holders===1?{c:null,popup:v.popup}:null},'DROPDOWN_OPTION_NOT_FOUND');
+    found=result.c;owner=result.popup;if(found)break;if(i===(m.maxScroll??0)||!m.scrollCss)break;
+    const sel=owner+' '+m.scrollCss;unique(sel);invoke(['scroll','down',String(m.scrollStep??96),'-s',sel]);await pause(100)
+   }
+   if(!found)fail('DROPDOWN_OPTION_NOT_FOUND');
+   function activeExact(popup){
+    if(m.commitEvidence==='unique-exact-active-owner'){
+     const active=popup+' '+m.activeOptionCss;if(count(active)>1)fail('DROPDOWN_ACTIVE_OPTION_AMBIGUOUS');if(count(active)!==1)return false;
+     const actual=attr?invoke(['get','attr',active,attr]).value:invoke(['get','text',active]).text;
+     return valueMatches(actual,want)
+    }
+    const id=invoke(['get','attr',inputCss,'aria-activedescendant']).value;if(!id||!/^[-a-zA-Z0-9_]+$/.test(id))return false;
+    const active=popup+' [id="'+id+'"][role="'+m.optionRole+'"]';
+    if(count(active)!==1)return false;
+    const actual=invoke(['get','attr',active,'aria-label']).value??invoke(['get','text',active]).text;
+    return valueMatches(actual,want)
+   }
+   let keyboard=m.strategy==='keyboard'||m.strategy==='type-enter';
+   if(!keyboard){
+    try{const {popup}=verify();const current=candidate(popup);if(!current)fail('DROPDOWN_OPTION_NOT_FOUND');invoke(['scrollintoview',current]);const checked=verify(),fresh=candidate(checked.popup);if(!fresh)fail('DROPDOWN_OPTION_NOT_FOUND');guardWrite(checked.now);invoke(['click',fresh])}
+    catch(e){
+     guard();if(good()){keyboard=false}else{
+     if(m.strategy!=='click-then-keyboard'||e.nativeClickObstructed!==true||selectedValue()!==before)throw e;
+     const retry=verify();if(!retry.popup||!candidate(retry.popup))fail('DROPDOWN_OPTION_NOT_FOUND');
+     report.metrics.selectFallbacks??=[];report.metrics.selectFallbacks.push({stage:report.phase,reason:'CLI_CLICK_OBSTRUCTED',strategy:'click-then-keyboard'});keyboard=true}
+    }
+   }
+   if(keyboard){
+    let matched=false;
+    const limit=m.strategy==='type-enter'?0:m.maxKeys??0;
+    for(let i=0;i<=limit;i++){
+     const {now,popup}=verify();if(!popup||!candidate(popup))fail('DROPDOWN_OPTION_NOT_FOUND');
+     if(activeExact(popup)){matched=true;break}
+     if(i===limit)break;guardWrite(now);batch([['focus',inputCss],['press','ArrowDown']]);await pause(100)
+    }
+    if(!matched)fail('DROPDOWN_ACTIVE_OPTION_NOT_FOUND');
+    sendEnter(popup=>!!popup&&!!candidate(popup)&&activeExact(popup));
+   }
+   await poll(()=>{guard();return good()?true:null},'READBACK_MISMATCH');
+  }
+  guard();
+  if(m.closeMode==='verified-blur'&&count(d.scope)){const now=guard();checkedInput(now,false);guardWrite(now);batch([['focus',inputCss],['press','Tab']])}
+  await poll(()=>{guard();return !scopeOpen(d.scope)?true:null},'DROPDOWN_NOT_CLOSED');
+  if(!good())fail('READBACK_MISMATCH');
+ }
+ async function extendedSelect(s,a,page){
+  if(a.dynamic.modern)return modernSelect(s,a,page);
   const d=a.dynamic,values=d.multiple?input.data[a.parameter]:[input.data[a.parameter]],labels=values.map(v=>d.labels.get(v)??String(v));
   const selected=selectorFor({css:d.selectedCss,scope:a.locator.scope});
   const has=v=>selected&&count(selected+'[title='+JSON.stringify(v)+']')===1;
@@ -489,13 +753,34 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
    const navigation=opClick(stage.actions[0]);
    if(!stage.dependsOn.every(d=>report.completedStages.includes(d)))fail('STAGE_DEPENDENCY_MISSING');
    const active=stage.actions.filter(a=>!(writes.has(a.kind)||a.kind==='choose')||own(input.data,a.parameter));
+   for(const a of active)if(a.parameter&&compiled.fields.get(a.parameter)?.dependsOn?.some(d=>!verifiedFields.has(d)))fail('DEPENDENCY_NOT_READY');
+   // Capture actual observation value before a parent action to distinguish stale matching values.
+   if(compiled.knowledgeVersion===2)for(const f of compiled.fields.values()){
+    if(f.mode!=='observe'||!active.some(a=>f.dependsOn.includes(a.parameter)))continue;
+    const r=compiled.stages.find(st=>st.observe)?.reads.find(r=>r.parameter===f.id)??compiled.stages.flatMap(st=>st.observe?st.reads:[]).find(r=>r.parameter===f.id);
+    if(!r||r.rowRef)continue;
+    const ref=resolve(capture(),r.locator,true);
+    if(ref){const now=capture();observationBaselines.set(f.id,{...readOne(now,r,stage.page),settled:r.settled?predicate(now,r.settled):false})}
+   }
    where='actions';
    if(active.length){
     const records=active.filter(a=>writes.has(a.kind)||a.kind==='choose').map(a=>({stage:stage.id,parameter:a.parameter,result:'DISPATCHED'}));report.writes.push(...records);
     const first=active[0];
-    if(first.kind==='dynamic-select'||first.kind==='picker'){
+    if(first.kind==='row-click'){
+     const rows=rowInventory(s,stage.page,first.rowSet),key=first.rowKey??String(input.data[first.rowKeyParam]);
+     const hit=rows.filter(r=>r.identity===key);if(hit.length!==1)fail(hit.length?'ROW_IDENTITY_AMBIGUOUS':'ROW_NOT_FOUND');
+     const target=rowLocator(first.locator,stage.page,hit[0].scope),now=capture();checkSession(now);if(!pageReady(stage.page))fail('CONTROL_SCOPE_LOST');const r=resolve(now,target);guardWrite(now);invoke(['click',r])
+    }else if(first.kind==='add-row'){
+     const before=rowInventory(s,stage.page,first.rowSet);
+     if(first.rowSet.identity.mode==='unique-feature'&&before.some(r=>r.feature))fail('ROW_FEATURE_ALREADY_PRESENT');
+     if(rowPending.has(first.alias)||rowAliases.has(first.alias))fail('ROW_ALIAS_DUPLICATE');
+     rowPending.set(first.alias,{before,rowSet:first.rowSet,page:stage.page,protected:protectRows(s,stage.page,first.alias,before)});
+     const now=capture();checkSession(now);if(!pageReady(stage.page))fail('CONTROL_SCOPE_LOST');const control=resolve(now,first.locator);guardWrite(now);
+     report.metrics.rowAdds??=[];report.metrics.rowAdds.push({alias:first.alias,attempts:1,beforeCount:before.length});
+     invoke(['click',control]);
+    }else if(first.kind==='dynamic-select'||first.kind==='picker'){
      const began=clock(),before=compiled.knowledgeVersion===2?sample():null;
-     try{if(first.kind==='picker')await picker(s,first);else if(first.dynamic.optionCss)await extendedSelect(s,first);else await dynamicSelect(s,first)}
+     try{if(first.kind==='picker')await picker(s,first);else if(first.dynamic.optionCss||first.dynamic.modern)await extendedSelect(s,first,stage.page);else await dynamicSelect(s,first)}
      finally{report.metrics.components.push({stage:stage.id,kind:first.kind,elapsedMs:Math.round(clock()-began),...(before?delta(before):{})})}
     }
     else if(first.kind==='nav-press'){
@@ -504,7 +789,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
      guardWrite(s);batch([['focus',ref],['press','Enter']]);
     }else{
      const groups=active.map(a=>{
-      where=a.target??a.parameter;const command=actionCommand(s,a);
+      where=a.target??a.parameter;const command=actionCommand(s,bindRow(s,stage.page,a));
       // Clearing via actual keyboard input triggers controlled component change events.
       if(command[0]==='fill'&&command[2]==='')return [['focus',command[1]],['press','End'],['press','Shift+Home'],['press','Backspace']];
       return [command];
@@ -517,17 +802,30 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
     for(const row of records)row.result='ACKNOWLEDGED';
    }
    where='wait';
-   if(stage.wait)s=await waitFor(stage.wait,checkSession,stage.wait.timeoutMs,stage.actions[0]?.destination??null);
+   if(stage.rowWait){
+    const p=rowPending.get(stage.rowWait);if(!p)fail('ROW_ALIAS_UNBOUND');
+    const row=await poll(()=>{const now=capture();let rows;try{rows=rowInventory(now,stage.page,p.rowSet)}catch(e){if(e.code==='ROW_INVENTORY_CHANGED')return null;throw e}
+     for(const old of p.before)if(!rows.some(r=>r.identity===old.identity&&r.handle===old.handle&&r.attribute===old.attribute))fail('ROW_ORIGINAL_IDENTITY_CHANGED');
+     const fresh=rows.filter(r=>!p.before.some(o=>o.identity===r.identity));
+     if(fresh.length>1)fail('ROW_NEW_AMBIGUOUS');
+     if(!fresh.length)return null;
+     if(p.rowSet.identity.mode==='unique-feature'&&(!fresh[0].feature||rows.filter(r=>r.feature).length!==1))return null;
+     return fresh[0]},'ROW_NEW_NOT_FOUND');
+    rowAliases.set(stage.rowWait,{...p,row});rowPending.delete(stage.rowWait);
+    report.metrics.rowAdds.find(x=>x.alias===stage.rowWait).resolved=true;report.metrics.rowAdds.find(x=>x.alias===stage.rowWait).afterCount=p.before.length+1;
+    s=capture()
+   }else if(stage.observe){await observeField(s,stage);s=capture()}
+   else if(stage.wait)s=await waitFor(stage.wait,checkSession,stage.wait.timeoutMs,stage.actions[0]?.destination??null);
    else if(navigation&&stage.actions[0].destination)s=await waitPage(stage.dest,checkSession);
    else s=capture();
    where='pageAfter';checkSession(s);features(s,stage.dest.features);if(compiled.knowledgeVersion===2&&!pageReady(stage.dest))fail('PAGE_NOT_READY');
    if(navigation&&stage.actions[0].destination)report.navigation='VERIFIED';
-   where='readback';checkReads(s,stage.reads,false);
+   where='readback';if(!stage.observe)checkReads(s,stage.reads,false,stage.dest);
    report.completedStages.push(stage.id);report.notExecuted=compiled.stages.slice(i+1).map(x=>x.id)
   }
   // End on the same authenticated prepared form, not on a logout page.
   measure('final','FINAL');where='final';const last=compiled.stages.at(-1);deadline=clock()+last.timeoutMs;s=capture();checkSession(s);features(s,last.dest.features);
-  if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');checkReads(s,last.reads,true);s=capture();checkSession(s);features(s,last.dest.features);if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');
+  if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');checkReads(s,last.reads,true,last.dest);if(rowAliases.size)verifyOriginalRows(s,last.dest);s=capture();checkSession(s);features(s,last.dest.features);if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');
   report.phase='FORM_READY';report.status='FORM_READY';report.cleanup='SESSION_RETAINED_FOR_INSPECTION';
   }
  }catch(e){

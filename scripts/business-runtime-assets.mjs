@@ -144,7 +144,9 @@ export function compileStages(assets,l,out,plan,input){
     if(d.optionCss)needed(cssOk(d.optionCss)&&cssOk(d.selectedCss)&&(!d.scrollCss||cssOk(d.scrollCss)),where+'.optionCss');
     if(d.strategy==='keyboard')needed(d.association&&search&&d.optionCss,where+'.keyboardAssociation');
     if(d.multiple)needed(d.optionCss&&d.association&&locator.scope&&s.reads.some(r=>r.parameter===a.parameter&&r.method==='titles'),where+'.multipleContract');
-    return {...a,locator,dynamic:{...d,search,association:d.association?loc(page.locators,d.association,where+'.association'):null,labels},destination:null};
+    const modern=d.modern;
+    if(modern){needed(assets.knowledgeVersion===2&&cssOk(d.selectedCss),where+'.modern');if(modern.ownerCss)needed(cssOk(modern.ownerCss),where+'.owner');}
+    return {...a,locator,dynamic:{...d,search,association:d.association?loc(page.locators,d.association,where+'.association'):null,labels,...(modern?{modern:{...modern,selectedLocator:loc(page.locators,modern.selectedTarget,where+'.selected'),markers:Object.fromEntries(Object.entries(modern.exactMarkers).map(([k,v])=>[k,loc(page.locators,v,where+'.marker')]))}}:{})},destination:null};
    }
    if(a.kind==='picker'){
     const f=fields.get(a.parameter),locator=loc(page.locators,a.target,where+'.target'),p=a.picker;
@@ -159,6 +161,13 @@ export function compileStages(assets,l,out,plan,input){
     needed(choices.length===f.constraints.enum.length&&f.constraints.enum.every(v=>choices.filter(c=>Object.is(c.option,v)).length===1),where+'.choices');
     needed(known(s.waitState)||s.reads.some(r=>r.parameter===a.parameter),where+'.choiceEvidence');written.add(a.parameter);
     return {...a,choices,destination:null};
+   }
+   if(a.kind==='add-row'||a.kind==='row-click'){
+    needed(assets.knowledgeVersion===2&&s.mode==='single'&&s.actions.length===1,where+'.row');
+    const locator=loc(page.locators,a.target,where+'.target');safeClick(locator,where);
+    const r=a.rowSet,table=loc(page.locators,r.table,where+'.table');
+    needed(cssOk(r.rowsCss)&&(!r.identity.keyCellCss||cssOk(r.identity.keyCellCss))&&(!r.identity.featureCss||cssOk(r.identity.featureCss)),where+'.rowSet');
+    const destination=a.kind==='row-click'?pages.get(a.pageRef):null;if(a.kind==='row-click')needed(destination&&!!a.rowKey!==!!a.rowKeyParam,where+'.rowKey');return {...a,locator,rowSet:{...r,table},destination}
    }
    const target=loc(page.locators,a.target,where+'.target');
    if(clicks.has(a.kind)){safeClick(target,where);needed(s.mode==='single'&&s.actions.filter(a=>!['observe','wait','read'].includes(a.kind)).length===1,where+'.singleClick');needed(!known(a.parameter),where+'.clickParameter')}
@@ -177,17 +186,17 @@ export function compileStages(assets,l,out,plan,input){
   if(s.mode==='batch')needed(actions.length>0&&actions.length<=30&&actions.every(a=>writes.has(a.kind)&&(!a.locator.scope||a.locator.css||a.locator.id||a.locator.testid||a.locator.placeholder||a.locator.label)&&!a.locator.fallback)&&new Set(actions.map(a=>JSON.stringify(a.locator))).size===actions.length,where+'.batch');
   if(s.mode==='single')needed(actions.length<=1,where+'.single');
   const dest=actions[0]?.destination??page;
-  needed(s.reads.length<=62,where+'.readbackLimit');const reads=s.reads.map(r=>{const f=fields.get(r.parameter);needed(f,where+'.readParameter');const target=loc(dest.locators,r.target,where+'.readTarget');const method=r.method??(f.type==='boolean'?'checked':'value');needed(method==='titles'?f.type==='string-array':method==='range'?f.type.endsWith('-range')&&r.endTarget:method==='checked'?f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role):method==='text'?f.type!=='boolean':method==='value'&&f.type!=='boolean'&&(target.css||target.id||target.testid||target.placeholder||target.label||['textbox','spinbutton','searchbox','combobox','listbox'].includes(target.role)),where+'.readRole');if(f.type==='string-array')needed(method==='titles'&&!!target.css,where+'.arrayRead');if(f.type.endsWith('-range'))needed(method==='range',where+'.rangeRead');if(r.compare==='label')needed(method!=='checked'&&displayLabels.has(r.parameter),where+'.labelRead');return {...r,locator:target,type:f.type,method,end:r.endTarget?loc(dest.locators,r.endTarget,where+'.readEnd'):null}});
+  needed(s.reads.length<=62,where+'.readbackLimit');const reads=s.reads.map(r=>{const f=fields.get(r.parameter);needed(f,where+'.readParameter');const target=loc(dest.locators,r.target,where+'.readTarget');const method=r.method??(f.type==='boolean'?'checked':'value');needed(method==='titles'?f.type==='string-array':method==='range'?f.type.endsWith('-range')&&r.endTarget:method==='checked'?f.type==='boolean'&&['checkbox','radio','switch'].includes(target.role):method==='text'?f.type!=='boolean':method==='value'&&f.type!=='boolean'&&(target.css||target.id||target.testid||target.placeholder||target.label||['textbox','spinbutton','searchbox','combobox','listbox'].includes(target.role)),where+'.readRole');if(f.type==='string-array')needed(method==='titles'&&!!target.css,where+'.arrayRead');if(f.type.endsWith('-range'))needed(method==='range',where+'.rangeRead');if(r.compare==='label')needed(method!=='checked'&&displayLabels.has(r.parameter),where+'.labelRead');return {...r,locator:target,type:f.type,method,end:r.endTarget?loc(dest.locators,r.endTarget,where+'.readEnd'):null,...(r.settled?{settled:marker(r.settled,dest.locators,where+'.settled')}: {})}});
   let wait=null;if(s.waitState!==undefined&&s.waitState!==null){needed(known(s.waitState),where+'.wait');needed(!known(s.waitState.pageRef)||s.waitState.pageRef===dest.id,where+'.waitPage');wait=marker(s.waitState,dest.locators,where+'.wait')}
   if(['click','navigate'].includes(actions[0]?.kind))needed(actions[0].destination||wait,where+'.clickEvidence');
-  stages.push({id:s.id,page,dest,mode:s.mode,actions,reads,wait,timeoutMs,dependsOn:s.dependsOn,reidentify:s.reidentify===true});
+  stages.push({id:s.id,page,dest,mode:s.mode,actions,reads,wait,timeoutMs,dependsOn:s.dependsOn,reidentify:s.reidentify===true,...(s.observe?{observe:true}:{}),...(s.rowWait?{rowWait:s.rowWait}:{})});
  }
  // Final readback covers every declared input, including dependent fields overwritten during navigation.
- needed(stages.some(s=>s.actions.some(a=>a.kind==='navigate'&&a.destination)),'business-plan.navigation');
+ needed(stages.some(s=>s.actions.some(a=>['navigate','row-click'].includes(a.kind)&&a.destination)),'business-plan.navigation');
  const final=stages.at(-1);needed(final.reads.length<=62,'final.readbackLimit');const finalParams=new Set(final.reads.map(r=>r.parameter));
- for(const f of fields.values())needed(written.has(f.id)&&finalParams.has(f.id),'field.'+f.id+'.finalReadback');
- needed(final.reads.length===finalParams.size&&new Set(final.reads.map(r=>JSON.stringify(r.locator))).size===final.reads.length,'final.readbackUnique');
- return {...assets,login:l,logout:out,fields,stages,displayLabels};
+ for(const f of fields.values())needed((written.has(f.id)||assets.knowledgeVersion===2&&f.mode==='observe'&&stages.some(s=>s.observe&&s.reads.some(r=>r.parameter===f.id)))&&finalParams.has(f.id),'field.'+f.id+'.finalReadback');
+ needed(final.reads.length===finalParams.size&&new Set(final.reads.map(r=>JSON.stringify([r.rowRef??null,r.locator]))).size===final.reads.length,'final.readbackUnique');
+ return {...assets,login:l,logout:out,fields,stages,displayLabels,...(assets.knowledgeVersion===2?{extraInputs:new Map((input.extraInputs??[]).map(f=>[f.id,f]))}:{})};
 }
 function scalar(v,where){if(typeof v!=='string'||!v.length||v.length>256||v.startsWith('-')||/[\x00-\x1f\x7f]/.test(v))fail('INPUT_INVALID',where);return v}
 function dateOk(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v}
@@ -200,14 +209,15 @@ export function normalizeInput(compiled,request){
  if(request.ignoreHttpsErrors!==undefined&&typeof request.ignoreHttpsErrors!=='boolean')fail('INPUT_INVALID','ignoreHttpsErrors');
  const c=request.credentials;const credential={};for(const k of ['username','password',...((compiled.login.mode??'request-captcha')==='password-only'?[]:['captcha'])])credential[k]=scalar(c?.[k],'credentials.'+k);
  const supplied=request.businessData;if(!supplied||typeof supplied!=='object'||Array.isArray(supplied))fail('INPUT_INVALID','businessData');
- for(const k of Object.keys(supplied))if(!compiled.fields.has(k))fail('INPUT_INVALID','unknownField');
+ for(const k of Object.keys(supplied))if((!compiled.fields.has(k)&&!compiled.extraInputs?.has(k))||compiled.fields.get(k)?.mode==='observe')fail('INPUT_INVALID','unknownField');
  const data=Object.create(null);
- for(const f of compiled.fields.values()){
+ for(const f of [...compiled.fields.values(),...(compiled.extraInputs?.values()??[])]){
+  if(f.mode==='observe')continue;
   const v=supplied[f.id],where='field.'+f.id;
   if(v===undefined||v===null){if(f.required||f.missingPolicy==='reject')fail('INPUT_MISSING',where);continue}
   if(f.type==='boolean'){if(typeof v!=='boolean')fail('INPUT_INVALID',where)}
   else if(['number','integer'].includes(f.type)){if(typeof v!=='number'||!Number.isFinite(v)||f.type==='integer'&&!Number.isSafeInteger(v))fail('INPUT_INVALID',where);scalar(String(v),where)}
-  else if(f.type==='enum'){if(!f.constraints.enum.some(x=>Object.is(x,v)))fail('INPUT_INVALID',where);scalar(String(v),where)}
+  else if(f.type==='enum'){if(!f.constraints?.enum?.some(x=>Object.is(x,v)))fail('INPUT_INVALID',where);scalar(String(v),where)}
   else if(f.type==='string-array'){if(!Array.isArray(v)||v.length>30||new Set(v).size!==v.length)fail('INPUT_INVALID',where);for(const x of v)scalar(x,where)}
   else if(f.type.endsWith('-range')){if(!Array.isArray(v)||v.length!==2||!v.every(x=>typeof x==='string'&&(f.type==='date-range'?dateOk(x):datetimeOk(x)))||v[0]>v[1])fail('INPUT_INVALID',where)}
   else {if(!(f.type==='string'&&v===''&&f.constraints?.minLength===0))scalar(v,where);if(f.type==='date'&&!dateOk(v)||f.type==='time'&&!timeOk(v)||f.type==='datetime'&&!datetimeOk(v))fail('INPUT_INVALID',where)}
@@ -215,7 +225,22 @@ export function normalizeInput(compiled,request){
   if(x.enum&&!x.enum.some(item=>Object.is(item,v))||typeof v==='number'&&(x.min!==undefined&&v<x.min||x.max!==undefined&&v>x.max)||typeof v==='string'&&(x.minLength!==undefined&&v.length<x.minLength||x.maxLength!==undefined&&v.length>x.maxLength||x.pattern!==undefined&&!new RegExp(x.pattern,'u').test(v)))fail('INPUT_INVALID',where);
   data[f.id]=v;
  }
- if(compiled.knowledgeVersion===2)for(const f of compiled.fields.values())if(own(data,f.id)){if(f.dependsOn?.some(d=>!own(data,d)))fail('INPUT_DEPENDENCY_MISSING',f.id);if(f.requireMapped&&!compiled.displayLabels.get(f.id)?.has(data[f.id]))fail('INPUT_MAPPING_MISSING',f.id)}
+ const expected=Object.create(null);
+ if(compiled.knowledgeVersion===2)for(const f of compiled.fields.values()){
+  if(f.mode==='observe'){
+   const ex=f.expectation;let v;
+   if(ex.source==='literal')v=ex.expected;
+   else{if(!own(data,ex.parameter))fail('INPUT_MISSING',f.id);v=ex.source==='input'?data[ex.parameter]:ex.mapping.find(x=>Object.is(x.input,data[ex.parameter]))?.expected}
+   if(v===undefined)fail('INPUT_MAPPING_MISSING',f.id);expected[f.id]=structuredClone(v)
+  }
+  if(own(data,f.id)||f.mode==='observe'){
+   if(f.dependsOn?.some(d=>!own(data,d)&&compiled.fields.get(d)?.mode!=='observe'))fail('INPUT_DEPENDENCY_MISSING',f.id);
+   if(f.requireMapped&&!compiled.displayLabels.get(f.id)?.has(data[f.id]))fail('INPUT_MAPPING_MISSING',f.id);
+   if(f.valueRule?.queryMode==='mapped'&&!f.valueRule.mapping?.some(x=>Object.is(x.input,data[f.id])&&x.query))fail('INPUT_MAPPING_MISSING',f.id);
+   if(f.valueRule?.matchMode==='code-name'&&f.valueRule.mapping?.length&&!f.valueRule.mapping.some(x=>Object.is(x.input,data[f.id])))fail('INPUT_MAPPING_MISSING',f.id)
+  }
+ }
+
  for(const stage of compiled.stages)for(const a of stage.actions){if(a.locator?.role==='radio'&&data[a.parameter]===false)fail('INPUT_INVALID','field.'+a.parameter+'.radioFalse');if(a.kind==='uncheck'&&data[a.parameter]===true)fail('INPUT_INVALID','field.'+a.parameter+'.uncheckTrue')}
- return {address:u.href,origin:u.origin,credential,data,ignoreHttpsErrors:u.protocol==='https:'&&request.ignoreHttpsErrors!==false};
+ return {address:u.href,origin:u.origin,credential,data,expected,ignoreHttpsErrors:u.protocol==='https:'&&request.ignoreHttpsErrors!==false};
 }

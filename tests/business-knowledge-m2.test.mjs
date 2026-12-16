@@ -52,11 +52,9 @@ test('M2 role incompatible fallback rejected during M1 resolver, CSS unknown ret
 for(const [id,mutate] of [['missing slot',a=>{a.data.fields[0].slots={}}],['unknown slot',a=>{a.data.fields[0].slots.extra={css:'input'}}],['incompatible type',a=>a.data.fields[0].type='number'],['duplicate final read',a=>{a.data.stages=[...a.data.fields.map(f=>({id:'write-'+f.id,kind:'field',page:a.data.preparePage,dependsOn:[],timeoutMs:1000,field:f.id})),{id:'bad',kind:'final-readback',page:a.data.preparePage,dependsOn:[],timeoutMs:1000,fields:['name']}] }]]){
  test('M2 compile rejects '+id,t=>{const x=setup(t),sel=x.patch('business','register-a',mutate);assert.throws(()=>x.compile('register-a',sel),e=>/^KNOWLEDGE_|CONFIG_INCOMPLETE/.test(e.code))});
 }
-test('M2 reviewed M3 examples fail explicitly, not silently downgraded',t=>{
+test('M3 reviewed examples compile into original stages without opening V2 admission',t=>{
  const x=setup(t),ex=JSON.parse(fs.readFileSync(join(root,'docs','design-v036','workspace-example.json'),'utf8')),s=importDraftExample(x.w,ex);
- for(const id of ['register-a','register-b'])assert.throws(()=>compileKnowledge(x.w,'demo-system',id,{candidate:true,selection:s}),{code:'KNOWLEDGE_STRATEGY_NOT_IMPLEMENTED'});
- const sel=x.patch('component','category',a=>{a.data.dynamic.strategy='click-then-keyboard';a.data.dynamic.commitEvidence='active-exact';a.data.dynamic.maxKeys=40});
- assert.throws(()=>x.compile('register-a',sel),{code:'KNOWLEDGE_STRATEGY_NOT_IMPLEMENTED'});
+ for(const id of ['register-a','register-b']){const c=compileKnowledge(x.w,'demo-system',id,{candidate:true,selection:s});assert.equal(c.executionAuthorized,false);assert.ok(c.stages.some(st=>st.actions.some(a=>a.dynamic?.modern)));assert.ok(c.stages.some(st=>st.observe))}
 });
 test('M2 missing credentials and required field dependency stop before browser discovery',async t=>{
  const x=setup(t),c=compileKnowledgeAuth(x.w,'m2-demo','fixed-captcha',x.options);let called=0;

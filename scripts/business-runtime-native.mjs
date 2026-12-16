@@ -22,13 +22,19 @@ function command(c,address){
  if(a==='press'&&['Enter','Tab','Escape','ArrowDown','ArrowUp','ArrowLeft','ArrowRight','End','Shift+Home','Backspace'].includes(b)&&c.length===2)return c;
  if(a==='wait'&&cssOk(b)&&x==='--state'&&['visible','hidden','detached'].includes(c[3])&&c.length===4)return c;
  if(a==='get'&&b==='url'&&c.length===2)return c;
- if(a==='get'&&['value','text'].includes(b)&&sel(x)&&c.length===3)return c;
+ if(a==='get'&&['value','text','html'].includes(b)&&sel(x)&&c.length===3)return c;
  if(a==='is'&&['checked','visible','enabled'].includes(b)&&sel(x)&&c.length===3)return c;
  if(a==='get'&&b==='attr'&&sel(x)&&c.length===4&&/^(?:aria-[a-z-]+|title|class|id|readonly|disabled|type)$/.test(c[3]))return c;
  if(a==='scroll'&&['up','down'].includes(b)&&/^\d{1,4}$/.test(x)&&c[3]==='-s'&&cssOk(c[4])&&c.length===5)return c;
  if(a==='scrollintoview'&&sel(b)&&c.length===2)return c;
  if(['click','check','uncheck','focus','hover'].includes(a)&&sel(b)&&c.length===2)return c;
  if(['fill','select'].includes(a)&&sel(b)&&literal(x)&&c.length===3)return c;
+ if(a==='type'&&sel(b)){
+  const args=c.slice(2);if(args[0]==='--clear')args.shift();
+  if(args[0]==='--delay'){args.shift();const delay=args.shift();if(!/^(?:[0-9]|[1-9][0-9]|100)$/.test(delay??''))fail('NATIVE_COMMAND_INVALID')}
+  if(args.length===2&&args[0]==='--'&&literal(args[1])&&args[1].length)return c;
+ }
+
  fail('NATIVE_COMMAND_INVALID');
 }
 // Same cap for runtime and isolated first-open probes; command deadlines remain bounded.
@@ -49,6 +55,12 @@ export function nativeTransport({address,origin,session,metrics,ignoreHttpsError
   const certificateError=value=>typeof value==='string'&&/(?:ERR_CERT_[A-Z_]+|ERR_SSL_PINNED_KEY_NOT_IN_CERT_CHAIN|CERTIFICATE_VERIFY_FAILED|certificate (?:verify failed|has expired|is not trusted|authority invalid)|self[- ]signed certificate|unable to verify (?:the first|local issuer) certificate|unable to get local issuer certificate)/i.test(value);
   let body;try{body=JSON.parse(r.stdout)}catch{}
   if(args[0]==='open'&&(r.status!==0||body?.success===false)&&[body?.error,r.stderr,r.stdout].some(certificateError))fail('HTTPS_CERTIFICATE_ERROR');
+  // Only explicit native obstruction diagnostics authorize the M3 fallback.
+  // Unknown process errors remain CLI_FAILED; never disclose raw output.
+  if(args[0]==='click'&&!r.error&&(r.status!==0||body?.success===false)){
+   const msg=typeof body?.error==='string'?body.error:'';
+   if(/(?:is covered by <[a-z][a-z0-9-]*> at its click point)/i.test(msg)){const e=Error('CLI_FAILED');e.code='CLI_FAILED';e.nativeClickObstructed=true;throw e}
+  }
   if(r.error||r.status!==0)fail('CLI_FAILED');
   if(body===undefined)fail('CLI_OUTPUT_UNSUPPORTED');return body;
  }

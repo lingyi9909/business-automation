@@ -22,3 +22,5 @@ R44—R47：执行器按已验证 readyScope 与 overlay 处理弹窗、按实�
 - 原始确定性 JSON 原样保留（包括 STOPPED、failedStep、metrics、cleanup），不得用 Agent 报告覆盖，也不把 Agent 的回读补进原报告。默认 STOPPED 不自动接管；仅用户明确授权后，在执行器结束并核实清理状态后，另起独立 Agent 阶段，仍禁止保存、提交、审批。
 - 最终汇总：DETERMINISTIC=仅执行器尝试；AGENT=仅 Agent 执行；HYBRID=先执行器尝试再 Agent 阶段（即使执行器在登录前退出）。使用 node scripts/business-report.mjs 的 stdin JSON：deterministicReport（原始 JSON 或 null）、agentReport（独立脱敏报告或 null，含 status、cliCalls、elapsedMs、modelCalls、实际回读证据）、totalModelCalls、totalElapsedMs。无可靠观测的测量填 UNKNOWN；未执行阶段的 CLI 为0，不将内部模型0冒充全任务模型0。只在独立实际回读完成后 Agent 才可报告 FORM_READY；否则 STOPPED/UNKNOWN。最终同时展示 deterministicStatus 和 finalBusinessStatus，以及两阶段 CLI、耗时、模型计数。混合业务 FORM_READY 不代表确定性 FORM_READY，不作为确定性验收通过。
 - 所有报告仅保存脱敏信息；无需新增统计平台。R49：若键盘操作后 Drawer 消失，停止，不回退列表定位；按探索 Skill 局部验证 click 策略。
+
+M3：已知结构化 V2 组件策略可编译；普通 V2 业务仍未具备 M4 正式准入，不能调用独立测试夹具或直接导入候选冒充生产执行。Type-Enter、观察字段及行 alias 的实际证据与限制见 docs/opencode-v036-m3.md；不使用 JS/其他浏览器旁路，不用 Agent 接管覆盖 STOPPED，不保存、提交、审批。

@@ -3,7 +3,7 @@
 import {resolveKnowledge,canonicalHash} from './business-knowledge.mjs';
 import {joinScope,scopedLocator,locatorOk,selectorFor,cssOk} from './business-locator.mjs';
 import {compileStages,fail} from './business-runtime-assets.mjs';
-const VERSION='v2-m2.2';
+const VERSION='v2-m3.1';
 const need=(v,code='KNOWLEDGE_LOWERING_INVALID',detail)=>{if(!v)fail(code,detail)};
 const unsupported=detail=>fail('KNOWLEDGE_STRATEGY_NOT_IMPLEMENTED',detail);
 const key=r=>r.kind+':'+r.id;
@@ -45,7 +45,7 @@ function context(root,system,id,options){
   return {login,logout,authEvidenceRequirements}
  }
  function finish(compiled){
-  const ir=stable({login:compiled.login,logout:compiled.logout,fields:compiled.fields,stages:compiled.stages,displayLabels:compiled.displayLabels,stageSources:compiled.stageSources});
+  const ir=stable({login:compiled.login,logout:compiled.logout,fields:compiled.fields,stages:compiled.stages,displayLabels:compiled.displayLabels,extraInputs:compiled.extraInputs,stageSources:compiled.stageSources});
   const planDigest=canonicalHash({compilerVersion:VERSION,systemId:system,entryKind:options.entryKind??'business',entryId:id,assets:resolved.assets,ir});
   return {...compiled,digest:planDigest,planDigest,knowledgeVersion:2,compilerVersion:VERSION,knowledgeSources:resolved.assets,gaps:resolved.gaps,executionAuthorized:false}
  }
@@ -57,11 +57,10 @@ export function compileKnowledgeAuth(root,system,id,options={}){
 }
 export function compileKnowledge(root,system,id,options={}){
  const c=context(root,system,id,options),b=c.get({kind:'business',id}),{login,logout}=c.auth(b.auth);
- if(b.lookupInputs?.length||b.expectedInputs?.length)unsupported('business.extraInputs');
- if(b.fields.some(f=>f.mode!=='write'||f.rowRef))unsupported('business.observeOrRow');
+
  c.page(b.preparePage);const stages=[],inputFields=[],reads=new Map(),acts=new Map(),waits=new Map();let seq=0,source=null;const stageSources={};
- function stage(page,actions,rs=[],waitState=null,timeoutMs=30000,mode='single'){
-  const id='m2-'+String(++seq).padStart(3,'0');const prev=stages.at(-1);stageSources[id]=source;stages.push({id,page:page.id,actions,reads:rs,waitState,timeoutMs,mode,dependsOn:prev?[prev.id]:[],reidentify:true});return id
+ function stage(page,actions,rs=[],waitState=null,timeoutMs=30000,mode='single',extra={}){
+  const id='m2-'+String(++seq).padStart(3,'0');const prev=stages.at(-1);stageSources[id]=source;stages.push({id,page:page.id,actions,reads:rs,waitState,timeoutMs,mode,dependsOn:prev?[prev.id]:[],reidentify:true,...extra});return id
  }
  function put(page,l){let k;do{k='binding-'+(++seq)}while(Object.hasOwn(page.locators,k));need(locatorOk(l,page.scope));page.locators[k]=l;return k}
  function click(from,to,target,wait,timeout,overlay,kind){
@@ -72,51 +71,79 @@ export function compileKnowledge(root,system,id,options={}){
  for(const r of b.navigation){
   for(const n of c.get(r).steps){
    source={asset:r,step:n.id};if(n.kind!=='search'&&n.keyword!==undefined||n.kind!=='row-click'&&(n.rowKey!==undefined||n.rowKeyParam!==undefined))need(false);const from=c.page(n.from),to=c.page(n.to);
-   if(n.kind==='row-click')unsupported('navigation.rowClick');
-   if(n.kind==='search'){
+   if(n.kind==='row-click'){
+    const row=c.get(n.from).rows[n.target];need(row&&selectorFor(from.locators[row.table])&&from.scope&&!same(n.from,n.to),'KNOWLEDGE_ROW_TABLE_INVALID');
+    stage(from,[{kind:'row-click',target:put(from,row.action),pageRef:to.id,rowKey:n.rowKey,rowKeyParam:n.rowKeyParam,rowSet:{table:row.table,rowsCss:row.rowsCss,maxRows:row.maxRows,identity:row.keyMode==='attribute'?{mode:'attribute-difference',attribute:row.keyAttribute}:{mode:'cell-text-difference',keyCellCss:row.keyCellCss}}}],[],n.wait??null,n.timeoutMs);
+   }else if(n.kind==='search'){
     need(n.wait&&same(n.from,n.to));stage(from,[{kind:'nav-fill',target:n.target,keyword:n.keyword}],[],null,n.timeoutMs);stage(from,[{kind:'nav-press',target:n.target,key:'Enter'}],[],n.wait,n.timeoutMs);
    }else click(from,to,n.target,n.wait,n.timeoutMs,n.overlay,n.kind)
   }
  }
  for(const f of b.fields){
-  const page=c.page(f.page??b.preparePage),recipe=c.get(f.component),slots={...recipe.slotDefaults,...f.slots};
+  const page=c.page(f.page??b.preparePage);
+  if(f.mode==='observe'){
+   const o=f.observation;if(f.rowRef&&!['value','text','checked'].includes(o.method))unsupported('row.protected-read');const read={target:put(page,scopedLocator(o.locator,f.fieldScope)),parameter:f.id,method:o.method,observe:true,rowRef:f.rowRef,timeoutMs:o.timeoutMs,...(o.endLocator?{endTarget:put(page,scopedLocator(o.endLocator,f.fieldScope))}:{}),...(o.settled?{settled:{target:put(page,scopedLocator(o.settled.locator,f.fieldScope)),expected:o.settled.expected}}:{})};
+   inputFields.push({id:f.id,type:f.type,required:false,mode:'observe',dependsOn:f.dependsOn,expectation:o.expected});
+   reads.set(f.id,read);continue
+  }
+  const recipe=c.get(f.component),slots={...recipe.slotDefaults,...f.slots};
   const slot=k=>{need(Object.hasOwn(slots,k));const l=scopedLocator(slots[k],f.fieldScope);need(locatorOk(l,page.scope));return l};
   const refs=new Map();const slotKey=k=>{if(!refs.has(k))refs.set(k,put(page,slot(k)));return refs.get(k)};
-  const a={kind:recipe.operation,target:slotKey(recipe.targetSlot),parameter:f.id},rb=recipe.readback;
-  const read={target:slotKey(rb.targetSlot),parameter:f.id,method:rb.method,...(rb.endSlot?{endTarget:slotKey(rb.endSlot)}:{})};
-  if(rb.compare==='code-name')unsupported('readback.codeName');
+  const a={kind:recipe.operation,target:slotKey(recipe.targetSlot),parameter:f.id,...(f.rowRef?{rowRef:f.rowRef}:{})},rb=recipe.readback;
+  if(f.rowRef&&!['fill','select','check','uncheck'].includes(recipe.operation))unsupported('row.component');
+  const read={target:slotKey(rb.targetSlot),parameter:f.id,method:rb.method,...(f.rowRef?{rowRef:f.rowRef}:{}),...(rb.endSlot?{endTarget:slotKey(rb.endSlot)}:{})};
+  if(rb.compare==='code-name')need(f.values?.matchMode==='code-name');
   if(rb.compare==='set')need(rb.method==='titles');if(rb.compare==='range')need(rb.method==='range');
-  if(f.values&& (f.values.matchMode==='code-name'||f.values.queryMode!==f.values.matchMode))unsupported('values.distinctQueryOrCodeName');
-  if(f.values?.queryMode==='input'&&f.values.mapping?.length)need(false);if(f.values?.queryMode==='mapped'&&recipe.operation!=='dynamic-select')unsupported('values.mappedOperation');
+  if(f.values&&recipe.operation!=='dynamic-select')unsupported('values.nonDynamic');
   if(recipe.operation==='dynamic-select'){
    const d=recipe.dynamic;
-   if(d.strategy==='type-enter'||d.strategy==='click-then-keyboard'||d.inputMode==='type'||d.commitEvidence==='verified-exact-input'||d.ownerRule!=='aria-controls'||d.optionMatch?.source!=='title'||!d.optionCss||(d.multiple?d.closeMode!=='verified-escape':d.closeMode!=='auto')||d.loadingCss||d.activeOptionCss||d.commitEvidence&&d.commitEvidence!=='active-exact')unsupported('component.dynamic');
-   if(d.multiple)need(rb.method==='titles'&&rb.compare==='set'&&f.type==='string-array');
-   need(d.inputMode==='none'||d.inputMode==='fill');
-   if(d.strategy==='keyboard'&&d.inputMode!=='fill')unsupported('component.keyboard');
+   const modern=d.strategy==='type-enter'||d.strategy==='click-then-keyboard'||d.inputMode==='type'||d.ownerRule!=='aria-controls'||d.optionMatch?.source!=='title'||!!d.loadingCss||!!d.activeOptionCss||!!f.values&& (f.values.matchMode==='code-name'||f.values.queryMode!==f.values.matchMode||f.values.mapping?.some(x=>x.query!==undefined&&x.query!==x.label));
+   if(d.multiple)need(rb.method==='titles'&&rb.compare==='set'&&f.type==='string-array'&&!modern&&d.closeMode==='verified-escape');
+   if(!modern)need(d.closeMode==='auto'||d.multiple&&d.closeMode==='verified-escape');
+   if(d.strategy==='keyboard'&&!modern)need(d.inputMode==='fill');
    const selected=slot(rb.targetSlot);need(selected.css&&f.fieldScope,'KNOWLEDGE_SLOT_INVALID');
-   // Original extendedSelect expects selectedCss relative to target's effective scope.
    need(slot(recipe.targetSlot).scope===selected.scope,'KNOWLEDGE_SLOT_INVALID');
-   a.dynamic={scope:d.popupCss,optionRole:d.optionRole,optionCss:d.optionCss,selectedCss:selected.css,association:slotKey(d.associationSlot),strategy:d.strategy,...(d.multiple?{multiple:true,removeCss:d.removeCss}:{}),...(d.maxKeys!==undefined?{maxKeys:d.maxKeys}:{}),...(d.inputMode==='fill'?{searchTarget:slotKey(d.searchSlot)}:{}),...(d.scrollCss?{scrollCss:d.scrollCss}:{}),...(d.scrollStep!==undefined?{scrollStep:d.scrollStep}:{}),...(d.maxScroll!==undefined?{maxScroll:d.maxScroll}:{})};
-   if(f.values?.matchMode==='mapped'){const mapping=f.values.mapping??[];need(mapping.length>0);a.dynamic.labels=mapping.map(x=>{need(typeof x.label==='string'&&(x.query===undefined||x.query===x.label));return {input:x.input,label:x.label}});need(rb.compare==='label');read.compare='label'}else need(rb.compare===(d.multiple?'set':'exact'));
+   if(f.values?.matchMode==='mapped')need(rb.compare==='label'&&f.values.mapping?.length);
+   else if(f.values?.matchMode==='code-name')need(rb.compare==='code-name');
+   else need(rb.compare===(d.multiple?'set':'exact'));
+   if(f.values?.queryMode==='mapped')need(f.values.mapping?.length&&f.values.mapping.every(x=>x.query));
+   a.dynamic={scope:d.popupCss,optionRole:d.optionRole??'option',optionCss:d.optionCss,selectedCss:selected.css,association:slotKey(d.associationSlot),strategy:d.strategy,...(d.multiple?{multiple:true,removeCss:d.removeCss}:{}),...(d.maxKeys!==undefined?{maxKeys:d.maxKeys}:{}),...(d.inputMode!=='none'?{searchTarget:slotKey(d.searchSlot)}:{}),...(d.scrollCss?{scrollCss:d.scrollCss}:{}),...(d.scrollStep!==undefined?{scrollStep:d.scrollStep}:{}),...(d.maxScroll!==undefined?{maxScroll:d.maxScroll}:{})};
+   if(f.values?.matchMode==='mapped'){a.dynamic.labels=f.values.mapping.map(x=>({input:x.input,label:x.label}));read.compare='label'}
+   if(modern){
+    need(rb.method==='text','KNOWLEDGE_STRATEGY_NOT_IMPLEMENTED','modern.selected-text');
+    need(!d.multiple&&d.inputMode!=='none'||!d.multiple&&d.strategy==='click-then-keyboard');
+    need(d.closeMode!=='verified-escape','KNOWLEDGE_STRATEGY_NOT_IMPLEMENTED','modern.escape');
+    if(d.commitEvidence!=='verified-exact-input')need(d.optionCss&&d.optionMatch&&d.commitEvidence||d.strategy==='click','KNOWLEDGE_STRATEGY_NOT_IMPLEMENTED','modern.option');
+    a.dynamic.modern={...d,values:f.values,selectedTarget:slotKey(rb.targetSlot),exactMarkers:d.exactInput?Object.fromEntries(['ready','reject','loading'].filter(k=>d.exactInput[k+'Slot']).map(k=>[k,slotKey(d.exactInput[k+'Slot'])])):{}};
+    read.valueRule=f.values;
+   }
+
   }else if(recipe.operation==='picker'){a.picker={...recipe.picker,...(recipe.picker.endSlot?{endTarget:slotKey(recipe.picker.endSlot)}:{})};delete a.picker.endSlot}
   else if(recipe.operation==='choose'){need(f.choices?.length);a.choices=f.choices.map(x=>({option:x.option,target:slotKey(x.slot)}))}
   else if(!['fill','select','check','uncheck'].includes(recipe.operation))unsupported('component.operation');
   if(recipe.operation!=='dynamic-select'&&rb.compare==='label')unsupported('readback.label');
   if(recipe.operation==='picker'&&recipe.picker.mode==='input'&&!recipe.picker.commit)need(false,'KNOWLEDGE_PICKER_COMMIT_REQUIRED');
+  if(f.rowRef&&f.wait)unsupported('row.wait');
   if(f.wait)waits.set(f.id,{target:put(page,scopedLocator(f.wait.locator,f.fieldScope)),expected:f.wait.expected,timeoutMs:f.wait.timeoutMs});
-  inputFields.push({id:f.id,type:f.type,required:f.required,dependsOn:f.dependsOn,...(f.values?.matchMode==='mapped'?{requireMapped:true}:{}),...(f.constraints?{constraints:f.constraints}:{}),...(f.missingPolicy?{missingPolicy:f.missingPolicy}:{})});
+  inputFields.push({id:f.id,type:f.type,required:f.required,dependsOn:f.dependsOn,...(f.values?.matchMode==='mapped'?{requireMapped:true}:{}),...(f.values?{valueRule:f.values}:{}),...(f.constraints?{constraints:f.constraints}:{}),...(f.missingPolicy?{missingPolicy:f.missingPolicy}:{})});
   acts.set(f.id,a);reads.set(f.id,read);
  }
+ const additions=new Map();
  const program=b.stages??[...b.fields.map(f=>({kind:'field',field:f.id,page:f.page??b.preparePage})),{kind:'final-readback',fields:b.fields.map(f=>f.id),page:b.preparePage}];
  for(const st of program){
   source={asset:{kind:'business',id},stage:st.id??st.kind,field:st.field};const page=c.page(st.page);
-  if(st.kind==='field'){const id=st.field;if(waits.has(id))stage(page,[],[],waits.get(id),st.timeoutMs);stage(page,[acts.get(id)],[reads.get(id)],null,st.timeoutMs)}
+  if(st.kind==='field'){const id=st.field;if(waits.has(id))stage(page,[],[],waits.get(id),st.timeoutMs);stage(page,acts.has(id)?[acts.get(id)]:[],[reads.get(id)],null,st.timeoutMs,'single',acts.has(id)?{}:{observe:true})}
   else if(st.kind==='batch'){need(st.fields.every(id=>!waits.has(id)));stage(page,st.fields.map(id=>acts.get(id)),st.fields.map(id=>reads.get(id)),null,st.timeoutMs,'batch')}
   else if(st.kind==='click'){const to=st.to?c.page(st.to):page;let overlay; if(page.id!==to.id){if(['drawer','modal','popup','portal'].includes(to.viewKind))overlay='open';else if(['drawer','modal','popup','portal'].includes(page.viewKind))overlay='close'}click(page,to,st.target,st.wait,st.timeoutMs,overlay,'click')}
-  else if(st.kind==='final-readback')stage(page,[],st.fields.map(id=>reads.get(id)),null,st.timeoutMs);
+  else if(st.kind==='add-row'){
+   const rowSet=c.get(st.page).formRows[st.rowSet];need(rowSet&&selectorFor(page.locators[rowSet.table])&&page.scope,'KNOWLEDGE_ROW_TABLE_INVALID');
+   additions.set(st.id,{alias:st.alias,page:page.id});
+   stage(page,[{kind:'add-row',target:st.target,alias:st.alias,rowSet}],[],null,st.timeoutMs);
+  }else if(st.kind==='wait-row'){
+   const add=additions.get(st.addStage);need(add&&add.page===page.id,'KNOWLEDGE_ROW_WAIT_REQUIRED');stage(page,[],[],null,st.timeoutMs,'single',{rowWait:add.alias});
+  }else if(st.kind==='final-readback')stage(page,[],st.fields.map(id=>reads.get(id)),null,st.timeoutMs);
   else unsupported('business.'+st.kind)
  }
- const compiled=compileStages({systemId:system,businessId:id,knowledgeVersion:2},login,logout,{pages:[...c.pages.values()],stages},{fields:inputFields});
+ const compiled=compileStages({systemId:system,businessId:id,knowledgeVersion:2},login,logout,{pages:[...c.pages.values()],stages},{fields:inputFields,extraInputs:[...(b.lookupInputs??[]),...(b.expectedInputs??[])]});
  return c.finish({...compiled,stageSources})
 }
