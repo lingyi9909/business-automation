@@ -1,0 +1,85 @@
+# V0.3.6-dev.m4 知识闭环使用说明（研发验证中）
+
+仅授权内网测试环境，目标 FORM_READY，不保存、不提交、不审批。复用原执行器和原生 agent-browser。真实私有模型探索及知识只保存在内网，不传外网。当前代码尚未通过 M4 全部实测，不能视为正式发布。
+
+## 1. 自然语言与入口
+
+- 首次探索：提供测试系统地址、登录信息、目标业务及合成数据，Agent 加载 business-system-exploration 和 business-v2-exploration。先查本地知识、复用已知公共部分，再操作未知差异。
+- 日常执行：提供已知业务和本次数据，Agent 加载 business-execution，普通 list/inspect/run 优先匹配稳定 V2。候选未稳定时保留已有 V1；稳定 V2 失败不退回 V1。
+- 局部修正：提供 reportRef，加载 business-knowledge-repair；先诊断，只有实际证实知识失效才生成最小新 revision。非知识故障不修改配置。
+- 知识管理：加载 business-knowledge-management，查询候选、历史、proof、影响及显式 promote/rollback/revoke。
+
+## 2. 本地知识工具
+
+使用项目安装目录，Workspace 仍遵循 BA_WORKSPACE 或既有默认位置，不把真实资产写进 Git。
+
+| 命令（node scripts/business-project.mjs 后缀） | 用途 |
+|---|---|
+| workspace init / status | 初始化 / 检查本地 Workspace |
+| knowledge discover SYSTEM BUSINESS [SELECTION_FILE] | 目标业务、公共资产、候选闭包和建议复用分类 |
+| knowledge index SYSTEM KIND OFFSET LIMIT | 六类资产分页，默认50、最大100；仅摘要 |
+| knowledge show SYSTEM KIND ID REVISION [HASH] | 精确修订完整内容；哈希/冲突检查 |
+| knowledge template KIND | Schema 样例，仅结构参考 |
+| knowledge put SYSTEM FILE | 不可变候选/经验 |
+| knowledge validate SYSTEM BUSINESS SELECTION_FILE | 引用及语义 |
+| knowledge compile SYSTEM BUSINESS SELECTION_FILE | 原编译器、planDigest、实际 stages |
+| knowledge record-exploration SYSTEM REPORT_ID FILE | 原探索报告实际字节及 reportHash |
+| knowledge seal-exploration SYSTEM REPORT_ID | 从实际本地 Agent 报告派生精确 evidence refs |
+| knowledge inspect-candidate SYSTEM BUSINESS SPEC_FILE | 候选门禁、双摘要和 Manifest |
+| knowledge inspect-stable SYSTEM BUSINESS | 核验稳定闭包和原证明 |
+| knowledge diagnose SYSTEM REPORT_ID | 原 STOPPED 报告与失效知识定位 |
+| knowledge diff SYSTEM KIND ID OLD_REV NEW_REV | 变更路径 |
+| knowledge impact SYSTEM SELECTION_FILE | 受影响稳定业务 |
+| knowledge catalog-history SYSTEM GENERATION | 查看不可变历史 Catalog，作为回滚选择依据 |
+| knowledge catalog SYSTEM | 当前 generation、active、proof、revocation |
+| knowledge promote SYSTEM SPEC_FILE | 显式生效 |
+| knowledge rollback SYSTEM SPEC_FILE | 显式回退（要求当前环境实际再验证） |
+| knowledge revoke-evidence SYSTEM SPEC_FILE | 精确撤销证据，原记录保留 |
+
+selection 是精确 contentRef 数组，包含 kind/id/revision/contentHash；候选 spec 是 {"selection":[...],"evidence":[...]}，其中 evidenceRef 的 kind=experience。discover 的 proposedUsage 是计划而非实际探索数据。
+
+## 3. 探索报告契约
+
+必须在实际原生 CLI 操作和最终读回之后，根据真实观察整理报告。不可从预置 JSON 推导成功证据，不可为缺少观察的字段补写 VERIFIED，不得保存用户名、密码、验证码、真实原始快照、浏览器命令、明文输入、真实 URL。
+
+报告字段：
+- systemId、businessId（业务）或 authId（独立认证）、environment=test、executionMode=EXPLORATION 或 AGENT。
+- 真实探索记录使用 evidenceClass=AGENT_OBSERVATION、provenance=OPENCODE_AGENT，且必须对应实际本地 Agent 操作及回读。固定原生测试驱动仅可记录 evidenceClass=NATIVE_TEST_DRIVER、provenance=NATIVE_TEST_DRIVER，不得通过正式探索准入。协议测试使用 PROTOCOL_FIXTURE 类型，仅在隔离单元测试直接调用中验证协议，普通 CLI 不提供 protocolOnly 开关。历史未分类经验仍可查询，不能作为正式准入证明。
+- status=FORM_READY（业务）或 AUTHENTICATED/LOGGED_OUT（独立认证）；submissionAuthorized=false。业务须 login=VERIFIED、originalRowsUnchanged=true、listUnchanged=true；独立退出须 logout=VERIFIED。
+- observedAt（ISO 时间）、实际 cliVersion、componentVersion、addressHash（SHA256 对 new URL(address).href 的 UTF-8 字节，不保存明文地址）、planDigest、knowledgeSources（原编译返回精确配置闭包）。
+- cliCalls 为实际原生 CLI 调用次数；modelCalls 与 elapsedMs 无法可靠观测用 UNKNOWN。
+- coverage 为 [{target:精确contentRef,parts:[{kind:asset},{kind:binding,id:字段ID},{kind:stage,id:阶段ID},{kind:happy-path}]}]；仅在实际有观察时声明对应部分。logout 只在实际独立退出报告中覆盖。
+- fieldResults 为 [{id,result:"VERIFIED",method:"value|checked|text|titles|range",stage,cliCall,actualHash,expectedHash}]。stage 为业务知识中的最终回读 stage ID（非编译后 m2- 序号）；cliCall 为真实探索原生 CLI 调用序号，从1开始，batch 计一次。实际值和预期值按契约归一化后分别计算摘要，只有实际匹配才记录。code-name、集合等采用已经验证的比较规则。严禁以预期值替代真实读取值。knowledge compile 的 source 与 readbackMethods 输出供实际探索完成后核对；编译成功不证明实际观察。
+- stageResults 为 [{id,result:"VERIFIED",observation:实际已观察的脱敏阶段证据,firstCliCall,lastCliCall}]，包括显式 final-readback。调用序号范围必须对应真实操作。只记录确实观察到的阶段；最终字段回读必须落在实际最终回读阶段的调用范围内。覆盖 happy-path 必须包含全部配置字段与业务阶段，且无 unresolved。
+- usage 为 {reused:[contentRef...],discovered:[...],updated:[...],unresolved:[脱敏缺口...]}; 三类已使用引用互斥且覆盖实际闭包。共享 recipe 的证据不等同该业务 binding。
+- 原报告通过 record-exploration 保存后，用 seal-exploration 生成互相独立的公共/业务 evidence。程序校验完整性、精确引用、摘要和覆盖，不具有独立证明报告确由某模型生成的能力。操作者必须如实保留实际 OpenCode 与原生 CLI 本地脱敏操作记录，使 report 中的序号、阶段和实际回读摘要可追溯；不能仅凭来源标签或 VERIFIED 判定真实自主探索通过。固定驱动与模拟协议记录不可标成 OPENCODE_AGENT。R68 新格式在 seal 与后续准入时均核对精确回读方法、最终阶段、序号和覆盖；旧格式证据须基于真实操作重新记录，禁止补写未经观察的成功字段。
+
+DRAFT 有 gaps，STRUCTURE_VALID 仅结构可编译，READY_FOR_USER_CONFIRMATION 仅候选检查及 Manifest 固化，非实际运行。候选没有完整证据不得开始浏览器。
+
+## 4. 候选与日常运行
+
+node scripts/business-run.mjs inspect SYSTEM BUSINESS --candidate SPEC_FILE
+
+显示 digest=admissionDigest、planDigest、字段、extraInputs、精确 stages。用户明确确认该摘要、测试地址及范围后，stdin JSON 一次性传入原执行器：
+
+node scripts/business-run.mjs run SYSTEM BUSINESS --candidate
+
+stdin：environment=test、address、credentials（本次值，不写文件）、businessData、confirmDigest=admissionDigest，可选 ignoreHttpsErrors。候选完整覆盖所有字段，包括适用可选字段；观察字段由程序回读，不作为写输入。正式运行由 Windows 原有 native discovery 发现 CLI，macOS 测试使用既有受控原生测试适配；不放宽原平台约束。模型不得在执行期间接管页面。
+
+成功返回 FORM_READY、admissionStatus=DETERMINISTIC_VERIFIED、proof、reportRef、reportHash。原确定性报告由正式入口实际执行器生成，标为 DETERMINISTIC_RUNTIME，先落盘后计算实际字节摘要；核验真实 session/task、精确计划、阶段来源、最终字段回读方法及行保护指标。模拟 PROTOCOL_FIXTURE 仅用于隔离协议测试，正式 proof 拒绝该类型。失败/未知保留独立记录，不自动重试或生效。若报告持久化失败，显式 UNKNOWN，不冒充已取得证明。
+
+稳定模式使用原普通 inspect/run。V2 稳定证明和原 Manifest、探索 evidence、确定性 proof 与报告均校验；候选存在不替代 V1。稳定 V2 不可用时不静默回退。正常输入可按原契约省略可选字段。
+
+logout 只有实际独立 logout 探索证据和匹配会话报告才可运行，使用原 logout，候选会话加 --candidate，stdin 提供 environment、address、session、confirmDigest；失败不自动重复。其他情况下手工关闭专用测试会话。
+
+## 5. 生效、修正及回滚
+
+promote spec：{"generation":当前代数,"proofs":[{"businessId":"业务ID","admissionDigest":"已验证候选摘要","proof":精确evidenceRef}]}
+
+先 impact 查看所有受影响业务。共享资产变化必须分别获得每个受影响业务的候选实际确定性成功 proof；仅修改独立 binding 不扩展无关业务。用户明确确认后才 promote。原子更新 Catalog，旧字节保存在 catalog-history，候选、经验和报告保持不可变。
+
+rollback spec 另加 previousGeneration。旧 Manifest 需当前 generation 下重新候选实测，再提交新 proof；不是单纯信任历史成功。
+
+revoke-evidence spec：{"generation":当前代数,"evidence":精确evidenceRef}。撤销后依赖该证据的 Manifest 停止准入；原记录保留。
+
+失败时以 diagnose 输出的具体阶段、binding、组件、相关 page、依赖及分类为线索，实际核实后最小修订；diff 和 impact 不改任何资产。原 STOPPED 保留，修订前后均有精确 revision，完成全业务候选回归及明确 promote 后才恢复日常执行。非知识问题不自动修订。

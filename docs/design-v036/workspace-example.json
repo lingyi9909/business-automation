@@ -1,0 +1,1671 @@
+{
+  "catalog": {
+    "schemaVersion": 2,
+    "systemId": "demo-system",
+    "generation": 1,
+    "active": [],
+    "verifiedBusinesses": []
+  },
+  "assets": [
+    {
+      "schemaVersion": 2,
+      "kind": "page",
+      "systemId": "demo-system",
+      "id": "login",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "viewKind": "page",
+        "pageRef": "login-page",
+        "scopeMode": "root",
+        "features": [
+          {
+            "role": "heading",
+            "name": "演示登录"
+          }
+        ],
+        "locators": {
+          "username": {
+            "role": "textbox",
+            "name": "用户名"
+          },
+          "password": {
+            "role": "textbox",
+            "name": "密码"
+          },
+          "captcha": {
+            "role": "textbox",
+            "name": "验证码"
+          },
+          "captcha-request": {
+            "role": "button",
+            "name": "获取验证码"
+          },
+          "login": {
+            "role": "button",
+            "name": "登录"
+          },
+          "ready": {
+            "role": "status",
+            "name": "验证码已就绪"
+          },
+          "failure": {
+            "role": "alert",
+            "name": "登录失败"
+          },
+          "heading": {
+            "role": "heading",
+            "name": "演示登录"
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "page",
+      "systemId": "demo-system",
+      "id": "home",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "viewKind": "page",
+        "pageRef": "home-page",
+        "scopeMode": "root",
+        "features": [
+          {
+            "role": "heading",
+            "name": "演示工作台"
+          }
+        ],
+        "locators": {
+          "heading": {
+            "role": "heading",
+            "name": "演示工作台"
+          },
+          "menu": {
+            "role": "button",
+            "name": "业务中心"
+          },
+          "logout": {
+            "role": "button",
+            "name": "退出登录"
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "page",
+      "systemId": "demo-system",
+      "id": "hub",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "viewKind": "page",
+        "pageRef": "hub-page",
+        "scopeMode": "root",
+        "features": [
+          {
+            "role": "heading",
+            "name": "业务中心"
+          }
+        ],
+        "locators": {
+          "search": {
+            "role": "searchbox",
+            "name": "搜索业务"
+          },
+          "result-a": {
+            "role": "heading",
+            "name": "虚构登记A"
+          },
+          "result-b": {
+            "role": "heading",
+            "name": "虚构登记B"
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "page",
+      "systemId": "demo-system",
+      "id": "list-a",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "viewKind": "list",
+        "pageRef": "list-a-page",
+        "scopeMode": "root",
+        "features": [
+          {
+            "role": "heading",
+            "name": "虚构登记A"
+          }
+        ],
+        "locators": {
+          "add": {
+            "role": "button",
+            "name": "新增"
+          }
+        },
+        "scope": "section[data-testid=\"list-a\"]"
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "page",
+      "systemId": "demo-system",
+      "id": "form-a",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "viewKind": "drawer",
+        "pageRef": "form-a-page",
+        "scopeMode": "portal",
+        "features": [
+          {
+            "role": "heading",
+            "name": "新增登记A"
+          }
+        ],
+        "locators": {
+          "close": {
+            "css": ".ant-drawer-close",
+            "role": "button"
+          },
+          "add-line": {
+            "role": "button",
+            "name": "添加明细"
+          },
+          "details-table": {
+            "css": "[data-testid=\"detail-table\"]"
+          },
+          "expand-detail": {
+            "role": "button",
+            "name": "展开明细"
+          }
+        },
+        "parent": {
+          "kind": "page",
+          "id": "list-a"
+        },
+        "scope": ".ant-drawer-content:has([data-testid=\"form-a\"])",
+        "readyScope": ".ant-drawer-open .ant-drawer-content-wrapper:not(.ant-drawer-content-wrapper-enter):not(.ant-drawer-content-wrapper-leave) .ant-drawer-content:has([data-testid=\"form-a\"])",
+        "formRows": {
+          "details": {
+            "table": "details-table",
+            "rowsCss": ".ant-table-row",
+            "identity": {
+              "mode": "attribute-difference",
+              "attribute": "data-row-key"
+            },
+            "maxRows": 50
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "page",
+      "systemId": "demo-system",
+      "id": "list-b",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "viewKind": "list",
+        "pageRef": "list-b-page",
+        "scopeMode": "root",
+        "features": [
+          {
+            "role": "heading",
+            "name": "虚构登记B"
+          }
+        ],
+        "locators": {
+          "add": {
+            "role": "button",
+            "name": "新增"
+          }
+        },
+        "scope": "section[data-testid=\"list-b\"]"
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "page",
+      "systemId": "demo-system",
+      "id": "form-b",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "viewKind": "drawer",
+        "pageRef": "form-b-page",
+        "scopeMode": "portal",
+        "features": [
+          {
+            "role": "heading",
+            "name": "新增登记B"
+          }
+        ],
+        "locators": {
+          "close": {
+            "css": ".ant-drawer-close",
+            "role": "button"
+          }
+        },
+        "parent": {
+          "kind": "page",
+          "id": "list-b"
+        },
+        "scope": ".ant-drawer-content:has([data-testid=\"form-b\"])",
+        "readyScope": ".ant-drawer-open .ant-drawer-content-wrapper:not(.ant-drawer-content-wrapper-enter):not(.ant-drawer-content-wrapper-leave) .ant-drawer-content:has([data-testid=\"form-b\"])"
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "auth",
+      "systemId": "demo-system",
+      "id": "default",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "login": {
+          "page": {
+            "kind": "page",
+            "id": "login"
+          },
+          "controls": {
+            "username": "username",
+            "password": "password",
+            "captchaRequest": "captcha-request",
+            "captcha": "captcha",
+            "login": "login"
+          },
+          "captchaReady": {
+            "target": "ready",
+            "expected": "present",
+            "timeoutMs": 8000
+          },
+          "success": {
+            "page": {
+              "kind": "page",
+              "id": "home"
+            },
+            "marker": {
+              "target": "heading",
+              "expected": "authenticated",
+              "timeoutMs": 8000
+            }
+          },
+          "failure": {
+            "page": {
+              "kind": "page",
+              "id": "login"
+            },
+            "marker": {
+              "target": "failure",
+              "expected": "failed",
+              "timeoutMs": 8000
+            }
+          },
+          "mode": "request-captcha"
+        },
+        "logout": {
+          "page": {
+            "kind": "page",
+            "id": "home"
+          },
+          "control": "logout",
+          "success": {
+            "page": {
+              "kind": "page",
+              "id": "login"
+            },
+            "marker": {
+              "target": "heading",
+              "expected": "logged-out",
+              "timeoutMs": 8000
+            }
+          },
+          "verification": {
+            "gaps": [
+              "待实际退出验证"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "navigation",
+      "systemId": "demo-system",
+      "id": "open-hub",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "entry": {
+          "kind": "page",
+          "id": "home"
+        },
+        "exit": {
+          "kind": "page",
+          "id": "hub"
+        },
+        "steps": [
+          {
+            "id": "open-hub",
+            "from": {
+              "kind": "page",
+              "id": "home"
+            },
+            "to": {
+              "kind": "page",
+              "id": "hub"
+            },
+            "kind": "navigate",
+            "target": "menu",
+            "timeoutMs": 15000
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "navigation",
+      "systemId": "demo-system",
+      "id": "open-a",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "entry": {
+          "kind": "page",
+          "id": "hub"
+        },
+        "exit": {
+          "kind": "page",
+          "id": "form-a"
+        },
+        "steps": [
+          {
+            "id": "search-a",
+            "from": {
+              "kind": "page",
+              "id": "hub"
+            },
+            "to": {
+              "kind": "page",
+              "id": "hub"
+            },
+            "kind": "search",
+            "target": "search",
+            "timeoutMs": 15000,
+            "keyword": "虚构登记A",
+            "wait": {
+              "target": "result-a",
+              "expected": "present",
+              "timeoutMs": 8000
+            }
+          },
+          {
+            "id": "enter-a",
+            "from": {
+              "kind": "page",
+              "id": "hub"
+            },
+            "to": {
+              "kind": "page",
+              "id": "list-a"
+            },
+            "kind": "navigate",
+            "target": "result-a",
+            "timeoutMs": 15000
+          },
+          {
+            "id": "add-a",
+            "from": {
+              "kind": "page",
+              "id": "list-a"
+            },
+            "to": {
+              "kind": "page",
+              "id": "form-a"
+            },
+            "kind": "click",
+            "target": "add",
+            "timeoutMs": 15000,
+            "overlay": "open"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "navigation",
+      "systemId": "demo-system",
+      "id": "open-b",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "entry": {
+          "kind": "page",
+          "id": "hub"
+        },
+        "exit": {
+          "kind": "page",
+          "id": "form-b"
+        },
+        "steps": [
+          {
+            "id": "search-b",
+            "from": {
+              "kind": "page",
+              "id": "hub"
+            },
+            "to": {
+              "kind": "page",
+              "id": "hub"
+            },
+            "kind": "search",
+            "target": "search",
+            "timeoutMs": 15000,
+            "keyword": "虚构登记B",
+            "wait": {
+              "target": "result-b",
+              "expected": "present",
+              "timeoutMs": 8000
+            }
+          },
+          {
+            "id": "enter-b",
+            "from": {
+              "kind": "page",
+              "id": "hub"
+            },
+            "to": {
+              "kind": "page",
+              "id": "list-b"
+            },
+            "kind": "navigate",
+            "target": "result-b",
+            "timeoutMs": 15000
+          },
+          {
+            "id": "add-b",
+            "from": {
+              "kind": "page",
+              "id": "list-b"
+            },
+            "to": {
+              "kind": "page",
+              "id": "form-b"
+            },
+            "kind": "click",
+            "target": "add",
+            "timeoutMs": 15000,
+            "overlay": "open"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "component",
+      "systemId": "demo-system",
+      "id": "text-fill",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "family": "input",
+        "operation": "fill",
+        "fieldTypes": [
+          "string"
+        ],
+        "slots": [
+          "control"
+        ],
+        "targetSlot": "control",
+        "readback": {
+          "method": "value",
+          "targetSlot": "control",
+          "compare": "exact"
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "component",
+      "systemId": "demo-system",
+      "id": "select-type-enter",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "family": "select",
+        "operation": "dynamic-select",
+        "fieldTypes": [
+          "string"
+        ],
+        "slots": [
+          "control",
+          "input",
+          "selected"
+        ],
+        "slotDefaults": {
+          "control": {
+            "css": ".ant-select-selector",
+            "role": "combobox"
+          },
+          "input": {
+            "role": "combobox",
+            "name": ""
+          },
+          "selected": {
+            "css": ".ant-select-selection-item"
+          }
+        },
+        "targetSlot": "control",
+        "dynamic": {
+          "strategy": "type-enter",
+          "inputMode": "type",
+          "searchSlot": "input",
+          "associationSlot": "input",
+          "popupCss": ".ant-select-dropdown:not(.ant-select-dropdown-hidden)",
+          "ownerRule": "aria-controls",
+          "optionRole": "option",
+          "optionCss": ".ant-select-item-option",
+          "optionMatch": {
+            "source": "title",
+            "comparison": "exact"
+          },
+          "maxKeys": 20,
+          "typeDelayMs": 10,
+          "clearMode": "native-clear",
+          "emptyStateCss": ".ant-select-item-empty",
+          "commitEvidence": "active-exact",
+          "closeMode": "auto",
+          "multiple": false
+        },
+        "readback": {
+          "method": "text",
+          "targetSlot": "selected",
+          "compare": "label"
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "component",
+      "systemId": "demo-system",
+      "id": "select-click",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "family": "select",
+        "operation": "dynamic-select",
+        "fieldTypes": [
+          "string"
+        ],
+        "slots": [
+          "control",
+          "input",
+          "selected"
+        ],
+        "slotDefaults": {
+          "control": {
+            "css": ".ant-select-selector",
+            "role": "combobox"
+          },
+          "input": {
+            "role": "combobox",
+            "name": ""
+          },
+          "selected": {
+            "css": ".ant-select-selection-item"
+          }
+        },
+        "targetSlot": "control",
+        "dynamic": {
+          "strategy": "click",
+          "inputMode": "none",
+          "associationSlot": "input",
+          "popupCss": ".ant-select-dropdown:not(.ant-select-dropdown-hidden)",
+          "ownerRule": "aria-controls",
+          "optionRole": "option",
+          "optionCss": ".ant-select-item-option",
+          "optionMatch": {
+            "source": "title",
+            "comparison": "exact"
+          },
+          "emptyStateCss": ".ant-select-item-empty",
+          "closeMode": "auto",
+          "multiple": false
+        },
+        "readback": {
+          "method": "text",
+          "targetSlot": "selected",
+          "compare": "exact"
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "business",
+      "systemId": "demo-system",
+      "id": "register-a",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "auth": {
+          "kind": "auth",
+          "id": "default"
+        },
+        "navigation": [
+          {
+            "kind": "navigation",
+            "id": "open-hub"
+          },
+          {
+            "kind": "navigation",
+            "id": "open-a"
+          }
+        ],
+        "preparePage": {
+          "kind": "page",
+          "id": "form-a"
+        },
+        "fields": [
+          {
+            "id": "name",
+            "type": "string",
+            "required": true,
+            "component": {
+              "kind": "component",
+              "id": "text-fill"
+            },
+            "fieldScope": ".ant-form-item:has(label[title=\"名称\"])",
+            "slots": {
+              "control": {
+                "css": "input",
+                "role": "textbox"
+              }
+            },
+            "dependsOn": [],
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            },
+            "mode": "write"
+          },
+          {
+            "id": "category",
+            "type": "string",
+            "required": true,
+            "component": {
+              "kind": "component",
+              "id": "select-exact-input"
+            },
+            "fieldScope": ".ant-form-item:has(label[title=\"类别\"])",
+            "slots": {},
+            "dependsOn": [],
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            },
+            "values": {
+              "queryMode": "mapped",
+              "matchMode": "mapped",
+              "mapping": [
+                {
+                  "input": "A01",
+                  "query": "A01",
+                  "label": "A01 - 虚构甲"
+                },
+                {
+                  "input": "B02",
+                  "query": "B02",
+                  "label": "B02 - 虚构乙"
+                }
+              ]
+            },
+            "mode": "write"
+          },
+          {
+            "id": "category-name",
+            "mode": "observe",
+            "type": "string",
+            "fieldScope": ".ant-form-item:has(label[title=\"类别名称\"])",
+            "dependsOn": [
+              "category"
+            ],
+            "observation": {
+              "locator": {
+                "css": "input",
+                "role": "textbox"
+              },
+              "method": "value",
+              "expected": {
+                "source": "mapped",
+                "parameter": "category",
+                "mapping": [
+                  {
+                    "input": "A01",
+                    "expected": "虚构甲"
+                  },
+                  {
+                    "input": "B02",
+                    "expected": "虚构乙"
+                  }
+                ]
+              },
+              "timeoutMs": 8000,
+              "settled": {
+                "locator": {
+                  "testid": "name-ready"
+                },
+                "expected": "visible"
+              }
+            },
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            }
+          },
+          {
+            "id": "status",
+            "type": "string",
+            "required": true,
+            "component": {
+              "kind": "component",
+              "id": "select-click"
+            },
+            "fieldScope": ".ant-form-item:has(label[title=\"状态\"])",
+            "slots": {},
+            "dependsOn": [
+              "category-name"
+            ],
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            },
+            "wait": {
+              "locator": {
+                "testid": "linked-ready"
+              },
+              "expected": "visible",
+              "timeoutMs": 8000
+            },
+            "mode": "write"
+          },
+          {
+            "id": "line-name",
+            "type": "string",
+            "mode": "write",
+            "required": true,
+            "component": {
+              "kind": "component",
+              "id": "text-fill"
+            },
+            "rowRef": "new-detail",
+            "fieldScope": ".ant-form-item:has(label[title=\"明细名称\"])",
+            "slots": {
+              "control": {
+                "css": "input",
+                "role": "textbox"
+              }
+            },
+            "dependsOn": [
+              "status"
+            ],
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            }
+          },
+          {
+            "id": "line-note",
+            "type": "string",
+            "mode": "write",
+            "required": true,
+            "component": {
+              "kind": "component",
+              "id": "text-fill"
+            },
+            "rowRef": "new-detail",
+            "fieldScope": ".ant-form-item:has(label[title=\"明细备注\"])",
+            "slots": {
+              "control": {
+                "css": "input",
+                "role": "textbox"
+              }
+            },
+            "dependsOn": [
+              "status"
+            ],
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            }
+          }
+        ],
+        "happyPath": {
+          "expected": "OBSERVED_PREPARE_ONLY",
+          "verification": {
+            "gaps": [
+              "待实际 Ant 页面验证"
+            ]
+          }
+        },
+        "deferred": [
+          "提交与审批不在范围"
+        ],
+        "stages": [
+          {
+            "id": "name",
+            "kind": "field",
+            "page": {
+              "kind": "page",
+              "id": "form-a"
+            },
+            "dependsOn": [],
+            "timeoutMs": 15000,
+            "field": "name"
+          },
+          {
+            "id": "category",
+            "kind": "field",
+            "page": {
+              "kind": "page",
+              "id": "form-a"
+            },
+            "dependsOn": [
+              "name"
+            ],
+            "timeoutMs": 15000,
+            "field": "category"
+          },
+          {
+            "id": "category-name",
+            "kind": "field",
+            "page": {
+              "kind": "page",
+              "id": "form-a"
+            },
+            "dependsOn": [
+              "category"
+            ],
+            "timeoutMs": 15000,
+            "field": "category-name"
+          },
+          {
+            "id": "status",
+            "kind": "field",
+            "page": {
+              "kind": "page",
+              "id": "form-a"
+            },
+            "dependsOn": [
+              "category-name"
+            ],
+            "timeoutMs": 15000,
+            "field": "status"
+          },
+          {
+            "id": "expand-details",
+            "kind": "click",
+            "page": {
+              "kind": "page",
+              "id": "form-a"
+            },
+            "dependsOn": [
+              "status"
+            ],
+            "timeoutMs": 15000,
+            "target": "expand-detail",
+            "effect": "form-local",
+            "wait": {
+              "target": "details-table",
+              "expected": "visible",
+              "timeoutMs": 8000
+            }
+          },
+          {
+            "id": "add-detail",
+            "kind": "add-row",
+            "page": {
+              "kind": "page",
+              "id": "form-a"
+            },
+            "dependsOn": [
+              "expand-details"
+            ],
+            "timeoutMs": 15000,
+            "target": "add-line",
+            "effect": "form-local",
+            "rowSet": "details",
+            "alias": "new-detail"
+          },
+          {
+            "id": "wait-detail",
+            "kind": "wait-row",
+            "page": {
+              "kind": "page",
+              "id": "form-a"
+            },
+            "dependsOn": [
+              "add-detail"
+            ],
+            "timeoutMs": 15000,
+            "addStage": "add-detail"
+          },
+          {
+            "id": "fill-detail",
+            "kind": "batch",
+            "page": {
+              "kind": "page",
+              "id": "form-a"
+            },
+            "dependsOn": [
+              "wait-detail"
+            ],
+            "timeoutMs": 15000,
+            "fields": [
+              "line-name",
+              "line-note"
+            ]
+          },
+          {
+            "id": "verify",
+            "kind": "final-readback",
+            "page": {
+              "kind": "page",
+              "id": "form-a"
+            },
+            "dependsOn": [
+              "fill-detail"
+            ],
+            "timeoutMs": 15000,
+            "fields": [
+              "name",
+              "category",
+              "category-name",
+              "status",
+              "line-name",
+              "line-note"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "business",
+      "systemId": "demo-system",
+      "id": "register-b",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "auth": {
+          "kind": "auth",
+          "id": "default"
+        },
+        "navigation": [
+          {
+            "kind": "navigation",
+            "id": "open-hub"
+          },
+          {
+            "kind": "navigation",
+            "id": "open-b"
+          }
+        ],
+        "preparePage": {
+          "kind": "page",
+          "id": "form-b"
+        },
+        "fields": [
+          {
+            "id": "name",
+            "type": "string",
+            "required": true,
+            "component": {
+              "kind": "component",
+              "id": "text-fill"
+            },
+            "fieldScope": ".ant-form-item:has(label[title=\"标题\"])",
+            "slots": {
+              "control": {
+                "css": "input",
+                "role": "textbox"
+              }
+            },
+            "dependsOn": [],
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            },
+            "mode": "write"
+          },
+          {
+            "id": "category",
+            "type": "string",
+            "required": true,
+            "component": {
+              "kind": "component",
+              "id": "select-exact-input"
+            },
+            "fieldScope": ".ant-form-item:has(label[title=\"类别\"])",
+            "slots": {},
+            "dependsOn": [],
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            },
+            "values": {
+              "queryMode": "mapped",
+              "matchMode": "mapped",
+              "mapping": [
+                {
+                  "input": "B11",
+                  "query": "B11",
+                  "label": "B11 - 虚构丙"
+                },
+                {
+                  "input": "B12",
+                  "query": "B12",
+                  "label": "B12 - 虚构丁"
+                }
+              ]
+            },
+            "mode": "write"
+          },
+          {
+            "id": "status",
+            "type": "string",
+            "required": true,
+            "component": {
+              "kind": "component",
+              "id": "select-click"
+            },
+            "fieldScope": ".ant-form-item:has(label[title=\"级别\"])",
+            "slots": {},
+            "dependsOn": [
+              "category"
+            ],
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            },
+            "wait": {
+              "locator": {
+                "testid": "linked-ready"
+              },
+              "expected": "visible",
+              "timeoutMs": 8000
+            },
+            "mode": "write"
+          },
+          {
+            "id": "category-caption",
+            "mode": "observe",
+            "type": "string",
+            "fieldScope": ".ant-form-item:has(label[title=\"类别名称\"])",
+            "dependsOn": [
+              "category"
+            ],
+            "observation": {
+              "locator": {
+                "css": "input",
+                "role": "textbox"
+              },
+              "method": "value",
+              "expected": {
+                "source": "input",
+                "parameter": "expected-caption"
+              },
+              "timeoutMs": 8000
+            },
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            }
+          },
+          {
+            "id": "system-state",
+            "mode": "observe",
+            "type": "string",
+            "fieldScope": ".ant-form-item:has(label[title=\"系统状态\"])",
+            "dependsOn": [],
+            "observation": {
+              "locator": {
+                "css": "input",
+                "role": "textbox"
+              },
+              "method": "value",
+              "expected": {
+                "source": "literal",
+                "expected": "待准备"
+              },
+              "timeoutMs": 8000
+            },
+            "verification": {
+              "gaps": [
+                "待实际 Ant 页面验证"
+              ]
+            }
+          }
+        ],
+        "happyPath": {
+          "expected": "OBSERVED_PREPARE_ONLY",
+          "verification": {
+            "gaps": [
+              "待实际 Ant 页面验证"
+            ]
+          }
+        },
+        "deferred": [
+          "提交与审批不在范围"
+        ],
+        "expectedInputs": [
+          {
+            "id": "expected-caption",
+            "type": "string",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "experience",
+      "systemId": "demo-system",
+      "id": "example-note",
+      "revision": 1,
+      "verification": {
+        "status": "UNVERIFIED",
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "subject": {
+          "kind": "component",
+          "id": "select-type-enter",
+          "revision": 1,
+          "contentHash": "dfae41d9bc7230c5b7769e59d1ee73144881711d9b8bd458a15ff1a2e44c491d"
+        },
+        "outcome": "UNKNOWN",
+        "mode": "EXPLORATION",
+        "environment": "test",
+        "observations": [
+          "仅演示记录结构；尚未实际探索，不是成功证据。"
+        ]
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "page",
+      "systemId": "demo-system",
+      "id": "password-only",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "viewKind": "page",
+        "pageRef": "password-only-page",
+        "scopeMode": "root",
+        "features": [
+          {
+            "role": "heading",
+            "name": "演示普通登录"
+          }
+        ],
+        "locators": {
+          "username": {
+            "role": "textbox",
+            "name": "用户名"
+          },
+          "password": {
+            "role": "textbox",
+            "name": "密码"
+          },
+          "login": {
+            "role": "button",
+            "name": "登录"
+          },
+          "failure": {
+            "role": "alert",
+            "name": "登录失败"
+          },
+          "heading": {
+            "role": "heading",
+            "name": "演示普通登录"
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "auth",
+      "systemId": "demo-system",
+      "id": "password-only",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "login": {
+          "page": {
+            "kind": "page",
+            "id": "password-only"
+          },
+          "controls": {
+            "username": "username",
+            "password": "password",
+            "login": "login"
+          },
+          "success": {
+            "page": {
+              "kind": "page",
+              "id": "home"
+            },
+            "marker": {
+              "target": "heading",
+              "expected": "authenticated",
+              "timeoutMs": 8000
+            }
+          },
+          "failure": {
+            "page": {
+              "kind": "page",
+              "id": "password-only"
+            },
+            "marker": {
+              "target": "failure",
+              "expected": "failed",
+              "timeoutMs": 8000
+            }
+          },
+          "mode": "password-only"
+        },
+        "logout": null
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "page",
+      "systemId": "demo-system",
+      "id": "fixed-captcha",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "viewKind": "page",
+        "pageRef": "fixed-captcha-page",
+        "scopeMode": "root",
+        "features": [
+          {
+            "role": "heading",
+            "name": "演示固定验证码登录"
+          }
+        ],
+        "locators": {
+          "username": {
+            "role": "textbox",
+            "name": "用户名"
+          },
+          "password": {
+            "role": "textbox",
+            "name": "密码"
+          },
+          "captcha": {
+            "role": "textbox",
+            "name": "验证码"
+          },
+          "login": {
+            "role": "button",
+            "name": "登录"
+          },
+          "failure": {
+            "role": "alert",
+            "name": "登录失败"
+          },
+          "heading": {
+            "role": "heading",
+            "name": "演示固定验证码登录"
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "auth",
+      "systemId": "demo-system",
+      "id": "fixed-captcha",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "login": {
+          "page": {
+            "kind": "page",
+            "id": "fixed-captcha"
+          },
+          "controls": {
+            "username": "username",
+            "password": "password",
+            "captcha": "captcha",
+            "login": "login"
+          },
+          "success": {
+            "page": {
+              "kind": "page",
+              "id": "home"
+            },
+            "marker": {
+              "target": "heading",
+              "expected": "authenticated",
+              "timeoutMs": 8000
+            }
+          },
+          "failure": {
+            "page": {
+              "kind": "page",
+              "id": "fixed-captcha"
+            },
+            "marker": {
+              "target": "failure",
+              "expected": "failed",
+              "timeoutMs": 8000
+            }
+          },
+          "mode": "fixed-captcha"
+        },
+        "logout": null
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "kind": "component",
+      "systemId": "demo-system",
+      "id": "select-exact-input",
+      "revision": 1,
+      "verification": {
+        "gaps": [
+          "待实际 Ant 页面验证"
+        ]
+      },
+      "data": {
+        "family": "select",
+        "operation": "dynamic-select",
+        "fieldTypes": [
+          "string"
+        ],
+        "slots": [
+          "control",
+          "input",
+          "selected",
+          "reject",
+          "loading"
+        ],
+        "slotDefaults": {
+          "control": {
+            "css": ".ant-select-selector",
+            "role": "combobox"
+          },
+          "input": {
+            "role": "combobox",
+            "name": ""
+          },
+          "selected": {
+            "css": ".ant-select-selection-item"
+          },
+          "reject": {
+            "css": "[data-testid=\"exact-no-match\"]"
+          },
+          "loading": {
+            "css": "[data-testid=\"exact-loading\"]"
+          }
+        },
+        "targetSlot": "control",
+        "dynamic": {
+          "strategy": "type-enter",
+          "inputMode": "type",
+          "searchSlot": "input",
+          "associationSlot": "input",
+          "popupCss": ".ant-select-dropdown:not(.ant-select-dropdown-hidden)",
+          "ownerRule": "verified-input-owner",
+          "typeDelayMs": 10,
+          "clearMode": "native-clear",
+          "commitEvidence": "verified-exact-input",
+          "closeMode": "auto",
+          "multiple": false,
+          "ownerCss": ".ant-select-focused",
+          "exactInput": {
+            "readyMode": "commit-probe",
+            "rejectSlot": "reject",
+            "loadingSlot": "loading"
+          }
+        },
+        "readback": {
+          "method": "text",
+          "targetSlot": "selected",
+          "compare": "label"
+        }
+      }
+    }
+  ],
+  "workspace": {
+    "schemaVersion": 2
+  },
+  "candidateSelection": [
+    {
+      "kind": "page",
+      "id": "login",
+      "revision": 1
+    },
+    {
+      "kind": "page",
+      "id": "home",
+      "revision": 1
+    },
+    {
+      "kind": "page",
+      "id": "hub",
+      "revision": 1
+    },
+    {
+      "kind": "page",
+      "id": "list-a",
+      "revision": 1
+    },
+    {
+      "kind": "page",
+      "id": "form-a",
+      "revision": 1
+    },
+    {
+      "kind": "page",
+      "id": "list-b",
+      "revision": 1
+    },
+    {
+      "kind": "page",
+      "id": "form-b",
+      "revision": 1
+    },
+    {
+      "kind": "auth",
+      "id": "default",
+      "revision": 1
+    },
+    {
+      "kind": "navigation",
+      "id": "open-hub",
+      "revision": 1
+    },
+    {
+      "kind": "navigation",
+      "id": "open-a",
+      "revision": 1
+    },
+    {
+      "kind": "navigation",
+      "id": "open-b",
+      "revision": 1
+    },
+    {
+      "kind": "component",
+      "id": "text-fill",
+      "revision": 1
+    },
+    {
+      "kind": "component",
+      "id": "select-type-enter",
+      "revision": 1
+    },
+    {
+      "kind": "component",
+      "id": "select-click",
+      "revision": 1
+    },
+    {
+      "kind": "business",
+      "id": "register-a",
+      "revision": 1
+    },
+    {
+      "kind": "business",
+      "id": "register-b",
+      "revision": 1
+    },
+    {
+      "kind": "page",
+      "id": "password-only",
+      "revision": 1
+    },
+    {
+      "kind": "auth",
+      "id": "password-only",
+      "revision": 1
+    },
+    {
+      "kind": "page",
+      "id": "fixed-captcha",
+      "revision": 1
+    },
+    {
+      "kind": "auth",
+      "id": "fixed-captcha",
+      "revision": 1
+    },
+    {
+      "kind": "component",
+      "id": "select-exact-input",
+      "revision": 1
+    }
+  ],
+  "exampleInputs": {
+    "register-a": {
+      "businessData": {
+        "name": "演示登记甲",
+        "category": "A01",
+        "status": "待处理",
+        "line-name": "虚构明细一",
+        "line-note": "样例备注"
+      }
+    },
+    "register-b": {
+      "businessData": {
+        "name": "演示登记乙",
+        "category": "B11",
+        "status": "待处理",
+        "expected-caption": "虚构丙"
+      }
+    }
+  }
+}

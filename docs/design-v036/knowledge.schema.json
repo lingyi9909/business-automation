@@ -1,0 +1,3357 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:business-automation:knowledge:v2",
+  "title": "V0.3.6 design-only knowledge asset",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/authAsset"
+    },
+    {
+      "$ref": "#/$defs/navigationAsset"
+    },
+    {
+      "$ref": "#/$defs/pageAsset"
+    },
+    {
+      "$ref": "#/$defs/componentAsset"
+    },
+    {
+      "$ref": "#/$defs/businessAsset"
+    },
+    {
+      "$ref": "#/$defs/experienceAsset"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$",
+      "not": {
+        "pattern": "^(con|prn|aux|nul|com[1-9]|lpt[1-9])$"
+      }
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$",
+      "not": {
+        "enum": [
+          "constructor",
+          "prototype",
+          "__proto__"
+        ]
+      }
+    },
+    "css": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 480
+    },
+    "scalar": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "ref": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "auth",
+            "navigation",
+            "page",
+            "component",
+            "business"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "authRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "auth"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "navigationRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "navigation"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "pageRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "page"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "componentRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "component"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "businessRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "business"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "revisionRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "auth",
+            "navigation",
+            "page",
+            "component",
+            "business",
+            "experience"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "evidenceRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "experience"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "contentHash": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "revision",
+        "contentHash"
+      ],
+      "additionalProperties": false
+    },
+    "verification": {
+      "type": "object",
+      "properties": {
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "gaps"
+      ],
+      "additionalProperties": false
+    },
+    "locatorBase": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "css": {
+          "$ref": "#/$defs/css"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "testid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "placeholder": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "container": {
+          "$ref": "#/$defs/css"
+        },
+        "scope": {
+          "$ref": "#/$defs/css"
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "css"
+          ]
+        },
+        {
+          "required": [
+            "id"
+          ]
+        },
+        {
+          "required": [
+            "testid"
+          ]
+        },
+        {
+          "required": [
+            "placeholder"
+          ]
+        },
+        {
+          "required": [
+            "label"
+          ]
+        },
+        {
+          "required": [
+            "role",
+            "name"
+          ]
+        }
+      ]
+    },
+    "locator": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "css": {
+          "$ref": "#/$defs/css"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "testid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "placeholder": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "container": {
+          "$ref": "#/$defs/css"
+        },
+        "scope": {
+          "$ref": "#/$defs/css"
+        },
+        "fallback": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/locatorBase"
+          },
+          "minItems": 0,
+          "maxItems": 3
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "css"
+          ]
+        },
+        {
+          "required": [
+            "id"
+          ]
+        },
+        {
+          "required": [
+            "testid"
+          ]
+        },
+        {
+          "required": [
+            "placeholder"
+          ]
+        },
+        {
+          "required": [
+            "label"
+          ]
+        },
+        {
+          "required": [
+            "role",
+            "name"
+          ]
+        }
+      ]
+    },
+    "marker": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/key"
+        },
+        "expected": {
+          "enum": [
+            "visible",
+            "hidden",
+            "present",
+            "absent",
+            "enabled",
+            "disabled",
+            "checked",
+            "unchecked",
+            "initialized",
+            "authenticated",
+            "logged-out",
+            "failed",
+            "expired",
+            "text-match"
+          ]
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        },
+        "pattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "namePattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "target",
+        "expected"
+      ],
+      "additionalProperties": false
+    },
+    "pageMarker": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/pageRef"
+        },
+        "marker": {
+          "$ref": "#/$defs/marker"
+        }
+      },
+      "required": [
+        "page",
+        "marker"
+      ],
+      "additionalProperties": false
+    },
+    "authData": {
+      "type": "object",
+      "properties": {
+        "login": {
+          "type": "object",
+          "properties": {
+            "page": {
+              "$ref": "#/$defs/pageRef"
+            },
+            "controls": {
+              "type": "object",
+              "properties": {
+                "username": {
+                  "$ref": "#/$defs/key"
+                },
+                "password": {
+                  "$ref": "#/$defs/key"
+                },
+                "captchaRequest": {
+                  "$ref": "#/$defs/key"
+                },
+                "captcha": {
+                  "$ref": "#/$defs/key"
+                },
+                "login": {
+                  "$ref": "#/$defs/key"
+                }
+              },
+              "required": [
+                "username",
+                "password",
+                "login"
+              ],
+              "additionalProperties": false
+            },
+            "captchaReady": {
+              "$ref": "#/$defs/marker"
+            },
+            "success": {
+              "$ref": "#/$defs/pageMarker"
+            },
+            "failure": {
+              "$ref": "#/$defs/pageMarker"
+            },
+            "expired": {
+              "$ref": "#/$defs/pageMarker"
+            },
+            "mode": {
+              "enum": [
+                "password-only",
+                "fixed-captcha",
+                "request-captcha"
+              ]
+            }
+          },
+          "required": [
+            "mode",
+            "page",
+            "controls",
+            "success"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "mode"
+                ],
+                "properties": {
+                  "mode": {
+                    "const": "password-only"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "controls": {
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "captcha"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "captchaRequest"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "captchaReady"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "mode"
+                ],
+                "properties": {
+                  "mode": {
+                    "const": "fixed-captcha"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "controls": {
+                    "required": [
+                      "captcha"
+                    ],
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "captchaRequest"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "captchaReady"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "mode"
+                ],
+                "properties": {
+                  "mode": {
+                    "const": "request-captcha"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "captchaReady"
+                ],
+                "properties": {
+                  "controls": {
+                    "required": [
+                      "captcha",
+                      "captchaRequest"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "logout": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "page": {
+                  "$ref": "#/$defs/pageRef"
+                },
+                "control": {
+                  "$ref": "#/$defs/key"
+                },
+                "confirm": {
+                  "$ref": "#/$defs/pageMarker"
+                },
+                "success": {
+                  "$ref": "#/$defs/pageMarker"
+                },
+                "verification": {
+                  "$ref": "#/$defs/verification"
+                }
+              },
+              "required": [
+                "page",
+                "control",
+                "success",
+                "verification"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "login",
+        "logout"
+      ],
+      "additionalProperties": false
+    },
+    "rowLocator": {
+      "type": "object",
+      "properties": {
+        "table": {
+          "$ref": "#/$defs/key"
+        },
+        "rowsCss": {
+          "$ref": "#/$defs/css"
+        },
+        "keyMode": {
+          "enum": [
+            "attribute",
+            "cell-text"
+          ]
+        },
+        "keyAttribute": {
+          "enum": [
+            "data-row-key",
+            "data-testid"
+          ]
+        },
+        "keyCellCss": {
+          "$ref": "#/$defs/css"
+        },
+        "action": {
+          "$ref": "#/$defs/locator"
+        },
+        "maxRows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "table",
+        "rowsCss",
+        "keyMode",
+        "action",
+        "maxRows"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "keyMode": {
+                "const": "attribute"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "keyAttribute"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "keyMode": {
+                "const": "cell-text"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "keyCellCss"
+            ]
+          }
+        }
+      ]
+    },
+    "pageData": {
+      "type": "object",
+      "properties": {
+        "viewKind": {
+          "enum": [
+            "page",
+            "list",
+            "drawer",
+            "modal",
+            "tab",
+            "popup",
+            "portal",
+            "table"
+          ]
+        },
+        "pageRef": {
+          "$ref": "#/$defs/id"
+        },
+        "parent": {
+          "$ref": "#/$defs/pageRef"
+        },
+        "scopeMode": {
+          "enum": [
+            "root",
+            "descendant",
+            "portal"
+          ]
+        },
+        "scope": {
+          "$ref": "#/$defs/css"
+        },
+        "readyScope": {
+          "$ref": "#/$defs/css"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/locator"
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "locators": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/locator"
+          },
+          "maxProperties": 200
+        },
+        "rows": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/rowLocator"
+          },
+          "maxProperties": 200
+        },
+        "formRows": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/formRowSet"
+          },
+          "maxProperties": 200
+        }
+      },
+      "required": [
+        "viewKind",
+        "pageRef",
+        "scopeMode",
+        "features",
+        "locators"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scopeMode": {
+                "enum": [
+                  "descendant",
+                  "portal"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "parent",
+              "scope"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "viewKind": {
+                "enum": [
+                  "drawer",
+                  "modal",
+                  "popup",
+                  "portal"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "scope",
+              "readyScope"
+            ]
+          }
+        }
+      ]
+    },
+    "navStep": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "from": {
+          "$ref": "#/$defs/pageRef"
+        },
+        "to": {
+          "$ref": "#/$defs/pageRef"
+        },
+        "kind": {
+          "enum": [
+            "navigate",
+            "click",
+            "search",
+            "row-click"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/key"
+        },
+        "keyword": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "overlay": {
+          "enum": [
+            "open",
+            "close"
+          ]
+        },
+        "wait": {
+          "$ref": "#/$defs/marker"
+        },
+        "rowKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "rowKeyParam": {
+          "$ref": "#/$defs/id"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to",
+        "kind",
+        "target",
+        "timeoutMs"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "search"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "keyword",
+              "wait"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "row-click"
+              }
+            }
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "rowKey"
+                ]
+              },
+              {
+                "required": [
+                  "rowKeyParam"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "navigationData": {
+      "type": "object",
+      "properties": {
+        "entry": {
+          "$ref": "#/$defs/pageRef"
+        },
+        "exit": {
+          "$ref": "#/$defs/pageRef"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/navStep"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "entry",
+        "exit",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "readback": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "enum": [
+            "value",
+            "checked",
+            "text",
+            "titles",
+            "range"
+          ]
+        },
+        "targetSlot": {
+          "$ref": "#/$defs/key"
+        },
+        "endSlot": {
+          "$ref": "#/$defs/key"
+        },
+        "compare": {
+          "enum": [
+            "exact",
+            "label",
+            "code-name",
+            "set",
+            "range"
+          ]
+        }
+      },
+      "required": [
+        "method",
+        "targetSlot",
+        "compare"
+      ],
+      "additionalProperties": false
+    },
+    "optionMatch": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "enum": [
+            "title",
+            "aria-label",
+            "text"
+          ]
+        },
+        "comparison": {
+          "const": "exact"
+        }
+      },
+      "required": [
+        "source",
+        "comparison"
+      ],
+      "additionalProperties": false
+    },
+    "dynamic": {
+      "type": "object",
+      "properties": {
+        "strategy": {
+          "enum": [
+            "click",
+            "keyboard",
+            "type-enter",
+            "click-then-keyboard"
+          ]
+        },
+        "inputMode": {
+          "enum": [
+            "none",
+            "fill",
+            "type"
+          ]
+        },
+        "searchSlot": {
+          "$ref": "#/$defs/key"
+        },
+        "associationSlot": {
+          "$ref": "#/$defs/key"
+        },
+        "popupCss": {
+          "$ref": "#/$defs/css"
+        },
+        "ownerRule": {
+          "enum": [
+            "aria-controls",
+            "unique-new-active-owner",
+            "verified-input-owner"
+          ]
+        },
+        "ownerCss": {
+          "$ref": "#/$defs/css"
+        },
+        "optionRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "optionCss": {
+          "$ref": "#/$defs/css"
+        },
+        "optionMatch": {
+          "$ref": "#/$defs/optionMatch"
+        },
+        "scrollCss": {
+          "$ref": "#/$defs/css"
+        },
+        "scrollStep": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 512
+        },
+        "maxScroll": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 80
+        },
+        "maxKeys": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "typeDelayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "clearMode": {
+          "enum": [
+            "native-clear",
+            "verified-empty"
+          ]
+        },
+        "emptyStateCss": {
+          "$ref": "#/$defs/css"
+        },
+        "loadingCss": {
+          "$ref": "#/$defs/css"
+        },
+        "commitEvidence": {
+          "enum": [
+            "active-exact",
+            "unique-exact-active-owner",
+            "verified-exact-input"
+          ]
+        },
+        "activeOptionCss": {
+          "$ref": "#/$defs/css"
+        },
+        "closeMode": {
+          "enum": [
+            "auto",
+            "verified-blur",
+            "verified-escape"
+          ]
+        },
+        "multiple": {
+          "type": "boolean"
+        },
+        "removeCss": {
+          "$ref": "#/$defs/css"
+        },
+        "blurKey": {
+          "const": "Tab"
+        },
+        "exactInput": {
+          "$ref": "#/$defs/exactInput"
+        }
+      },
+      "required": [
+        "strategy",
+        "inputMode",
+        "associationSlot",
+        "popupCss",
+        "ownerRule",
+        "closeMode",
+        "multiple"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "inputMode": {
+                "enum": [
+                  "fill",
+                  "type"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "searchSlot"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "inputMode": {
+                "const": "type"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "clearMode"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "strategy": {
+                "const": "type-enter"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "inputMode": {
+                "const": "type"
+              }
+            },
+            "required": [
+              "commitEvidence",
+              "searchSlot"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "strategy": {
+                "enum": [
+                  "keyboard",
+                  "click-then-keyboard"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "commitEvidence",
+              "maxKeys"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ownerRule": {
+                "const": "unique-new-active-owner"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "ownerCss"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "multiple": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "removeCss"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "commitEvidence"
+            ],
+            "properties": {
+              "commitEvidence": {
+                "const": "unique-exact-active-owner"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "activeOptionCss"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "closeMode": {
+                "const": "verified-blur"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "blurKey"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "commitEvidence"
+            ],
+            "properties": {
+              "commitEvidence": {
+                "const": "verified-exact-input"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "exactInput",
+              "searchSlot",
+              "ownerCss"
+            ],
+            "properties": {
+              "strategy": {
+                "const": "type-enter"
+              },
+              "inputMode": {
+                "const": "type"
+              },
+              "ownerRule": {
+                "const": "verified-input-owner"
+              },
+              "multiple": {
+                "const": false
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "activeOptionCss"
+                  ]
+                },
+                {
+                  "required": [
+                    "maxKeys"
+                  ]
+                },
+                {
+                  "required": [
+                    "scrollCss"
+                  ]
+                },
+                {
+                  "required": [
+                    "maxScroll"
+                  ]
+                },
+                {
+                  "required": [
+                    "scrollStep"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "optionRole",
+              "optionMatch"
+            ],
+            "properties": {
+              "ownerRule": {
+                "enum": [
+                  "aria-controls",
+                  "unique-new-active-owner"
+                ]
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "exactInput"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "ownerRule"
+            ],
+            "properties": {
+              "ownerRule": {
+                "const": "verified-input-owner"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "commitEvidence",
+              "exactInput"
+            ],
+            "properties": {
+              "commitEvidence": {
+                "const": "verified-exact-input"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "strategy"
+            ],
+            "properties": {
+              "strategy": {
+                "const": "click-then-keyboard"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "commitEvidence": {
+                "enum": [
+                  "active-exact",
+                  "unique-exact-active-owner"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "picker": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "input",
+            "panel"
+          ]
+        },
+        "scope": {
+          "$ref": "#/$defs/css"
+        },
+        "ownerCss": {
+          "$ref": "#/$defs/css"
+        },
+        "commit": {
+          "enum": [
+            "Enter",
+            "Tab"
+          ]
+        },
+        "endSlot": {
+          "$ref": "#/$defs/key"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "panel"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "scope",
+              "ownerCss"
+            ]
+          }
+        }
+      ]
+    },
+    "componentData": {
+      "type": "object",
+      "properties": {
+        "family": {
+          "enum": [
+            "input",
+            "number",
+            "select",
+            "picker",
+            "checkbox",
+            "radio",
+            "switch"
+          ]
+        },
+        "operation": {
+          "enum": [
+            "fill",
+            "select",
+            "check",
+            "uncheck",
+            "choose",
+            "dynamic-select",
+            "picker"
+          ]
+        },
+        "fieldTypes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "string",
+              "number",
+              "integer",
+              "boolean",
+              "enum",
+              "date",
+              "time",
+              "datetime",
+              "string-array",
+              "date-range",
+              "datetime-range"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 11
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/key"
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "slotDefaults": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/locator"
+          },
+          "maxProperties": 200
+        },
+        "targetSlot": {
+          "$ref": "#/$defs/key"
+        },
+        "dynamic": {
+          "$ref": "#/$defs/dynamic"
+        },
+        "picker": {
+          "$ref": "#/$defs/picker"
+        },
+        "readback": {
+          "$ref": "#/$defs/readback"
+        }
+      },
+      "required": [
+        "family",
+        "operation",
+        "fieldTypes",
+        "slots",
+        "targetSlot",
+        "readback"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "dynamic-select"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "dynamic"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "dynamic"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "picker"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "picker"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "picker"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "pattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "enum": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 1000
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mapping": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "$ref": "#/$defs/scalar"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "input",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "values": {
+      "type": "object",
+      "properties": {
+        "queryMode": {
+          "enum": [
+            "input",
+            "mapped"
+          ]
+        },
+        "matchMode": {
+          "enum": [
+            "input",
+            "mapped",
+            "code-name"
+          ]
+        },
+        "mapping": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mapping"
+          },
+          "minItems": 0,
+          "maxItems": 1000
+        },
+        "codeName": {
+          "type": "object",
+          "properties": {
+            "separator": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "order": {
+              "enum": [
+                "code-name",
+                "name-code"
+              ]
+            },
+            "inputPart": {
+              "enum": [
+                "code",
+                "name"
+              ]
+            }
+          },
+          "required": [
+            "separator",
+            "order",
+            "inputPart"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "queryMode",
+        "matchMode"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "matchMode": {
+                "const": "code-name"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "codeName"
+            ]
+          }
+        }
+      ]
+    },
+    "binding": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/writeBinding"
+        },
+        {
+          "$ref": "#/$defs/observeBinding"
+        }
+      ]
+    },
+    "businessData": {
+      "type": "object",
+      "properties": {
+        "auth": {
+          "$ref": "#/$defs/authRef"
+        },
+        "navigation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/navigationRef"
+          },
+          "minItems": 1,
+          "maxItems": 30
+        },
+        "preparePage": {
+          "$ref": "#/$defs/pageRef"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/binding"
+          },
+          "minItems": 1,
+          "maxItems": 62
+        },
+        "lookupInputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "type": {
+                "enum": [
+                  "string",
+                  "number",
+                  "integer"
+                ]
+              },
+              "required": {
+                "const": true
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "required"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "happyPath": {
+          "type": "object",
+          "properties": {
+            "expected": {
+              "const": "OBSERVED_PREPARE_ONLY"
+            },
+            "verification": {
+              "$ref": "#/$defs/verification"
+            }
+          },
+          "required": [
+            "expected",
+            "verification"
+          ],
+          "additionalProperties": false
+        },
+        "deferred": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "expectedInputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "type": {
+                "enum": [
+                  "string",
+                  "number",
+                  "integer",
+                  "boolean",
+                  "enum",
+                  "date",
+                  "time",
+                  "datetime",
+                  "string-array",
+                  "date-range",
+                  "datetime-range"
+                ]
+              },
+              "required": {
+                "const": true
+              },
+              "constraints": {
+                "$ref": "#/$defs/constraints"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "required"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 62
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/businessStage"
+          },
+          "minItems": 2,
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "auth",
+        "navigation",
+        "preparePage",
+        "fields",
+        "happyPath"
+      ],
+      "additionalProperties": false
+    },
+    "experienceData": {
+      "type": "object",
+      "properties": {
+        "evidenceClass": {
+          "enum": [
+            "AGENT_OBSERVATION",
+            "DETERMINISTIC_RUNTIME",
+            "NATIVE_TEST_DRIVER",
+            "PROTOCOL_FIXTURE"
+          ]
+        },
+        "subject": {
+          "$ref": "#/$defs/contentRef"
+        },
+        "outcome": {
+          "enum": [
+            "SUCCESS",
+            "FAILURE",
+            "UNKNOWN"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "EXPLORATION",
+            "DETERMINISTIC",
+            "AGENT",
+            "HYBRID"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "step": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "environment": {
+          "const": "test"
+        },
+        "cliVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "componentVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "reportRef": {
+          "$ref": "#/$defs/id"
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "minItems": 1,
+          "maxItems": 30
+        },
+        "candidate": {
+          "$ref": "#/$defs/contentRef"
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          },
+          "minItems": 1,
+          "maxItems": 200
+        },
+        "planDigest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "admissionDigest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "reportHash": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "subject",
+        "outcome",
+        "mode",
+        "environment",
+        "observations"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "const": "SUCCESS"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "coverage",
+              "observedAt",
+              "cliVersion",
+              "reportRef",
+              "reportHash"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "SUCCESS"
+              },
+              "mode": {
+                "const": "DETERMINISTIC"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "planDigest",
+              "admissionDigest"
+            ]
+          }
+        }
+      ]
+    },
+    "authAsset": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 2
+        },
+        "kind": {
+          "const": "auth"
+        },
+        "systemId": {
+          "$ref": "#/$defs/id"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "data": {
+          "$ref": "#/$defs/authData"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "systemId",
+        "id",
+        "revision",
+        "verification",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "navigationAsset": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 2
+        },
+        "kind": {
+          "const": "navigation"
+        },
+        "systemId": {
+          "$ref": "#/$defs/id"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "data": {
+          "$ref": "#/$defs/navigationData"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "systemId",
+        "id",
+        "revision",
+        "verification",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "pageAsset": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 2
+        },
+        "kind": {
+          "const": "page"
+        },
+        "systemId": {
+          "$ref": "#/$defs/id"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "data": {
+          "$ref": "#/$defs/pageData"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "systemId",
+        "id",
+        "revision",
+        "verification",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "componentAsset": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 2
+        },
+        "kind": {
+          "const": "component"
+        },
+        "systemId": {
+          "$ref": "#/$defs/id"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "data": {
+          "$ref": "#/$defs/componentData"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "systemId",
+        "id",
+        "revision",
+        "verification",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "businessAsset": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 2
+        },
+        "kind": {
+          "const": "business"
+        },
+        "systemId": {
+          "$ref": "#/$defs/id"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "data": {
+          "$ref": "#/$defs/businessData"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "systemId",
+        "id",
+        "revision",
+        "verification",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "experienceAsset": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 2
+        },
+        "kind": {
+          "const": "experience"
+        },
+        "systemId": {
+          "$ref": "#/$defs/id"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "verification": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "UNVERIFIED",
+                "VERIFIED",
+                "FAILED"
+              ]
+            },
+            "gaps": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "minItems": 0,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "status",
+            "gaps"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "VERIFIED"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "gaps": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "data": {
+          "$ref": "#/$defs/experienceData"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "systemId",
+        "id",
+        "revision",
+        "verification",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "catalog": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 2
+        },
+        "systemId": {
+          "$ref": "#/$defs/id"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "active": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "auth",
+                  "navigation",
+                  "page",
+                  "component",
+                  "business"
+                ]
+              },
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "revision"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 1000
+        },
+        "verifiedBusinesses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stableProof"
+          },
+          "minItems": 0,
+          "maxItems": 1000
+        },
+        "revokedEvidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidenceRef"
+          },
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "systemId",
+        "generation",
+        "active",
+        "verifiedBusinesses"
+      ],
+      "additionalProperties": false
+    },
+    "workspace": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 2
+        }
+      },
+      "required": [
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "expectedValue": {
+      "oneOf": [
+        {
+          "type": "string",
+          "maxLength": 256
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "maxItems": 30
+        }
+      ]
+    },
+    "expectation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "source": {
+              "const": "literal"
+            },
+            "expected": {
+              "$ref": "#/$defs/expectedValue"
+            }
+          },
+          "required": [
+            "source",
+            "expected"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "source": {
+              "const": "input"
+            },
+            "parameter": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "source",
+            "parameter"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "source": {
+              "const": "mapped"
+            },
+            "parameter": {
+              "$ref": "#/$defs/id"
+            },
+            "mapping": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "$ref": "#/$defs/scalar"
+                  },
+                  "expected": {
+                    "$ref": "#/$defs/expectedValue"
+                  }
+                },
+                "required": [
+                  "input",
+                  "expected"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 1000
+            }
+          },
+          "required": [
+            "source",
+            "parameter",
+            "mapping"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "properties": {
+        "locator": {
+          "$ref": "#/$defs/locator"
+        },
+        "method": {
+          "enum": [
+            "value",
+            "text",
+            "checked",
+            "titles",
+            "range"
+          ]
+        },
+        "endLocator": {
+          "$ref": "#/$defs/locator"
+        },
+        "expected": {
+          "$ref": "#/$defs/expectation"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        },
+        "settled": {
+          "type": "object",
+          "properties": {
+            "locator": {
+              "$ref": "#/$defs/locator"
+            },
+            "expected": {
+              "enum": [
+                "visible",
+                "present",
+                "hidden",
+                "absent",
+                "enabled",
+                "disabled"
+              ]
+            }
+          },
+          "required": [
+            "locator",
+            "expected"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "locator",
+        "method",
+        "expected",
+        "timeoutMs"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "const": "range"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "endLocator"
+            ]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "endLocator"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "writeBinding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "enum",
+            "date",
+            "time",
+            "datetime",
+            "string-array",
+            "date-range",
+            "datetime-range"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "missingPolicy": {
+          "enum": [
+            "reject",
+            "preserve",
+            "ignore"
+          ]
+        },
+        "constraints": {
+          "$ref": "#/$defs/constraints"
+        },
+        "component": {
+          "$ref": "#/$defs/componentRef"
+        },
+        "fieldScope": {
+          "$ref": "#/$defs/css"
+        },
+        "slots": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/locator"
+          },
+          "maxProperties": 200
+        },
+        "values": {
+          "$ref": "#/$defs/values"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "option": {
+                "$ref": "#/$defs/scalar"
+              },
+              "slot": {
+                "$ref": "#/$defs/key"
+              }
+            },
+            "required": [
+              "option",
+              "slot"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 1000
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "wait": {
+          "type": "object",
+          "properties": {
+            "locator": {
+              "$ref": "#/$defs/locator"
+            },
+            "expected": {
+              "enum": [
+                "visible",
+                "present",
+                "enabled",
+                "disabled",
+                "hidden",
+                "absent"
+              ]
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            }
+          },
+          "required": [
+            "locator",
+            "expected",
+            "timeoutMs"
+          ],
+          "additionalProperties": false
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "mode": {
+          "const": "write"
+        },
+        "page": {
+          "$ref": "#/$defs/pageRef"
+        },
+        "rowRef": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "required",
+        "component",
+        "slots",
+        "dependsOn",
+        "verification",
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "observeBinding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "enum",
+            "date",
+            "time",
+            "datetime",
+            "string-array",
+            "date-range",
+            "datetime-range"
+          ]
+        },
+        "fieldScope": {
+          "$ref": "#/$defs/css"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "page": {
+          "$ref": "#/$defs/pageRef"
+        },
+        "rowRef": {
+          "$ref": "#/$defs/id"
+        },
+        "mode": {
+          "const": "observe"
+        },
+        "observation": {
+          "$ref": "#/$defs/observation"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "mode",
+        "dependsOn",
+        "observation",
+        "verification"
+      ],
+      "additionalProperties": false
+    },
+    "formRowIdentity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "attribute-difference"
+            },
+            "attribute": {
+              "enum": [
+                "data-row-key",
+                "data-testid"
+              ]
+            }
+          },
+          "required": [
+            "mode",
+            "attribute"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "cell-text-difference"
+            },
+            "keyCellCss": {
+              "$ref": "#/$defs/css"
+            }
+          },
+          "required": [
+            "mode",
+            "keyCellCss"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "unique-feature"
+            },
+            "featureCss": {
+              "$ref": "#/$defs/css"
+            }
+          },
+          "required": [
+            "mode",
+            "featureCss"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "formRowSet": {
+      "type": "object",
+      "properties": {
+        "table": {
+          "$ref": "#/$defs/key"
+        },
+        "rowsCss": {
+          "$ref": "#/$defs/css"
+        },
+        "identity": {
+          "$ref": "#/$defs/formRowIdentity"
+        },
+        "maxRows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "table",
+        "rowsCss",
+        "identity",
+        "maxRows"
+      ],
+      "additionalProperties": false
+    },
+    "businessStage": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "page": {
+              "$ref": "#/$defs/pageRef"
+            },
+            "dependsOn": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            },
+            "kind": {
+              "const": "field"
+            },
+            "field": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "id",
+            "page",
+            "dependsOn",
+            "timeoutMs",
+            "kind",
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "page": {
+              "$ref": "#/$defs/pageRef"
+            },
+            "dependsOn": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            },
+            "kind": {
+              "const": "batch"
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1,
+              "maxItems": 30
+            }
+          },
+          "required": [
+            "id",
+            "page",
+            "dependsOn",
+            "timeoutMs",
+            "kind",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "page": {
+              "$ref": "#/$defs/pageRef"
+            },
+            "dependsOn": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            },
+            "kind": {
+              "const": "click"
+            },
+            "target": {
+              "$ref": "#/$defs/key"
+            },
+            "effect": {
+              "const": "form-local"
+            },
+            "to": {
+              "$ref": "#/$defs/pageRef"
+            },
+            "wait": {
+              "$ref": "#/$defs/marker"
+            }
+          },
+          "required": [
+            "id",
+            "page",
+            "dependsOn",
+            "timeoutMs",
+            "kind",
+            "target",
+            "effect",
+            "wait"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "page": {
+              "$ref": "#/$defs/pageRef"
+            },
+            "dependsOn": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            },
+            "kind": {
+              "const": "add-row"
+            },
+            "target": {
+              "$ref": "#/$defs/key"
+            },
+            "effect": {
+              "const": "form-local"
+            },
+            "rowSet": {
+              "$ref": "#/$defs/key"
+            },
+            "alias": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "id",
+            "page",
+            "dependsOn",
+            "timeoutMs",
+            "kind",
+            "target",
+            "effect",
+            "rowSet",
+            "alias"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "page": {
+              "$ref": "#/$defs/pageRef"
+            },
+            "dependsOn": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            },
+            "kind": {
+              "const": "wait-row"
+            },
+            "addStage": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "id",
+            "page",
+            "dependsOn",
+            "timeoutMs",
+            "kind",
+            "addStage"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "page": {
+              "$ref": "#/$defs/pageRef"
+            },
+            "dependsOn": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            },
+            "kind": {
+              "const": "final-readback"
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1,
+              "maxItems": 62
+            }
+          },
+          "required": [
+            "id",
+            "page",
+            "dependsOn",
+            "timeoutMs",
+            "kind",
+            "fields"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "exactInput": {
+      "type": "object",
+      "properties": {
+        "readyMode": {
+          "enum": [
+            "marker",
+            "commit-probe"
+          ]
+        },
+        "readySlot": {
+          "$ref": "#/$defs/key"
+        },
+        "rejectSlot": {
+          "$ref": "#/$defs/key"
+        },
+        "loadingSlot": {
+          "$ref": "#/$defs/key"
+        }
+      },
+      "required": [
+        "readyMode"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "readyMode"
+            ],
+            "properties": {
+              "readyMode": {
+                "const": "marker"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "readySlot"
+            ]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "readySlot"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "contentRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "auth",
+            "navigation",
+            "page",
+            "component",
+            "business"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "contentHash": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "revision",
+        "contentHash"
+      ],
+      "additionalProperties": false
+    },
+    "coveragePart": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "asset",
+                "happy-path",
+                "logout"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "binding",
+                "stage"
+              ]
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/contentRef"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coveragePart"
+          },
+          "minItems": 1,
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "target",
+        "parts"
+      ],
+      "additionalProperties": false
+    },
+    "candidateManifest": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 2
+        },
+        "systemId": {
+          "$ref": "#/$defs/id"
+        },
+        "businessId": {
+          "$ref": "#/$defs/id"
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contentRef"
+          },
+          "minItems": 1,
+          "maxItems": 1000
+        },
+        "explorationEvidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidenceRef"
+          },
+          "minItems": 1,
+          "maxItems": 1000
+        },
+        "compilerVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "planDigest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "admissionDigest": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "systemId",
+        "businessId",
+        "assets",
+        "explorationEvidence",
+        "compilerVersion",
+        "planDigest",
+        "admissionDigest"
+      ],
+      "additionalProperties": false
+    },
+    "stableProof": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "$ref": "#/$defs/id"
+        },
+        "admissionDigest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "proof": {
+          "$ref": "#/$defs/evidenceRef"
+        }
+      },
+      "required": [
+        "businessId",
+        "admissionDigest",
+        "proof"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

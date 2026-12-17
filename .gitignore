@@ -1,0 +1,10 @@
+node_modules/
+*.local.json
+*.pem
+*.key
+
+reports/
+
+# Real test-page observations and unpublished business assets are local only.
+/business-assets/local/
+/config/local/

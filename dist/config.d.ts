@@ -1,0 +1,10 @@
+import { Config, Task, Context } from './types.js';
+export declare const MAX_BYTES = 256000;
+export declare function identifier(v: unknown, code?: string): string;
+export declare function parameterField(v: unknown): string;
+export declare function validateConfig(raw: unknown): Config;
+export declare function configDigest(config: unknown): string;
+export declare function validateTask(raw: unknown, c: Config): Task;
+export declare function taskContext(t: Task): Context;
+export declare function readLimited(path: string, max?: number): Buffer;
+export declare function readJson(path: string): unknown;

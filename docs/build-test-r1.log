@@ -1,0 +1,472 @@
+=== Linux development environment ===
+v22.16.0
+10.9.2
+=== Clean locked offline install (existing local npm cache) ===
+
+added 3 packages in 553ms
+=== Type check ===
+
+> business-automation@0.1.1 typecheck
+> tsc -p tsconfig.json --noEmit
+
+=== Verify preexisting dist against independent build ===
+
+> business-automation@0.1.1 verify-build
+> node scripts/verify-build.mjs
+
+MATCH browser-probe.d.ts 11a7f915d31ae47b6b48cbf9138259c6376676a930ea26e45f02b0a84dd47ac3
+MATCH browser-probe.js 3570acf8ba77a6a7d82cdc0f038b3e0845bbe914f7512a174e0456b956f8744f
+MATCH cli.d.ts 8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881
+MATCH cli.js 4bc00628784195c943d5752cb79953583c1e57e0c4ba5c64a5ffe4ccdabb385e
+MATCH config.d.ts 8553b39f13e64eca99dc9625928121fc7a48d02e4349a60e02691cd977de6434
+MATCH config.js 0641d80634d295d9dfd9edb42f80d6d8e8250de85cd97c0d32e7fa77acb77294
+MATCH mock.d.ts a24c3fb461e5a8b50264f2c69e2776d8d2a591975e62610c16815a74a75466e8
+MATCH mock.js 34ff3c20e0426858fb80fcfc9ee1aaf60481f1bf25702eea33f470db475cf776
+MATCH release.d.ts 7cc7c8488543bd786d580dcfe8111eb4283df77d3db78721b4d2a0e00ca1c327
+MATCH release.js ce7084e9e09dbca944552640e7fb0b7b8da9833129e19a72f15c79061ecb70fb
+MATCH runner.d.ts ba81df2f4a382d646c5d14b8253483ee719f3e75612b0563e60752d11085b411
+MATCH runner.js 965f6fecae289f91d16ddf2efe3b32b929357f02328ddd2b3bb0991a034a3316
+MATCH types.d.ts 97d57810f793d5b9a22c3f5b41bc5d7b261576516fe660cbf06b35c2cb6c974d
+MATCH types.js 33829927940ea0e8ba6bd39079eaa293612fd5e298358b6d3b0d34b5fbfee1c5
+Build consistency: 14/14 files match; 0 differences
+=== Clean build ===
+
+> business-automation@0.1.1 build
+> tsc -p tsconfig.json
+
+=== Verify clean build against independent rebuild ===
+
+> business-automation@0.1.1 verify-build
+> node scripts/verify-build.mjs
+
+MATCH browser-probe.d.ts 11a7f915d31ae47b6b48cbf9138259c6376676a930ea26e45f02b0a84dd47ac3
+MATCH browser-probe.js 3570acf8ba77a6a7d82cdc0f038b3e0845bbe914f7512a174e0456b956f8744f
+MATCH cli.d.ts 8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881
+MATCH cli.js 4bc00628784195c943d5752cb79953583c1e57e0c4ba5c64a5ffe4ccdabb385e
+MATCH config.d.ts 8553b39f13e64eca99dc9625928121fc7a48d02e4349a60e02691cd977de6434
+MATCH config.js 0641d80634d295d9dfd9edb42f80d6d8e8250de85cd97c0d32e7fa77acb77294
+MATCH mock.d.ts a24c3fb461e5a8b50264f2c69e2776d8d2a591975e62610c16815a74a75466e8
+MATCH mock.js 34ff3c20e0426858fb80fcfc9ee1aaf60481f1bf25702eea33f470db475cf776
+MATCH release.d.ts 7cc7c8488543bd786d580dcfe8111eb4283df77d3db78721b4d2a0e00ca1c327
+MATCH release.js ce7084e9e09dbca944552640e7fb0b7b8da9833129e19a72f15c79061ecb70fb
+MATCH runner.d.ts ba81df2f4a382d646c5d14b8253483ee719f3e75612b0563e60752d11085b411
+MATCH runner.js 965f6fecae289f91d16ddf2efe3b32b929357f02328ddd2b3bb0991a034a3316
+MATCH types.d.ts 97d57810f793d5b9a22c3f5b41bc5d7b261576516fe660cbf06b35c2cb6c974d
+MATCH types.js 33829927940ea0e8ba6bd39079eaa293612fd5e298358b6d3b0d34b5fbfee1c5
+Build consistency: 14/14 files match; 0 differences
+=== Full regression ===
+
+> business-automation@0.1.1 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# Subtest: R01 零填写只断言页面，预先拒绝且零调用
+ok 1 - R01 零填写只断言页面，预先拒绝且零调用
+  ---
+  duration_ms: 3.191308
+  type: 'test'
+  ...
+# Subtest: R01 遗漏必填字段，预先拒绝且零调用
+ok 2 - R01 遗漏必填字段，预先拒绝且零调用
+  ---
+  duration_ms: 0.456027
+  type: 'test'
+  ...
+# Subtest: R01 不同字段覆盖同一控件，拒绝
+ok 3 - R01 不同字段覆盖同一控件，拒绝
+  ---
+  duration_ms: 0.413693
+  type: 'test'
+  ...
+# Subtest: R01 不同定位器名称绑定同一语义控件，拒绝
+ok 4 - R01 不同定位器名称绑定同一语义控件，拒绝
+  ---
+  duration_ms: 0.57089
+  type: 'test'
+  ...
+# Subtest: R01 声明同字段重复填写合法且最终验收完整
+ok 5 - R01 声明同字段重复填写合法且最终验收完整
+  ---
+  duration_ms: 5.199603
+  type: 'test'
+  ...
+# Subtest: R01 运行时不同语义定位器返回同一引用，禁止 FORM_READY
+ok 6 - R01 运行时不同语义定位器返回同一引用，禁止 FORM_READY
+  ---
+  duration_ms: 1.530336
+  type: 'test'
+  ...
+# Subtest: R01 可选字段传入但无执行映射，预先拒绝
+ok 7 - R01 可选字段传入但无执行映射，预先拒绝
+  ---
+  duration_ms: 0.798342
+  type: 'test'
+  ...
+# Subtest: R02 实际 Adapter 会话不匹配，零浏览器操作
+ok 8 - R02 实际 Adapter 会话不匹配，零浏览器操作
+  ---
+  duration_ms: 0.662337
+  type: 'test'
+  ...
+# Subtest: R02 上下文绑定全部字段且不可替换
+ok 9 - R02 上下文绑定全部字段且不可替换
+  ---
+  duration_ms: 3.978985
+  type: 'test'
+  ...
+# Subtest: R03 慢写入超时且主动取消，无延迟写入
+ok 10 - R03 慢写入超时且主动取消，无延迟写入
+  ---
+  duration_ms: 187.08656
+  type: 'test'
+  ...
+# Subtest: R03 Adapter 永不返回仍有界退出，清理未确认如实上报
+ok 11 - R03 Adapter 永不返回仍有界退出，清理未确认如实上报
+  ---
+  duration_ms: 42.817844
+  type: 'test'
+  ...
+# Subtest: R03 整体阶段超时覆盖多次正常延迟操作
+ok 12 - R03 整体阶段超时覆盖多次正常延迟操作
+  ---
+  duration_ms: 182.240299
+  type: 'test'
+  ...
+# Subtest: R03 外部取消，无后续操作
+ok 13 - R03 外部取消，无后续操作
+  ---
+  duration_ms: 1.310284
+  type: 'test'
+  ...
+# Subtest: R03 预取消不操作页面
+ok 14 - R03 预取消不操作页面
+  ---
+  duration_ms: 0.722368
+  type: 'test'
+  ...
+# Subtest: R04 相同标题但第二页面标识不同，零写入
+ok 15 - R04 相同标题但第二页面标识不同，零写入
+  ---
+  duration_ms: 0.757942
+  type: 'test'
+  ...
+# Subtest: R04 最终回读快照后页面切换，不返回成功
+ok 16 - R04 最终回读快照后页面切换，不返回成功
+  ---
+  duration_ms: 1.115941
+  type: 'test'
+  ...
+# Subtest: R04 回读中字段被联动改写且未主动通知，最终确认失败
+ok 17 - R04 回读中字段被联动改写且未主动通知，最终确认失败
+  ---
+  duration_ms: 1.246227
+  type: 'test'
+  ...
+# Subtest: R04 写动作前引用代次失效，拒绝实际写入
+ok 18 - R04 写动作前引用代次失效，拒绝实际写入
+  ---
+  duration_ms: 0.892324
+  type: 'test'
+  ...
+# Subtest: R04 中途导航到同标题同标识页面，禁止继续操作
+ok 19 - R04 中途导航到同标题同标识页面，禁止继续操作
+  ---
+  duration_ms: 2.795426
+  type: 'test'
+  ...
+# Subtest: R07 首次 await 后修改原始输入和步骤，冻结快照不受影响
+ok 20 - R07 首次 await 后修改原始输入和步骤，冻结快照不受影响
+  ---
+  duration_ms: 1.663786
+  type: 'test'
+  ...
+# Subtest: R07 配置校验返回独立深冻结对象
+ok 21 - R07 配置校验返回独立深冻结对象
+  ---
+  duration_ms: 0.51098
+  type: 'test'
+  ...
+# Subtest: R08 数组、对象或数值角色拒绝，无浏览器操作
+ok 22 - R08 数组、对象或数值角色拒绝，无浏览器操作
+  ---
+  duration_ms: 0.620475
+  type: 'test'
+  ...
+# Subtest: R08 访问器、过大枚举、过大参数及非法结构拒绝
+ok 23 - R08 访问器、过大枚举、过大参数及非法结构拒绝
+  ---
+  duration_ms: 0.927818
+  type: 'test'
+  ...
+# Subtest: R06 任务绑定配置内容而非仅版本
+ok 24 - R06 任务绑定配置内容而非仅版本
+  ---
+  duration_ms: 0.421455
+  type: 'test'
+  ...
+# Subtest: R06 独立可信签名验证及任务摘要一致
+ok 25 - R06 独立可信签名验证及任务摘要一致
+  ---
+  duration_ms: 6.049804
+  type: 'test'
+  ...
+# Subtest: R06 同时篡改配置和摘要、使用攻击者自签名，拒绝可信身份
+ok 26 - R06 同时篡改配置和摘要、使用攻击者自签名，拒绝可信身份
+  ---
+  duration_ms: 2.065772
+  type: 'test'
+  ...
+# Subtest: R06 已签名但未发布、越界路径和符号链接拒绝
+ok 27 - R06 已签名但未发布、越界路径和符号链接拒绝
+  ---
+  duration_ms: 3.286391
+  type: 'test'
+  ...
+# Subtest: R06 正式 Execute Mode CLI 始终禁用
+ok 28 - R06 正式 Execute Mode CLI 始终禁用
+  ---
+  duration_ms: 117.332008
+  type: 'test'
+  ...
+# Subtest: R05 未授权文件、非法探测参数在运行时拒绝
+ok 29 - R05 未授权文件、非法探测参数在运行时拒绝
+  ---
+  duration_ms: 0.469338
+  type: 'test'
+  ...
+# Subtest: R05 探测白名单及实际子进程资源释放（仅 Linux 测试夹具）
+ok 30 - R05 探测白名单及实际子进程资源释放（仅 Linux 测试夹具）
+  ---
+  duration_ms: 340.650952
+  type: 'test'
+  ...
+# Subtest: R05 实际子进程输出上限（仅 Linux 测试夹具）
+ok 31 - R05 实际子进程输出上限（仅 Linux 测试夹具）
+  ---
+  duration_ms: 37.659696
+  type: 'test'
+  ...
+# Subtest: R10 部分执行及错误脱敏，不输出敏感值
+ok 32 - R10 部分执行及错误脱敏，不输出敏感值
+  ---
+  duration_ms: 1.43427
+  type: 'test'
+  ...
+# Subtest: 配置复用 第二业务仅新增配置，无公共核心修改
+ok 33 - 配置复用 第二业务仅新增配置，无公共核心修改
+  ---
+  duration_ms: 0.894527
+  type: 'test'
+  ...
+# Subtest: R01 显式联动字段允许由已执行源字段填充，但原始值仍独立验收
+ok 34 - R01 显式联动字段允许由已执行源字段填充，但原始值仍独立验收
+  ---
+  duration_ms: 1.884689
+  type: 'test'
+  ...
+# Subtest: R01 声明联动但实际值错误或未出现，不得成功
+ok 35 - R01 声明联动但实际值错误或未出现，不得成功
+  ---
+  duration_ms: 0.808809
+  type: 'test'
+  ...
+# Subtest: R01 禁止无执行来源的联动与联动循环
+ok 36 - R01 禁止无执行来源的联动与联动循环
+  ---
+  duration_ms: 0.344309
+  type: 'test'
+  ...
+# Subtest: R08 拒绝 Proxy 配置而不执行其 getter 或陷阱
+ok 37 - R08 拒绝 Proxy 配置而不执行其 getter 或陷阱
+  ---
+  duration_ms: 0.19223
+  type: 'test'
+  ...
+# Subtest: 正常表单准备、回读、零模型调用，不宣称已提交
+ok 38 - 正常表单准备、回读、零模型调用，不宣称已提交
+  ---
+  duration_ms: 7.003732
+  type: 'test'
+  ...
+# Subtest: 重复执行不同业务参数
+ok 39 - 重复执行不同业务参数
+  ---
+  duration_ms: 2.818486
+  type: 'test'
+  ...
+# Subtest: 必填字段缺失时零写操作
+ok 40 - 必填字段缺失时零写操作
+  ---
+  duration_ms: 0.708698
+  type: 'test'
+  ...
+# Subtest: 枚举不合法
+ok 41 - 枚举不合法
+  ---
+  duration_ms: 0.531801
+  type: 'test'
+  ...
+# Subtest: 错误会话不触发浏览器操作
+ok 42 - 错误会话不触发浏览器操作
+  ---
+  duration_ms: 0.444539
+  type: 'test'
+  ...
+# Subtest: 配置版本不匹配
+ok 43 - 配置版本不匹配
+  ---
+  duration_ms: 0.459512
+  type: 'test'
+  ...
+# Subtest: 未知字段拒绝
+ok 44 - 未知字段拒绝
+  ---
+  duration_ms: 0.478501
+  type: 'test'
+  ...
+# Subtest: 非测试环境拒绝
+ok 45 - 非测试环境拒绝
+  ---
+  duration_ms: 0.597631
+  type: 'test'
+  ...
+# Subtest: 定位重复，拒绝操作
+ok 46 - 定位重复，拒绝操作
+  ---
+  duration_ms: 0.987708
+  type: 'test'
+  ...
+# Subtest: 页面特征变化，拒绝操作
+ok 47 - 页面特征变化，拒绝操作
+  ---
+  duration_ms: 1.525659
+  type: 'test'
+  ...
+# Subtest: 不允许提交、审批、任意点击及命令执行
+ok 48 - 不允许提交、审批、任意点击及命令执行
+  ---
+  duration_ms: 1.83848
+  type: 'test'
+  ...
+# Subtest: 禁止任意表达式求值
+ok 49 - 禁止任意表达式求值
+  ---
+  duration_ms: 0.382607
+  type: 'test'
+  ...
+# Subtest: 用户输入作为纯数据不解析命令
+ok 50 - 用户输入作为纯数据不解析命令
+  ---
+  duration_ms: 1.149813
+  type: 'test'
+  ...
+# Subtest: 适配器失败后停止后续动作
+ok 51 - 适配器失败后停止后续动作
+  ---
+  duration_ms: 1.051144
+  type: 'test'
+  ...
+# Subtest: 联动导致字段变化，回读拒绝成功
+ok 52 - 联动导致字段变化，回读拒绝成功
+  ---
+  duration_ms: 1.037573
+  type: 'test'
+  ...
+# Subtest: 独立发布摘要检测篡改
+ok 53 - 独立发布摘要检测篡改
+  ---
+  duration_ms: 2.5219
+  type: 'test'
+  ...
+# Subtest: 未发布配置拒绝
+ok 54 - 未发布配置拒绝
+  ---
+  duration_ms: 1.180278
+  type: 'test'
+  ...
+# Subtest: 命令探测拒绝相对可执行路径
+ok 55 - 命令探测拒绝相对可执行路径
+  ---
+  duration_ms: 0.294824
+  type: 'test'
+  ...
+# Subtest: 配置拒绝动态元素引用和未知属性
+ok 56 - 配置拒绝动态元素引用和未知属性
+  ---
+  duration_ms: 0.348726
+  type: 'test'
+  ...
+# Subtest: 可选字段被步骤引用但未传入，提前拒绝，避免部分填写
+ok 57 - 可选字段被步骤引用但未传入，提前拒绝，避免部分填写
+  ---
+  duration_ms: 1.047348
+  type: 'test'
+  ...
+1..57
+# tests 57
+# suites 0
+# pass 57
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1023.276838
+=== Validate configuration ===
+{"valid":true,"releaseVerified":false}
+=== Demo ===
+
+> business-automation@0.1.1 demo
+> node dist/cli.js demo
+
+{
+  "taskId": "TASK001",
+  "stage": "prepare-create",
+  "mode": "mock",
+  "adapter": "mock",
+  "configDigest": "1562a5692f4d1f90e1c09835bf616a0e0ce0e43f320d11e2a7952db2d0c12712",
+  "executionStatus": "SUCCESS",
+  "businessStatus": "NOT_CONFIRMED",
+  "checkpoint": "FORM_READY",
+  "modelCalls": 0,
+  "durationMs": 3,
+  "evidence": [
+    {
+      "target": "merchant.code",
+      "action": "fill",
+      "status": "EXECUTED",
+      "verified": false
+    },
+    {
+      "target": "merchant.name",
+      "action": "fill",
+      "status": "EXECUTED",
+      "verified": false
+    },
+    {
+      "target": "merchant.type",
+      "action": "select",
+      "status": "EXECUTED",
+      "verified": false
+    },
+    {
+      "target": "merchant.code",
+      "action": "final-read",
+      "status": "VERIFIED",
+      "verified": true
+    },
+    {
+      "target": "merchant.name",
+      "action": "final-read",
+      "status": "VERIFIED",
+      "verified": true
+    },
+    {
+      "target": "merchant.type",
+      "action": "final-read",
+      "status": "VERIFIED",
+      "verified": true
+    }
+  ],
+  "cleanupStatus": "NOT_NEEDED",
+  "error": null
+}

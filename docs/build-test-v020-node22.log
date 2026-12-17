@@ -1,0 +1,1018 @@
+V0.2.0 Linux actual regression (sequential runtime, test concurrency=1). Preinstalled locked dependencies.
+v22.16.0
+MATCH agent-browser-adapter.d.ts c3f00d718a6f06dde49c2e160e77f4cd1572612457300cf235de8074646ceccb
+MATCH agent-browser-adapter.js f29498a871087e161a741175bc158eb5f04f2a4a19e242a4fcb56ab727afc310
+MATCH browser-probe.d.ts 11a7f915d31ae47b6b48cbf9138259c6376676a930ea26e45f02b0a84dd47ac3
+MATCH browser-probe.js 3570acf8ba77a6a7d82cdc0f038b3e0845bbe914f7512a174e0456b956f8744f
+MATCH cli.d.ts 8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881
+MATCH cli.js 4bc00628784195c943d5752cb79953583c1e57e0c4ba5c64a5ffe4ccdabb385e
+MATCH complex-fixture-plan.d.ts 9381b3d3756b2d2005f4ef991dbd5d79d41462d0f1b15343cacfc79071040c07
+MATCH complex-fixture-plan.js e9b1dd440fd98e0c21b2f5cc435d343c99336892c9bbb6b61a12e1de964382f0
+MATCH config.d.ts 8553b39f13e64eca99dc9625928121fc7a48d02e4349a60e02691cd977de6434
+MATCH config.js 0641d80634d295d9dfd9edb42f80d6d8e8250de85cd97c0d32e7fa77acb77294
+MATCH mock.d.ts a24c3fb461e5a8b50264f2c69e2776d8d2a591975e62610c16815a74a75466e8
+MATCH mock.js 34ff3c20e0426858fb80fcfc9ee1aaf60481f1bf25702eea33f470db475cf776
+MATCH native-preflight.d.ts 1f23b9652e336e8ac5d79206f6efea6407368c6dbb73b339d3f898543dc7f547
+MATCH native-preflight.js a22fa4cb1f055c1814918b98c16b6a59ef7df0d4c9c75900658634ce3d6b0c42
+MATCH release.d.ts 7cc7c8488543bd786d580dcfe8111eb4283df77d3db78721b4d2a0e00ca1c327
+MATCH release.js ce7084e9e09dbca944552640e7fb0b7b8da9833129e19a72f15c79061ecb70fb
+MATCH runner.d.ts ba81df2f4a382d646c5d14b8253483ee719f3e75612b0563e60752d11085b411
+MATCH runner.js 4cef98ebf40ed9dacd58d20dcdcb0cd24362361b541b1b323e782e0d1bd5c74b
+MATCH types.d.ts 97d57810f793d5b9a22c3f5b41bc5d7b261576516fe660cbf06b35c2cb6c974d
+MATCH types.js 33829927940ea0e8ba6bd39079eaa293612fd5e298358b6d3b0d34b5fbfee1c5
+Build consistency: 20/20 files match; 0 differences
+TAP version 13
+# Subtest: draft scaffolding, all files and non-execution status
+ok 1 - draft scaffolding, all files and non-execution status
+  ---
+  duration_ms: 14.474524
+  type: 'test'
+  ...
+# Subtest: same system reused, existing draft not overwritten
+ok 2 - same system reused, existing draft not overwritten
+  ---
+  duration_ms: 5.179167
+  type: 'test'
+  ...
+# Subtest: reject traversal and Windows reserved id
+ok 3 - reject traversal and Windows reserved id
+  ---
+  duration_ms: 3.14352
+  type: 'test'
+  ...
+# Subtest: reject upgraded status, authorization and mismatched system
+ok 4 - reject upgraded status, authorization and mismatched system
+  ---
+  duration_ms: 4.694479
+  type: 'test'
+  ...
+# Subtest: captcha request, ready verification and login ordering are mandatory
+ok 5 - captcha request, ready verification and login ordering are mandatory
+  ---
+  duration_ms: 6.347412
+  type: 'test'
+  ...
+# Subtest: reject forbidden draft keys, literal URL and unapproved action
+ok 6 - reject forbidden draft keys, literal URL and unapproved action
+  ---
+  duration_ms: 7.673242
+  type: 'test'
+  ...
+# Subtest: no runtime execution regardless of extra args or approval words
+ok 7 - no runtime execution regardless of extra args or approval words
+  ---
+  duration_ms: 42.80854
+  type: 'test'
+  ...
+# Subtest: observe only URL/snapshot/URL, duplicate names counted; raw ref/value/url absent
+ok 8 - observe only URL/snapshot/URL, duplicate names counted; raw ref/value/url absent
+  ---
+  duration_ms: 0.745069
+  type: 'test'
+  ...
+# Subtest: observer rejects wrong URL before/after snapshot and CLI failure
+ok 9 - observer rejects wrong URL before/after snapshot and CLI failure
+  ---
+  duration_ms: 0.589004
+  type: 'test'
+  ...
+# Subtest: observer rejects unknown session and URL with credentials/query/hash
+ok 10 - observer rejects unknown session and URL with credentials/query/hash
+  ---
+  duration_ms: 0.330146
+  type: 'test'
+  ...
+# Subtest: OpenCode project files contain fixed V2 command routing without shell interpolation
+ok 11 - OpenCode project files contain fixed V2 command routing without shell interpolation
+  ---
+  duration_ms: 0.424277
+  type: 'test'
+  ...
+# Subtest: T17 config freezes valid stages, data and independent readback binding
+ok 12 - T17 config freezes valid stages, data and independent readback binding
+  ---
+  duration_ms: 3.36284
+  type: 'test'
+  ...
+# Subtest: T17 config denies arbitrary command, scripts, selectors and navigation
+ok 13 - T17 config denies arbitrary command, scripts, selectors and navigation
+  ---
+  duration_ms: 4.744824
+  type: 'test'
+  ...
+# Subtest: T17 config rejects unordered dependency, duplicate locator, mixed structural batch
+ok 14 - T17 config rejects unordered dependency, duplicate locator, mixed structural batch
+  ---
+  duration_ms: 1.832652
+  type: 'test'
+  ...
+# Subtest: T17 config rejects missing readback, wrong value binding and skipped verification
+ok 15 - T17 config rejects missing readback, wrong value binding and skipped verification
+  ---
+  duration_ms: 2.26445
+  type: 'test'
+  ...
+# Subtest: T17 complex fixture pages remain local and script-free, no form submit
+ok 16 - T17 complex fixture pages remain local and script-free, no form submit
+  ---
+  duration_ms: 39.109466
+  type: 'test'
+  ...
+# Subtest: V0111 state schema rejects arbitrary states, unbounded waits and skipped closure
+ok 17 - V0111 state schema rejects arbitrary states, unbounded waits and skipped closure
+  ---
+  duration_ms: 1.985642
+  type: 'test'
+  ...
+# Subtest: 候选适配器：原生 CLI 协议替身，命名会话、中文引号特殊字符、三字段实际回读、指标及无正式成功
+ok 18 - 候选适配器：原生 CLI 协议替身，命名会话、中文引号特殊字符、三字段实际回读、指标及无正式成功
+  ---
+  duration_ms: 1342.804411
+  type: 'test'
+  ...
+# Subtest: 候选适配器：other/normal 预检拒绝且零填写
+ok 19 - 候选适配器：other/normal 预检拒绝且零填写
+  ---
+  duration_ms: 185.567068
+  type: 'test'
+  ...
+# Subtest: 候选适配器：duplicate/normal 预检拒绝且零填写
+ok 20 - 候选适配器：duplicate/normal 预检拒绝且零填写
+  ---
+  duration_ms: 212.424256
+  type: 'test'
+  ...
+# Subtest: 候选适配器：form/missing 预检拒绝且零填写
+ok 21 - 候选适配器：form/missing 预检拒绝且零填写
+  ---
+  duration_ms: 186.015462
+  type: 'test'
+  ...
+# Subtest: 候选适配器：form/bad-json 预检拒绝且零填写
+ok 22 - 候选适配器：form/bad-json 预检拒绝且零填写
+  ---
+  duration_ms: 176.738562
+  type: 'test'
+  ...
+# Subtest: 候选适配器：reject 停止且不返回验收成功
+ok 23 - 候选适配器：reject 停止且不返回验收成功
+  ---
+  duration_ms: 249.070112
+  type: 'test'
+  ...
+# Subtest: 候选适配器：changed-url 停止且不返回验收成功
+ok 24 - 候选适配器：changed-url 停止且不返回验收成功
+  ---
+  duration_ms: 311.121125
+  type: 'test'
+  ...
+# Subtest: 候选适配器：mismatch 停止且不返回验收成功
+ok 25 - 候选适配器：mismatch 停止且不返回验收成功
+  ---
+  duration_ms: 799.426274
+  type: 'test'
+  ...
+# Subtest: 候选适配器：stale 停止且不返回验收成功
+ok 26 - 候选适配器：stale 停止且不返回验收成功
+  ---
+  duration_ms: 985.900032
+  type: 'test'
+  ...
+# Subtest: 候选适配器：原生进程替身挂起后超时，无后续调用/重试，daemon 清理未知
+ok 27 - 候选适配器：原生进程替身挂起后超时，无后续调用/重试，daemon 清理未知
+  ---
+  duration_ms: 1247.334006
+  type: 'test'
+  ...
+# Subtest: 候选适配器：取消后不启动子进程
+ok 28 - 候选适配器：取消后不启动子进程
+  ---
+  duration_ms: 2.207595
+  type: 'test'
+  ...
+# Subtest: 候选适配器：版本不一致、摘要变化、禁止任意命令及外部 URL
+ok 29 - 候选适配器：版本不一致、摘要变化、禁止任意命令及外部 URL
+  ---
+  duration_ms: 39.909056
+  type: 'test'
+  ...
+# Subtest: 候选适配器：批准访问器、代理及未批准的其他可执行文件不执行
+ok 30 - 候选适配器：批准访问器、代理及未批准的其他可执行文件不执行
+  ---
+  duration_ms: 396.188516
+  type: 'test'
+  ...
+# Subtest: 候选适配器：阶段截止时间到达后不能返回成功或继续写
+ok 31 - 候选适配器：阶段截止时间到达后不能返回成功或继续写
+  ---
+  duration_ms: 1009.824829
+  type: 'test'
+  ...
+# Subtest: 候选适配器：在途填写时主动取消，禁止后续操作
+ok 32 - 候选适配器：在途填写时主动取消，禁止后续操作
+  ---
+  duration_ms: 239.830587
+  type: 'test'
+  ...
+# Subtest: 候选适配器：模块只公开合成页入口和静态服务器，不公开命令/端口/通用适配器
+ok 33 - 候选适配器：模块只公开合成页入口和静态服务器，不公开命令/端口/通用适配器
+  ---
+  duration_ms: 0.317808
+  type: 'test'
+  ...
+# Subtest: R18: 首次回读后值持续改变但URL及引用不变，第二轮拒绝成功
+ok 34 - R18: 首次回读后值持续改变但URL及引用不变，第二轮拒绝成功
+  ---
+  duration_ms: 1102.477073
+  type: 'test'
+  ...
+# Subtest: 简化合成模式：无预设版本和摘要，固定原生命令及双轮回读，跳过重复版本和摘要检查
+ok 35 - 简化合成模式：无预设版本和摘要，固定原生命令及双轮回读，跳过重复版本和摘要检查
+  ---
+  duration_ms: 1275.012482
+  type: 'test'
+  ...
+# Subtest: 简化合成模式：不开放任意 URL/参数/可执行文件，错误页面零写
+ok 36 - 简化合成模式：不开放任意 URL/参数/可执行文件，错误页面零写
+  ---
+  duration_ms: 153.088273
+  type: 'test'
+  ...
+# Subtest: T16 batch: 固定 stdin 原生命令、12次进程、双轮回读、4次快照
+ok 37 - T16 batch: 固定 stdin 原生命令、12次进程、双轮回读、4次快照
+  ---
+  duration_ms: 359.279108
+  type: 'test'
+  ...
+# Subtest: T16 batch 拦截 normal/other
+ok 38 - T16 batch 拦截 normal/other
+  ---
+  duration_ms: 101.221717
+  type: 'test'
+  ...
+# Subtest: T16 batch 拦截 normal/duplicate
+ok 39 - T16 batch 拦截 normal/duplicate
+  ---
+  duration_ms: 102.366941
+  type: 'test'
+  ...
+# Subtest: T16 batch 拦截 changed-url/form
+ok 40 - T16 batch 拦截 changed-url/form
+  ---
+  duration_ms: 195.405861
+  type: 'test'
+  ...
+# Subtest: T16 batch 拦截 mutate-after-read/form
+ok 41 - T16 batch 拦截 mutate-after-read/form
+  ---
+  duration_ms: 329.286047
+  type: 'test'
+  ...
+# Subtest: T16 batch 拦截 batch-reorder/form
+ok 42 - T16 batch 拦截 batch-reorder/form
+  ---
+  duration_ms: 93.354499
+  type: 'test'
+  ...
+# Subtest: T16 batch 能力探测：实际结构化失败结果必须证明 bail 截断
+ok 43 - T16 batch 能力探测：实际结构化失败结果必须证明 bail 截断
+  ---
+  duration_ms: 531.22893
+  type: 'test'
+  ...
+# Subtest: T16 10字段静态扩展回读
+ok 44 - T16 10字段静态扩展回读
+  ---
+  duration_ms: 361.303445
+  type: 'test'
+  ...
+# Subtest: T16 20字段静态扩展回读
+ok 45 - T16 20字段静态扩展回读
+  ---
+  duration_ms: 362.601538
+  type: 'test'
+  ...
+# Subtest: T16 30字段静态扩展回读
+ok 46 - T16 30字段静态扩展回读
+  ---
+  duration_ms: 329.876605
+  type: 'test'
+  ...
+# Subtest: T16 warm: 同会话重开、每轮独立指标
+ok 47 - T16 warm: 同会话重开、每轮独立指标
+  ---
+  duration_ms: 1033.732189
+  type: 'test'
+  ...
+# Subtest: T16 batch stale refs detected after grouped writes; no readback/retry
+ok 48 - T16 batch stale refs detected after grouped writes; no readback/retry
+  ---
+  duration_ms: 206.043052
+  type: 'test'
+  ...
+# Subtest: T16 mid-batch failure: no subsequent write or CLI retry
+ok 49 - T16 mid-batch failure: no subsequent write or CLI retry
+  ---
+  duration_ms: 164.482483
+  type: 'test'
+  ...
+# Subtest: T16 batch timeout: no subsequent CLI or success
+ok 50 - T16 batch timeout: no subsequent CLI or success
+  ---
+  duration_ms: 926.053372
+  type: 'test'
+  ...
+# Subtest: T17 baseline 10 field two-pass readback and progress
+ok 51 - T17 baseline 10 field two-pass readback and progress
+  ---
+  duration_ms: 3416.264121
+  type: 'test'
+  ...
+# Subtest: T17 baseline 20 field two-pass readback and progress
+ok 52 - T17 baseline 20 field two-pass readback and progress
+  ---
+  duration_ms: 6052.679243
+  type: 'test'
+  ...
+# Subtest: T17 baseline 30 field two-pass readback and progress
+ok 53 - T17 baseline 30 field two-pass readback and progress
+  ---
+  duration_ms: 9091.730134
+  type: 'test'
+  ...
+# Subtest: T17 extended negative diagnostic gives phase, command, index without raw output
+ok 54 - T17 extended negative diagnostic gives phase, command, index without raw output
+  ---
+  duration_ms: 151.989423
+  type: 'test'
+  ...
+# Subtest: T17 complex staged config: menu navigation, ref refresh, native controls and two readbacks
+ok 55 - T17 complex staged config: menu navigation, ref refresh, native controls and two readbacks
+  ---
+  duration_ms: 4752.846909
+  type: 'test'
+  ...
+# Subtest: T17 complex stop complex-duplicate
+ok 56 - T17 complex stop complex-duplicate
+  ---
+  duration_ms: 1388.789584
+  type: 'test'
+  ...
+# Subtest: T17 complex stop complex-wait-fail
+ok 57 - T17 complex stop complex-wait-fail
+  ---
+  duration_ms: 1067.466746
+  type: 'test'
+  ...
+# Subtest: T17 complex stop complex-mismatch
+ok 58 - T17 complex stop complex-mismatch
+  ---
+  duration_ms: 3483.209466
+  type: 'test'
+  ...
+# Subtest: V0111 delayed popup closure is polled before final verification
+ok 59 - V0111 delayed popup closure is polled before final verification
+  ---
+  duration_ms: 4978.13317
+  type: 'test'
+  ...
+# Subtest: V0111 rejects complex-popup-missing
+ok 60 - V0111 rejects complex-popup-missing
+  ---
+  duration_ms: 2696.502354
+  type: 'test'
+  ...
+# Subtest: V0111 rejects complex-popup-duplicate
+ok 61 - V0111 rejects complex-popup-duplicate
+  ---
+  duration_ms: 2651.729389
+  type: 'test'
+  ...
+# Subtest: V0111 rejects complex-count-reject
+ok 62 - V0111 rejects complex-count-reject
+  ---
+  duration_ms: 2602.532094
+  type: 'test'
+  ...
+# Subtest: V0111 rejects complex-count-malformed
+ok 63 - V0111 rejects complex-count-malformed
+  ---
+  duration_ms: 2666.823961
+  type: 'test'
+  ...
+# Subtest: V0111 rejects complex-count-conflict
+ok 64 - V0111 rejects complex-count-conflict
+  ---
+  duration_ms: 2533.175077
+  type: 'test'
+  ...
+# Subtest: V0111 rejects complex-snapshot-conflict
+ok 65 - V0111 rejects complex-snapshot-conflict
+  ---
+  duration_ms: 2738.27595
+  type: 'test'
+  ...
+# Subtest: V0111 stuck popup hits bounded state deadline, no readback or retry
+ok 66 - V0111 stuck popup hits bounded state deadline, no readback or retry
+  ---
+  duration_ms: 12635.495595
+  type: 'test'
+  ...
+# Subtest: V0111 hung native state probe gives single-command deadline and target
+ok 67 - V0111 hung native state probe gives single-command deadline and target
+  ---
+  duration_ms: 3780.257324
+  type: 'test'
+  ...
+# Subtest: V0111 popup reopens during final readback: no success
+ok 68 - V0111 popup reopens during final readback: no success
+  ---
+  duration_ms: 14429.997943
+  type: 'test'
+  ...
+# Subtest: T15 仅允许固定探测意图，拒绝 eval、JS、任意 CLI 和浏览器旁路
+ok 69 - T15 仅允许固定探测意图，拒绝 eval、JS、任意 CLI 和浏览器旁路
+  ---
+  duration_ms: 2.103268
+  type: 'test'
+  ...
+# Subtest: T15 未验证页面能力全部 fail closed，不自动降级
+ok 70 - T15 未验证页面能力全部 fail closed，不自动降级
+  ---
+  duration_ms: 0.370587
+  type: 'test'
+  ...
+# Subtest: T15 禁止批准记录携带任意命令、shell、额外参数或业务配置
+ok 71 - T15 禁止批准记录携带任意命令、shell、额外参数或业务配置
+  ---
+  duration_ms: 0.236776
+  type: 'test'
+  ...
+# Subtest: T15 拒绝代理及访问器，不执行用户提供的代码
+ok 72 - T15 拒绝代理及访问器，不执行用户提供的代码
+  ---
+  duration_ms: 0.165859
+  type: 'test'
+  ...
+# Subtest: T15 非 agent-browser 可执行文件即使提供匹配摘要也不得执行
+ok 73 - T15 非 agent-browser 可执行文件即使提供匹配摘要也不得执行
+  ---
+  duration_ms: 378.433784
+  type: 'test'
+  ...
+# Subtest: T15 Linux 假 CLI 子进程只收到固定 --version/--help，批准快照不可变
+ok 74 - T15 Linux 假 CLI 子进程只收到固定 --version/--help，批准快照不可变
+  ---
+  duration_ms: 157.086589
+  type: 'test'
+  ...
+# Subtest: T15 假 CLI 版本探测失败时不继续帮助探测，不泄露原始错误
+ok 75 - T15 假 CLI 版本探测失败时不继续帮助探测，不泄露原始错误
+  ---
+  duration_ms: 28.016158
+  type: 'test'
+  ...
+# Subtest: T15 正式执行入口和任意命令均不可用
+ok 76 - T15 正式执行入口和任意命令均不可用
+  ---
+  duration_ms: 398.500244
+  type: 'test'
+  ...
+# Subtest: M02-C 准备：静态夹具仅回环、无脚本、拒绝提交及未知路径（不是浏览器测试）
+ok 77 - M02-C 准备：静态夹具仅回环、无脚本、拒绝提交及未知路径（不是浏览器测试）
+  ---
+  duration_ms: 37.190214
+  type: 'test'
+  ...
+# Subtest: R14 首次 capture 同步阻塞80ms，阶段20ms、操作10ms，不填写
+ok 78 - R14 首次 capture 同步阻塞80ms，阶段20ms、操作10ms，不填写
+  ---
+  duration_ms: 87.544602
+  type: 'test'
+  ...
+# Subtest: R14 单操作同步超时，阶段仍有余量，不填写
+ok 79 - R14 单操作同步超时，阶段仍有余量，不填写
+  ---
+  duration_ms: 81.930103
+  type: 'test'
+  ...
+# Subtest: R14 最后 confirm 同步超时，不能返回 FORM_READY
+ok 80 - R14 最后 confirm 同步超时，不能返回 FORM_READY
+  ---
+  duration_ms: 103.627578
+  type: 'test'
+  ...
+# Subtest: R14 同步阻塞后抛其他错误仍报告超时
+ok 81 - R14 同步阻塞后抛其他错误仍报告超时
+  ---
+  duration_ms: 81.975115
+  type: 'test'
+  ...
+# Subtest: R14 首次填写已发生但同步超时，禁止后续填写且不宣称回滚
+ok 82 - R14 首次填写已发生但同步超时，禁止后续填写且不宣称回滚
+  ---
+  duration_ms: 101.612657
+  type: 'test'
+  ...
+# Subtest: R16 缺省选填字段无步骤时 Mock 保留原值且不声称已验证
+ok 83 - R16 缺省选填字段无步骤时 Mock 保留原值且不声称已验证
+  ---
+  duration_ms: 1.37166
+  type: 'test'
+  ...
+# Subtest: R16 显式空字符串是输入值，需要映射、填写与回读
+ok 84 - R16 显式空字符串是输入值，需要映射、填写与回读
+  ---
+  duration_ms: 1.682366
+  type: 'test'
+  ...
+# Subtest: R01 零填写只断言页面，预先拒绝且零调用
+ok 85 - R01 零填写只断言页面，预先拒绝且零调用
+  ---
+  duration_ms: 3.365524
+  type: 'test'
+  ...
+# Subtest: R01 遗漏必填字段，预先拒绝且零调用
+ok 86 - R01 遗漏必填字段，预先拒绝且零调用
+  ---
+  duration_ms: 0.454482
+  type: 'test'
+  ...
+# Subtest: R01 不同字段覆盖同一控件，拒绝
+ok 87 - R01 不同字段覆盖同一控件，拒绝
+  ---
+  duration_ms: 1.018619
+  type: 'test'
+  ...
+# Subtest: R01 不同定位器名称绑定同一语义控件，拒绝
+ok 88 - R01 不同定位器名称绑定同一语义控件，拒绝
+  ---
+  duration_ms: 0.903376
+  type: 'test'
+  ...
+# Subtest: R01 声明同字段重复填写合法且最终验收完整
+ok 89 - R01 声明同字段重复填写合法且最终验收完整
+  ---
+  duration_ms: 5.429433
+  type: 'test'
+  ...
+# Subtest: R01 运行时不同语义定位器返回同一引用，禁止 FORM_READY
+ok 90 - R01 运行时不同语义定位器返回同一引用，禁止 FORM_READY
+  ---
+  duration_ms: 1.752281
+  type: 'test'
+  ...
+# Subtest: R01 可选字段传入但无执行映射，预先拒绝
+ok 91 - R01 可选字段传入但无执行映射，预先拒绝
+  ---
+  duration_ms: 0.835945
+  type: 'test'
+  ...
+# Subtest: R02 实际 Adapter 会话不匹配，零浏览器操作
+ok 92 - R02 实际 Adapter 会话不匹配，零浏览器操作
+  ---
+  duration_ms: 0.649545
+  type: 'test'
+  ...
+# Subtest: R02 上下文绑定全部字段且不可替换
+ok 93 - R02 上下文绑定全部字段且不可替换
+  ---
+  duration_ms: 3.706135
+  type: 'test'
+  ...
+# Subtest: R03 慢写入超时且主动取消，无延迟写入
+ok 94 - R03 慢写入超时且主动取消，无延迟写入
+  ---
+  duration_ms: 181.860025
+  type: 'test'
+  ...
+# Subtest: R03 Adapter 永不返回仍有界退出，清理未确认如实上报
+ok 95 - R03 Adapter 永不返回仍有界退出，清理未确认如实上报
+  ---
+  duration_ms: 43.093967
+  type: 'test'
+  ...
+# Subtest: R03 整体阶段超时覆盖多次正常延迟操作
+ok 96 - R03 整体阶段超时覆盖多次正常延迟操作
+  ---
+  duration_ms: 181.212031
+  type: 'test'
+  ...
+# Subtest: R03 外部取消，无后续操作
+ok 97 - R03 外部取消，无后续操作
+  ---
+  duration_ms: 1.813513
+  type: 'test'
+  ...
+# Subtest: R03 预取消不操作页面
+ok 98 - R03 预取消不操作页面
+  ---
+  duration_ms: 0.885429
+  type: 'test'
+  ...
+# Subtest: R04 相同标题但第二页面标识不同，零写入
+ok 99 - R04 相同标题但第二页面标识不同，零写入
+  ---
+  duration_ms: 0.913842
+  type: 'test'
+  ...
+# Subtest: R04 最终回读快照后页面切换，不返回成功
+ok 100 - R04 最终回读快照后页面切换，不返回成功
+  ---
+  duration_ms: 1.336797
+  type: 'test'
+  ...
+# Subtest: R04 回读中字段被联动改写且未主动通知，最终确认失败
+ok 101 - R04 回读中字段被联动改写且未主动通知，最终确认失败
+  ---
+  duration_ms: 1.099461
+  type: 'test'
+  ...
+# Subtest: R04 写动作前引用代次失效，拒绝实际写入
+ok 102 - R04 写动作前引用代次失效，拒绝实际写入
+  ---
+  duration_ms: 1.030658
+  type: 'test'
+  ...
+# Subtest: R04 中途导航到同标题同标识页面，禁止继续操作
+ok 103 - R04 中途导航到同标题同标识页面，禁止继续操作
+  ---
+  duration_ms: 0.995054
+  type: 'test'
+  ...
+# Subtest: R07 首次 await 后修改原始输入和步骤，冻结快照不受影响
+ok 104 - R07 首次 await 后修改原始输入和步骤，冻结快照不受影响
+  ---
+  duration_ms: 1.080102
+  type: 'test'
+  ...
+# Subtest: R07 配置校验返回独立深冻结对象
+ok 105 - R07 配置校验返回独立深冻结对象
+  ---
+  duration_ms: 0.394743
+  type: 'test'
+  ...
+# Subtest: R08 数组、对象或数值角色拒绝，无浏览器操作
+ok 106 - R08 数组、对象或数值角色拒绝，无浏览器操作
+  ---
+  duration_ms: 0.594743
+  type: 'test'
+  ...
+# Subtest: R08 访问器、过大枚举、过大参数及非法结构拒绝
+ok 107 - R08 访问器、过大枚举、过大参数及非法结构拒绝
+  ---
+  duration_ms: 1.272891
+  type: 'test'
+  ...
+# Subtest: R06 任务绑定配置内容而非仅版本
+ok 108 - R06 任务绑定配置内容而非仅版本
+  ---
+  duration_ms: 0.776476
+  type: 'test'
+  ...
+# Subtest: R06 独立可信签名验证及任务摘要一致
+ok 109 - R06 独立可信签名验证及任务摘要一致
+  ---
+  duration_ms: 5.771757
+  type: 'test'
+  ...
+# Subtest: R06 同时篡改配置和摘要、使用攻击者自签名，拒绝可信身份
+ok 110 - R06 同时篡改配置和摘要、使用攻击者自签名，拒绝可信身份
+  ---
+  duration_ms: 2.551071
+  type: 'test'
+  ...
+# Subtest: R06 已签名但未发布、越界路径和符号链接拒绝
+ok 111 - R06 已签名但未发布、越界路径和符号链接拒绝
+  ---
+  duration_ms: 3.013279
+  type: 'test'
+  ...
+# Subtest: R06 正式 Execute Mode CLI 始终禁用
+ok 112 - R06 正式 Execute Mode CLI 始终禁用
+  ---
+  duration_ms: 160.056888
+  type: 'test'
+  ...
+# Subtest: R05 未授权文件、非法探测参数在运行时拒绝
+ok 113 - R05 未授权文件、非法探测参数在运行时拒绝
+  ---
+  duration_ms: 2.726453
+  type: 'test'
+  ...
+# Subtest: R05 探测白名单及实际子进程资源释放（仅 Linux 测试夹具）
+ok 114 - R05 探测白名单及实际子进程资源释放（仅 Linux 测试夹具）
+  ---
+  duration_ms: 360.056295
+  type: 'test'
+  ...
+# Subtest: R05 实际子进程输出上限（仅 Linux 测试夹具）
+ok 115 - R05 实际子进程输出上限（仅 Linux 测试夹具）
+  ---
+  duration_ms: 26.262669
+  type: 'test'
+  ...
+# Subtest: R10 部分执行及错误脱敏，不输出敏感值
+ok 116 - R10 部分执行及错误脱敏，不输出敏感值
+  ---
+  duration_ms: 2.211901
+  type: 'test'
+  ...
+# Subtest: 配置复用 第二业务仅新增配置，无公共核心修改
+ok 117 - 配置复用 第二业务仅新增配置，无公共核心修改
+  ---
+  duration_ms: 1.089476
+  type: 'test'
+  ...
+# Subtest: R01 显式联动字段允许由已执行源字段填充，但原始值仍独立验收
+ok 118 - R01 显式联动字段允许由已执行源字段填充，但原始值仍独立验收
+  ---
+  duration_ms: 1.603588
+  type: 'test'
+  ...
+# Subtest: R01 声明联动但实际值错误或未出现，不得成功
+ok 119 - R01 声明联动但实际值错误或未出现，不得成功
+  ---
+  duration_ms: 1.363488
+  type: 'test'
+  ...
+# Subtest: R01 禁止无执行来源的联动与联动循环
+ok 120 - R01 禁止无执行来源的联动与联动循环
+  ---
+  duration_ms: 0.48595
+  type: 'test'
+  ...
+# Subtest: R08 拒绝 Proxy 配置而不执行其 getter 或陷阱
+ok 121 - R08 拒绝 Proxy 配置而不执行其 getter 或陷阱
+  ---
+  duration_ms: 0.263986
+  type: 'test'
+  ...
+# Subtest: 正常表单准备、回读、零模型调用，不宣称已提交
+ok 122 - 正常表单准备、回读、零模型调用，不宣称已提交
+  ---
+  duration_ms: 6.709575
+  type: 'test'
+  ...
+# Subtest: 重复执行不同业务参数
+ok 123 - 重复执行不同业务参数
+  ---
+  duration_ms: 2.494826
+  type: 'test'
+  ...
+# Subtest: 必填字段缺失时零写操作
+ok 124 - 必填字段缺失时零写操作
+  ---
+  duration_ms: 0.737558
+  type: 'test'
+  ...
+# Subtest: 枚举不合法
+ok 125 - 枚举不合法
+  ---
+  duration_ms: 0.549956
+  type: 'test'
+  ...
+# Subtest: 错误会话不触发浏览器操作
+ok 126 - 错误会话不触发浏览器操作
+  ---
+  duration_ms: 0.602194
+  type: 'test'
+  ...
+# Subtest: 配置版本不匹配
+ok 127 - 配置版本不匹配
+  ---
+  duration_ms: 0.695394
+  type: 'test'
+  ...
+# Subtest: 未知字段拒绝
+ok 128 - 未知字段拒绝
+  ---
+  duration_ms: 0.494472
+  type: 'test'
+  ...
+# Subtest: 非测试环境拒绝
+ok 129 - 非测试环境拒绝
+  ---
+  duration_ms: 0.784649
+  type: 'test'
+  ...
+# Subtest: 定位重复，拒绝操作
+ok 130 - 定位重复，拒绝操作
+  ---
+  duration_ms: 1.11875
+  type: 'test'
+  ...
+# Subtest: 页面特征变化，拒绝操作
+ok 131 - 页面特征变化，拒绝操作
+  ---
+  duration_ms: 1.104278
+  type: 'test'
+  ...
+# Subtest: 不允许提交、审批、任意点击及命令执行
+ok 132 - 不允许提交、审批、任意点击及命令执行
+  ---
+  duration_ms: 1.91786
+  type: 'test'
+  ...
+# Subtest: 禁止任意表达式求值
+ok 133 - 禁止任意表达式求值
+  ---
+  duration_ms: 0.717647
+  type: 'test'
+  ...
+# Subtest: 用户输入作为纯数据不解析命令
+ok 134 - 用户输入作为纯数据不解析命令
+  ---
+  duration_ms: 1.213021
+  type: 'test'
+  ...
+# Subtest: 适配器失败后停止后续动作
+ok 135 - 适配器失败后停止后续动作
+  ---
+  duration_ms: 1.137728
+  type: 'test'
+  ...
+# Subtest: 联动导致字段变化，回读拒绝成功
+ok 136 - 联动导致字段变化，回读拒绝成功
+  ---
+  duration_ms: 1.118319
+  type: 'test'
+  ...
+# Subtest: 独立发布摘要检测篡改
+ok 137 - 独立发布摘要检测篡改
+  ---
+  duration_ms: 2.901788
+  type: 'test'
+  ...
+# Subtest: 未发布配置拒绝
+ok 138 - 未发布配置拒绝
+  ---
+  duration_ms: 1.109716
+  type: 'test'
+  ...
+# Subtest: 命令探测拒绝相对可执行路径
+ok 139 - 命令探测拒绝相对可执行路径
+  ---
+  duration_ms: 0.287071
+  type: 'test'
+  ...
+# Subtest: 配置拒绝动态元素引用和未知属性
+ok 140 - 配置拒绝动态元素引用和未知属性
+  ---
+  duration_ms: 0.383646
+  type: 'test'
+  ...
+# Subtest: 可选字段被步骤引用但未传入，提前拒绝，避免部分填写
+ok 141 - 可选字段被步骤引用但未传入，提前拒绝，避免部分填写
+  ---
+  duration_ms: 0.744498
+  type: 'test'
+  ...
+# Subtest: T16 stats nearest rank P95, median, missing samples not fabricated
+ok 142 - T16 stats nearest rank P95, median, missing samples not fabricated
+  ---
+  duration_ms: 1.853213
+  type: 'test'
+  ...
+# Subtest: T16 performance suite 10 cold and warm per strategy, 6 extended comparisons
+ok 143 - T16 performance suite 10 cold and warm per strategy, 6 extended comparisons
+  ---
+  duration_ms: 1.705471
+  type: 'test'
+  ...
+# Subtest: T16 unsupported batch aborts comparisons without falling back or retrying
+ok 144 - T16 unsupported batch aborts comparisons without falling back or retrying
+  ---
+  duration_ms: 0.430726
+  type: 'test'
+  ...
+# Subtest: T17 quick runs exactly two modes and persists each completed round
+ok 145 - T17 quick runs exactly two modes and persists each completed round
+  ---
+  duration_ms: 1.273422
+  type: 'test'
+  ...
+# Subtest: T17 standard exactly 10 each, independent of extended and warm tests
+ok 146 - T17 standard exactly 10 each, independent of extended and warm tests
+  ---
+  duration_ms: 8.983649
+  type: 'test'
+  ...
+# Subtest: T17 extended selected size/mode and failure retain preceding sample and diagnostics
+ok 147 - T17 extended selected size/mode and failure retain preceding sample and diagnostics
+  ---
+  duration_ms: 0.507562
+  type: 'test'
+  ...
+# Subtest: T17 cancellation keeps prior completed rounds and partial statistics
+ok 148 - T17 cancellation keeps prior completed rounds and partial statistics
+  ---
+  duration_ms: 0.909576
+  type: 'test'
+  ...
+# Subtest: T17 invalid selection fails without invoke, raw error redacted
+ok 149 - T17 invalid selection fails without invoke, raw error redacted
+  ---
+  duration_ms: 0.73197
+  type: 'test'
+  ...
+# Subtest: V0111 complex report requires all stages and closure evidence, preserves state diagnostics
+ok 150 - V0111 complex report requires all stages and closure evidence, preserves state diagnostics
+  ---
+  duration_ms: 1.052951
+  type: 'test'
+  ...
+# Subtest: PATH 自动发现，无批准记录或固定摘要版本，内存配置固定合成模式
+ok 151 - PATH 自动发现，无批准记录或固定摘要版本，内存配置固定合成模式
+  ---
+  duration_ms: 1.731139
+  type: 'test'
+  ...
+# Subtest: PATH 缺失仅接受操作员提供的绝对 exe 路径，支持带空格引号
+ok 152 - PATH 缺失仅接受操作员提供的绝对 exe 路径，支持带空格引号
+  ---
+  duration_ms: 0.799421
+  type: 'test'
+  ...
+# Subtest: PATH 优先，非绝对路径与网络路径拒绝，拒绝命令与包装器
+ok 153 - PATH 优先，非绝对路径与网络路径拒绝，拒绝命令与包装器
+  ---
+  duration_ms: 0.391468
+  type: 'test'
+  ...
+# Subtest: 元数据仅采集、不匹配，也不暴露原始路径或版本文本
+ok 154 - 元数据仅采集、不匹配，也不暴露原始路径或版本文本
+  ---
+  duration_ms: 1.969928
+  type: 'test'
+  ...
+# Subtest: 摘要或版本采集失败不构成启动门槛
+ok 155 - 摘要或版本采集失败不构成启动门槛
+  ---
+  duration_ms: 0.244838
+  type: 'test'
+  ...
+# Subtest: 非标准 Chrome 安装仅提示，Node 不支持及 agent-browser 不存在仍拒绝
+ok 156 - 非标准 Chrome 安装仅提示，Node 不支持及 agent-browser 不存在仍拒绝
+  ---
+  duration_ms: 0.723216
+  type: 'test'
+  ...
+# Subtest: 拒绝重定向为其他程序或非本地路径
+ok 157 - 拒绝重定向为其他程序或非本地路径
+  ---
+  duration_ms: 0.467472
+  type: 'test'
+  ...
+# Subtest: Node 最低版本边界：22.16.0 起支持正式版本，含 24.18.0
+ok 158 - Node 最低版本边界：22.16.0 起支持正式版本，含 24.18.0
+  ---
+  duration_ms: 0.707332
+  type: 'test'
+  ...
+# Subtest: 非 Windows 仍拒绝 Windows 测试启动，不误判 Node 版本
+ok 159 - 非 Windows 仍拒绝 Windows 测试启动，不误判 Node 版本
+  ---
+  duration_ms: 0.337407
+  type: 'test'
+  ...
+# Subtest: Windows 套件按顺序执行三例，负例必须零写，报告不宣称完整验收
+ok 160 - Windows 套件按顺序执行三例，负例必须零写，报告不宣称完整验收
+  ---
+  duration_ms: 1.330327
+  type: 'test'
+  ...
+# Subtest: Windows 套件非预期失败后跳过剩余场景
+ok 161 - Windows 套件非预期失败后跳过剩余场景
+  ---
+  duration_ms: 0.238859
+  type: 'test'
+  ...
+# Subtest: Windows 套件负例存在写入或缺少指标不能通过
+ok 162 - Windows 套件负例存在写入或缺少指标不能通过
+  ---
+  duration_ms: 0.121352
+  type: 'test'
+  ...
+# Subtest: Windows 套件报告仅保留固定字段，不能泄露路径、原始错误、业务值
+ok 163 - Windows 套件报告仅保留固定字段，不能泄露路径、原始错误、业务值
+  ---
+  duration_ms: 0.304557
+  type: 'test'
+  ...
+# Subtest: Windows 套件已取消不启动测试
+ok 164 - Windows 套件已取消不启动测试
+  ---
+  duration_ms: 0.346801
+  type: 'test'
+  ...
+1..164
+# tests 164
+# suites 0
+# pass 164
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 99563.553279
+EXIT=0
