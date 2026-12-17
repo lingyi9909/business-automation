@@ -51,7 +51,7 @@ function summary(root,system,r,c){
  return {...ref,source:active?'catalog-active':r.storedAs==='candidate'?'candidate':'history',
   readiness:proof?'PROOF_PRESENT_NOT_CHECKED':'NOT_ASSESSED',gapCount:a.verification.gaps.length,
   ...(r.kind==='business'?{fieldCount:d.fields.length,bindingGapCount:d.fields.reduce((n,f)=>n+f.verification.gaps.length,0),happyPathGapCount:d.happyPath.verification.gaps.length}:{}),
-  ...(r.kind==='experience'?{subject:d.subject,outcome:d.outcome,mode:d.mode,recordStatus:a.verification.status,revoked:c?.revokedEvidence?.some(x=>x.id===r.id&&x.revision===r.revision&&x.contentHash===ref.contentHash)??false}:{}),
+  ...(r.kind==='experience'?{subject:d.subject,outcome:d.outcome,mode:d.mode,recordStatus:a.verification.status,evidenceClass:d.evidenceClass??'UNCLASSIFIED',revoked:c?.revokedEvidence?.some(x=>x.id===r.id&&x.revision===r.revision&&x.contentHash===ref.contentHash)??false}:{}),
   ...(proof?{admissionDigest:proof.admissionDigest}:{}),executionAuthorized:false};
 }
 export function knowledgeIndex(root,system,{kind='all',offset=0,limit=50}={}){

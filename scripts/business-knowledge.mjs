@@ -137,5 +137,5 @@ export function validateExperience(root,system,id,revision){
  const d=a.data;exact(d.subject);if(d.candidate)exact(d.candidate);
  for(const c of d.coverage??[]){const x=exact(c.target);distinct(c.parts.map(p=>p.kind+':'+(p.id??'')));for(const part of c.parts){if(part.kind==='binding')need(x.kind==='business'&&x.data.fields.some(f=>f.id===part.id),'KNOWLEDGE_REFERENCE_MISSING');if(part.kind==='stage')need(x.kind==='business'&&x.data.stages?.some(s=>s.id===part.id),'KNOWLEDGE_REFERENCE_MISSING');if(part.kind==='happy-path')need(x.kind==='business');if(part.kind==='logout')need(x.kind==='auth'&&x.data.logout)}}
  if(d.reportRef||d.reportHash){need(d.reportRef&&d.reportHash,'KNOWLEDGE_REFERENCE_MISSING');const file=join(root,'reports',d.reportRef+'.json');need(existsSync(file),'KNOWLEDGE_REFERENCE_MISSING');need(hash(readBytes(file))===d.reportHash,'KNOWLEDGE_HASH_MISMATCH')}
- return {status:'KNOWLEDGE_STRUCTURE_VALID',kind:'experience',id,revision,contentHash:hash(raw),references:[...refs.values()],readiness:'NOT_ASSESSED',executionAuthorized:false,cliCalls:0,modelCallsFromProgram:0}
+ return {status:'KNOWLEDGE_STRUCTURE_VALID',kind:'experience',id,revision,contentHash:hash(raw),evidenceClass:d.evidenceClass??'UNCLASSIFIED',references:[...refs.values()],readiness:'NOT_ASSESSED',executionAuthorized:false,cliCalls:0,modelCallsFromProgram:0}
 }

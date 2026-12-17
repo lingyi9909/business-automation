@@ -1906,6 +1906,14 @@
     "experienceData": {
       "type": "object",
       "properties": {
+        "evidenceClass": {
+          "enum": [
+            "AGENT_OBSERVATION",
+            "DETERMINISTIC_RUNTIME",
+            "NATIVE_TEST_DRIVER",
+            "PROTOCOL_FIXTURE"
+          ]
+        },
         "subject": {
           "$ref": "#/$defs/contentRef"
         },

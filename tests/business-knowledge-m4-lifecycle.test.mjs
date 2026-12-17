@@ -3,6 +3,7 @@
 // browser evidence, or M4 acceptance results; no records leave this workspace.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
 import {mkdtempSync,realpathSync,rmSync,appendFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -10,13 +11,23 @@ import {initWorkspace,putCandidate,putLocalRecord,readBytes,readCatalog,hash,rev
 import {resolveKnowledge} from '../scripts/business-knowledge.mjs';
 import {compileKnowledge} from '../scripts/business-knowledge-compile.mjs';
 import {example,createKnowledge} from '../fixtures/v033/m3-knowledge.mjs';
-import {requiredCoverage,storeExplorationReport,sealExplorationReport,inspectCandidate,loadCandidate} from '../scripts/business-knowledge-admission.mjs';
-import {checkDeterministicSuccess,verifyCandidateProof} from '../scripts/business-knowledge-execution.mjs';
-import {inspectStable,promote,knowledgeImpact,revokeEvidence} from '../scripts/business-knowledge-stability.mjs';
+import {requiredCoverage,storeExplorationReport as storeReport,sealExplorationReport as sealReport,inspectCandidate as formalInspectCandidate,loadCandidate as formalLoadCandidate} from '../scripts/business-knowledge-admission.mjs';
+import {checkDeterministicSuccess,verifyCandidateProof as formalVerifyCandidateProof,runCandidate} from '../scripts/business-knowledge-execution.mjs';
+import {inspectStable as formalInspectStable,promote as formalPromote,knowledgeImpact,revokeEvidence,executeStable} from '../scripts/business-knowledge-stability.mjs';
 const sys='m3-demo',A='register-a',B='register-b';
 const bytes=o=>Buffer.from(JSON.stringify(o,null,2)+'\n');
 const code=c=>({code:c});
 const key=r=>r.kind+':'+r.id;
+// Explicit in-process test domain. No formal CLI or browser entry selects it.
+const protocol={protocolOnly:true};
+const storeExplorationReport=(...args)=>storeReport(...args,protocol);
+const sealExplorationReport=(...args)=>sealReport(...args,protocol);
+const inspectCandidate=(...args)=>formalInspectCandidate(...args,protocol);
+const loadCandidate=(...args)=>formalLoadCandidate(...args,protocol);
+const verifyCandidateProof=(...args)=>formalVerifyCandidateProof(...args,protocol);
+const inspectStable=(...args)=>formalInspectStable(...args,protocol);
+const promote=(root,system,spec,options={})=>formalPromote(root,system,spec,{...options,...protocol});
+
 function fixture(t){
  const w=realpathSync(mkdtempSync(join(tmpdir(),'ba-m4-protocol-')));t.after(()=>rmSync(w,{recursive:true,force:true}));initWorkspace(w);
  const ex=structuredClone(example);
@@ -27,12 +38,13 @@ function simulatedExploration(f,biz,id,selection=f.selection,mutate=()=>{}){
  const c=compileKnowledge(f.w,sys,biz,{candidate:true,selection});
  const resolved=resolveKnowledge(f.w,sys,biz,{candidate:true,selection,includeRecords:true});
  const coverage=requiredCoverage(resolved.records,c.knowledgeSources,biz);
+ const last=c.stages.at(-1),methods=new Map(last.reads.map(x=>[x.parameter,x.method])),finalStage=c.stageSources[last.id].stage;
  const r={systemId:sys,businessId:biz,environment:'test',executionMode:'EXPLORATION',
   status:'FORM_READY',submissionAuthorized:false,cliVersion:'0.45.0',componentVersion:'ant-5',
-  addressHash:hash('unit-test-address'),provenance:'OPENCODE_AGENT',cliCalls:1,modelCalls:'UNKNOWN',elapsedMs:'UNKNOWN',
+  addressHash:hash('unit-test-address'),provenance:'PROTOCOL_FIXTURE',evidenceClass:'PROTOCOL_FIXTURE',cliCalls:1,modelCalls:'UNKNOWN',elapsedMs:'UNKNOWN',
   observedAt:'2026-12-17T00:00:00Z',planDigest:c.planDigest,knowledgeSources:c.knowledgeSources,coverage,
-  fieldResults:coverage.flatMap(x=>x.parts.filter(p=>p.kind==='binding').map(p=>({id:p.id,result:'VERIFIED',method:'value',actualHash:hash(p.id),expectedHash:hash(p.id)}))),
-  stageResults:coverage.flatMap(x=>x.parts.filter(p=>p.kind==='stage').map(p=>({id:p.id,result:'VERIFIED',observation:'simulated unit-test record'}))),
+  fieldResults:coverage.flatMap(x=>x.parts.filter(p=>p.kind==='binding').map(p=>({id:p.id,result:'VERIFIED',method:methods.get(p.id),stage:finalStage,cliCall:1,actualHash:hash(p.id),expectedHash:hash(p.id)}))),
+  stageResults:coverage.flatMap(x=>x.parts.filter(p=>p.kind==='stage').map(p=>({id:p.id,result:'VERIFIED',observation:'simulated unit-test record',firstCliCall:1,lastCliCall:1}))),
   login:'VERIFIED',originalRowsUnchanged:true,listUnchanged:true,usage:{reused:[],discovered:c.knowledgeSources,updated:[],unresolved:[]}};
  mutate(r);
  storeExplorationReport(f.w,sys,id,bytes(r));
@@ -44,15 +56,16 @@ function admitted(f,biz,id,selection=f.selection){
 }
 function simulatedProof(f,a,id,mutate=()=>{}){
  const {compiled:c,manifest:m,environment:e}=a;
- const r={systemId:sys,businessId:m.businessId,status:'FORM_READY',finalBusinessStatus:'FORM_READY',deterministicStatus:'FORM_READY',
-  executionMode:'DETERMINISTIC',login:'VERIFIED',modelCallsFromProgram:0,agentCliCalls:0,agentStatus:'NOT_RUN',submissionAuthorized:false,failedStep:null,metrics:{cliCalls:1},
-  completedStages:c.stages.map(s=>s.id),notExecuted:[],fields:[...c.fields.keys()].map(parameter=>({parameter,final:true,result:'VERIFIED'})),writes:[],
+ id='ba-run-'+randomUUID();const last=c.stages.at(-1),rows=c.stages.filter(s=>s.rowWait).map(s=>s.rowWait);
+ const r={evidenceClass:'PROTOCOL_FIXTURE',taskId:randomUUID(),session:id,knowledgeVersion:2,phase:'FORM_READY',cleanup:'SESSION_RETAINED_FOR_INSPECTION',stageSources:c.stageSources,deterministicCliCalls:1,systemId:sys,businessId:m.businessId,status:'FORM_READY',finalBusinessStatus:'FORM_READY',deterministicStatus:'FORM_READY',
+  executionMode:'DETERMINISTIC',login:'VERIFIED',modelCallsFromProgram:0,agentCliCalls:0,agentStatus:'NOT_RUN',submissionAuthorized:false,failedStep:null,metrics:{cliCalls:1,readbacks:last.reads.length,phases:[{kind:'final',stage:'FINAL',readbacks:last.reads.length}],originalRowsVerified:rows.length,rowAdds:rows.map(alias=>({alias,attempts:1,resolved:true,beforeCount:2,afterCount:3}))},
+  completedStages:c.stages.map(s=>s.id),notExecuted:[],fields:last.reads.map(x=>({parameter:x.parameter,stage:last.id,method:x.method,final:true,result:'VERIFIED',...(x.observe?{observe:true}:{}),...(x.rowRef?{rowRef:x.rowRef}:{})})),writes:[],
   environment:'test',candidate:true,planDigest:m.planDigest,configDigest:m.planDigest,admissionDigest:m.admissionDigest,addressHash:e.addressHash,componentVersion:e.componentVersion,verifiedCliVersion:e.cliVersion,
   catalogGeneration:readCatalog(f.w,sys).generation,knowledgeSources:m.assets,providedFields:[...c.fields.values(),...(c.extraInputs?.values()??[])].filter(x=>x.mode!=='observe').map(x=>x.id)};
  mutate(r);
  const stored=putLocalRecord(f.w,sys,'report',id,bytes(r));
  const resolved=resolveKnowledge(f.w,sys,m.businessId,{candidate:true,selection:m.assets,includeRecords:true});
- const d={subject:m.assets.find(x=>x.kind==='business'),outcome:'SUCCESS',mode:'DETERMINISTIC',environment:'test',observations:['simulated protocol test only'],observedAt:'2026-12-17T00:00:00Z',cliVersion:e.cliVersion,componentVersion:e.componentVersion,reportRef:id,reportHash:stored.contentHash,coverage:requiredCoverage(resolved.records,m.assets,m.businessId),planDigest:m.planDigest,admissionDigest:m.admissionDigest};
+ const d={evidenceClass:'PROTOCOL_FIXTURE',subject:m.assets.find(x=>x.kind==='business'),outcome:'SUCCESS',mode:'DETERMINISTIC',environment:'test',observations:['simulated protocol test only'],observedAt:'2026-12-17T00:00:00Z',cliVersion:e.cliVersion,componentVersion:e.componentVersion,reportRef:id,reportHash:stored.contentHash,coverage:requiredCoverage(resolved.records,m.assets,m.businessId),planDigest:m.planDigest,admissionDigest:m.admissionDigest};
  const s=putCandidate(f.w,sys,bytes({schemaVersion:2,kind:'experience',systemId:sys,id,revision:1,verification:{status:'VERIFIED',gaps:[]},data:d}));
  return {businessId:m.businessId,admissionDigest:m.admissionDigest,proof:{kind:'experience',id,revision:1,contentHash:s.contentHash}};
 }
@@ -63,7 +76,7 @@ function revised(f,ref){
 test('M4 protocol: seal exact records, manifest repeatability and tamper detection',t=>{
  const f=fixture(t),e=simulatedExploration(f,A,'unit-explore-a');
  const x=inspectCandidate(f.w,sys,A,{selection:f.selection,evidence:e.evidence});
- assert.equal(x.inspection.status,'READY_FOR_USER_CONFIRMATION');assert.notEqual(x.manifest.planDigest,x.manifest.admissionDigest);
+ assert.equal(x.inspection.status,'PROTOCOL_READY');assert.notEqual(x.manifest.planDigest,x.manifest.admissionDigest);
  const y=inspectCandidate(f.w,sys,A,{selection:[...f.selection].reverse(),evidence:[...e.evidence].reverse()});
  assert.deepEqual(x.manifest,y.manifest);assert.deepEqual(loadCandidate(f.w,sys,A,x.manifest.admissionDigest).manifest,x.manifest);
  assert.equal(readCatalog(f.w,sys).active.length,0);
@@ -80,7 +93,7 @@ test('M4 protocol: business B may reuse exact public evidence, not A bindings',t
  const publicKeys=new Set(publicA.map(ref=>key(JSON.parse(readBytes(revisionPath(f.w,sys,'experience',ref.id,ref.revision))).data.subject)));
  const bOnly=b.evidence.filter(ref=>!publicKeys.has(key(JSON.parse(readBytes(revisionPath(f.w,sys,'experience',ref.id,ref.revision))).data.subject)));
  const r=inspectCandidate(f.w,sys,B,{selection:f.selection,evidence:[...publicA,...bOnly]});
- assert.equal(r.inspection.status,'READY_FOR_USER_CONFIRMATION');
+ assert.equal(r.inspection.status,'PROTOCOL_READY');
  const businessA=a.evidence.find(ref=>JSON.parse(readBytes(revisionPath(f.w,sys,'experience',ref.id,ref.revision))).data.subject.kind==='business');
  assert.throws(()=>inspectCandidate(f.w,sys,B,{selection:f.selection,evidence:[businessA]}),code('KNOWLEDGE_EVIDENCE_INVALID'));
  const partial=inspectCandidate(f.w,sys,B,{selection:f.selection,evidence:publicA});assert.equal(partial.inspection.status,'STRUCTURE_VALID');
@@ -90,7 +103,7 @@ test('M4 protocol: candidate proof, promotion, independent binding update, share
  const pa=simulatedProof(f,a,'unit-proof-a'),pb=simulatedProof(f,b,'unit-proof-b');
  assert.equal(verifyCandidateProof(f.w,sys,A,pa).report.status,'FORM_READY');
  const first=promote(f.w,sys,{generation:1,proofs:[pa,pb]});assert.equal(first.generation,2);
- assert.equal(inspectStable(f.w,sys,A).inspection.readiness,'STABLE');assert.equal(inspectStable(f.w,sys,B).inspection.readiness,'STABLE');
+ assert.equal(inspectStable(f.w,sys,A).inspection.readiness,'PROTOCOL_ONLY');assert.equal(inspectStable(f.w,sys,B).inspection.readiness,'PROTOCOL_ONLY');
  const independent=revised(f,a.manifest.assets.find(x=>x.kind==='business'));
  assert.deepEqual(knowledgeImpact(f.w,sys,[independent]).impacted.map(x=>x.businessId),[A]);
  const common=a.manifest.assets.find(x=>x.kind==='component'&&b.manifest.assets.some(y=>key(x)===key(y)));
@@ -109,20 +122,49 @@ test('M4 protocol: candidate proof, promotion, independent binding update, share
  assert.equal(inspectStable(f.w,sys,A).manifest.admissionDigest,a.manifest.admissionDigest);
  revokeEvidence(f.w,sys,{generation:4,evidence:freshA.proof});
  assert.throws(()=>inspectStable(f.w,sys,A),code('KNOWLEDGE_EVIDENCE_REVOKED'));
- assert.equal(inspectStable(f.w,sys,B).inspection.readiness,'STABLE');
+ assert.equal(inspectStable(f.w,sys,B).inspection.readiness,'PROTOCOL_ONLY');
 });
 test('M4 protocol: incomplete final proof and non-agent exploration are rejected',t=>{
  const f=fixture(t),a=admitted(f,A,'unit-a');
  const p=simulatedProof(f,a,'unit-bad-proof',r=>{r.fields.pop()});
  assert.throws(()=>verifyCandidateProof(f.w,sys,A,p),code('KNOWLEDGE_PROOF_INVALID'));
- assert.throws(()=>simulatedExploration(f,A,'unit-fixed-driver',f.selection,r=>{r.provenance='NATIVE_TEST_DRIVER'}),code('KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID'));
+ assert.throws(()=>simulatedExploration(f,A,'unit-fixed-driver',f.selection,r=>{r.provenance='NATIVE_TEST_DRIVER';r.evidenceClass='NATIVE_TEST_DRIVER'}),code('KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID'));
 });
 test('M4 protocol: unresolved happy path or mismatched evidence digest cannot admit',t=>{
- const f=fixture(t),x=simulatedExploration(f,A,'unit-unresolved',f.selection,r=>{r.usage.unresolved=['missing business observation']});
- assert.throws(()=>inspectCandidate(f.w,sys,A,{selection:f.selection,evidence:x.evidence}),code('KNOWLEDGE_EVIDENCE_INVALID'));
+ const f=fixture(t);
+ assert.throws(()=>simulatedExploration(f,A,'unit-unresolved',f.selection,r=>{r.usage.unresolved=['missing business observation']}),code('KNOWLEDGE_EVIDENCE_INCOMPLETE'));
  const y=simulatedExploration(f,A,'unit-digest'),ref=y.evidence[0];
  const original=JSON.parse(readBytes(revisionPath(f.w,sys,'experience',ref.id,ref.revision)));
  original.id='unit-invalid-digest';original.data.planDigest='0'.repeat(64);
  const saved=putCandidate(f.w,sys,bytes(original));
  assert.throws(()=>inspectCandidate(f.w,sys,A,{selection:f.selection,evidence:[{kind:'experience',id:original.id,revision:1,contentHash:saved.contentHash}]}),code('KNOWLEDGE_EVIDENCE_INVALID'));
+});
+
+test('R68 protocol-only records cannot enter formal candidate, stable or promotion routes',async t=>{
+ const f=fixture(t),e=simulatedExploration(f,A,'unit-isolation');
+ assert.throws(()=>storeReport(f.w,sys,'formal-import',bytes(e.r)),code('KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID'));
+ assert.throws(()=>sealReport(f.w,sys,'unit-isolation'),code('KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID'));
+ assert.throws(()=>formalInspectCandidate(f.w,sys,A,{selection:f.selection,evidence:e.evidence}),code('KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID'));
+ const a=inspectCandidate(f.w,sys,A,{selection:f.selection,evidence:e.evidence}),p=simulatedProof(f,a,'unit-proof');
+ assert.throws(()=>formalLoadCandidate(f.w,sys,A,a.manifest.admissionDigest),code('KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID'));
+ assert.throws(()=>formalPromote(f.w,sys,{generation:1,proofs:[p]}),code('KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID'));
+ await assert.rejects(runCandidate(f.w,sys,A,{confirmDigest:a.manifest.admissionDigest}),code('KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID'));
+ assert.equal(promote(f.w,sys,{generation:1,proofs:[p]}).status,'PROTOCOL_PROMOTED');
+ assert.throws(()=>formalInspectStable(f.w,sys,A),code('KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID'));
+ await assert.rejects(executeStable(f.w,sys,A,{confirmDigest:a.manifest.admissionDigest}),code('KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID'));
+});
+test('R68 method, final-stage and readback ordinal must match compiled field',t=>{
+ const f=fixture(t);
+ for(const [id,mutation] of [
+  ['unit-wrong-method',r=>{r.fieldResults.find(x=>x.id==='enabled').method='value'}],
+  ['unit-wrong-stage',r=>{r.fieldResults[0].stage='other-stage'}],
+  ['unit-wrong-ordinal',r=>{r.cliCalls=2;r.fieldResults[0].cliCall=2}]
+ ]){
+  assert.throws(()=>simulatedExploration(f,A,id,f.selection,mutation),code('KNOWLEDGE_EVIDENCE_READBACK_MISMATCH'));
+ }
+ const a=admitted(f,A,'unit-method-proof');
+ const bad=simulatedProof(f,a,'unit-bad-method',r=>{r.fields.find(x=>x.parameter==='enabled').method='value'});
+ assert.throws(()=>verifyCandidateProof(f.w,sys,A,bad),code('KNOWLEDGE_PROOF_INVALID'));
+ const missingRows=simulatedProof(f,a,'unit-missing-rows',r=>{delete r.metrics.originalRowsVerified});
+ assert.throws(()=>verifyCandidateProof(f.w,sys,A,missingRows),code('KNOWLEDGE_PROOF_INVALID'));
 });

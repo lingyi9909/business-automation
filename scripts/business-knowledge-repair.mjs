@@ -20,10 +20,10 @@ const codeClass=c=>{
 };
 export function diagnoseFailure(root,system,reportId){
  need(idOk(reportId));const file=join(root,'reports',reportId+'.json'),raw=readBytes(file),r=parseJson(raw);
- need(r.systemId===system&&r.knowledgeVersion===2&&idOk(r.businessId)&&r.executionMode==='DETERMINISTIC'&&r.status==='STOPPED'&&r.failedStep?.code,'KNOWLEDGE_FAILURE_REPORT_REQUIRED');
+ need(r.evidenceClass==='DETERMINISTIC_RUNTIME'&&r.systemId===system&&r.knowledgeVersion===2&&idOk(r.businessId)&&r.executionMode==='DETERMINISTIC'&&r.status==='STOPPED'&&r.failedStep?.code,'KNOWLEDGE_FAILURE_REPORT_REQUIRED');
  const e=validateExperience(root,system,reportId,1);
  const a=parseJson(readBytes(revisionPath(root,system,'experience',reportId,1))),d=a.data;
- need(e.contentHash===hash(readBytes(revisionPath(root,system,'experience',reportId,1)))&&d.reportRef===reportId&&d.reportHash===hash(raw)&&d.outcome==='FAILURE'&&d.mode==='DETERMINISTIC'&&d.admissionDigest===r.admissionDigest&&d.planDigest===r.planDigest,'KNOWLEDGE_HASH_MISMATCH');
+ need(e.contentHash===hash(readBytes(revisionPath(root,system,'experience',reportId,1)))&&d.evidenceClass==='DETERMINISTIC_RUNTIME'&&d.reportRef===reportId&&d.reportHash===hash(raw)&&d.outcome==='FAILURE'&&d.mode==='DETERMINISTIC'&&d.admissionDigest===r.admissionDigest&&d.planDigest===r.planDigest,'KNOWLEDGE_HASH_MISMATCH');
  need(Array.isArray(r.knowledgeSources),'KNOWLEDGE_DIAGNOSIS_INVALID');
  for(const x of r.knowledgeSources)validateStructure(x,'contentRef');
  const subject=r.knowledgeSources.find(x=>x.kind==='business'&&x.id===r.businessId);

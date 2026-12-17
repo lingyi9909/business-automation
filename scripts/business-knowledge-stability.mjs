@@ -33,12 +33,12 @@ function activeClosure(root,system,catalog,business){
  }
  return {proof,manifest:m};
 }
-export function inspectStable(root,system,business){
+export function inspectStable(root,system,business,{protocolOnly=false}={}){
  const c=readCatalog(root,system);
  const old=activeClosure(root,system,c,business);
- const verified=verifyCandidateProof(root,system,business,old.proof);
+ const verified=verifyCandidateProof(root,system,business,old.proof,{protocolOnly});
  need(eq(verified.manifest,old.manifest)&&eq(readCatalog(root,system),c),'KNOWLEDGE_CATALOG_CHANGED');
- return {...verified,catalogGeneration:c.generation,inspection:{...verified.inspection,candidate:false,readiness:'STABLE',stableProof:old.proof,executionAuthorized:false}};
+ return {...verified,catalogGeneration:c.generation,inspection:{...verified.inspection,candidate:false,readiness:protocolOnly?'PROTOCOL_ONLY':'STABLE',stableProof:old.proof,executionAuthorized:false}};
 }
 export async function executeStable(root,system,business,request,options){
  const admitted=inspectStable(root,system,business);
@@ -59,14 +59,14 @@ export function knowledgeImpact(root,system,selection){
  }
  return {status:'KNOWLEDGE_IMPACT',systemId:system,generation:c.generation,changed,impacted,executionAuthorized:false};
 }
-export function promote(root,system,spec,{rollback=false}={}){
+export function promote(root,system,spec,{rollback=false,protocolOnly=false}={}){
  need(isObject(spec)&&Object.keys(spec).every(k=>['generation','proofs',...(rollback?['previousGeneration']:[])].includes(k)));
  need(Number.isSafeInteger(spec.generation)&&Array.isArray(spec.proofs)&&spec.proofs.length>0&&spec.proofs.length<=1000);
  const {catalog:c,expectedHash}=snapshot(root,system);
  need(c.generation===spec.generation,'KNOWLEDGE_CATALOG_CHANGED');
  for(const p of spec.proofs)validateStructure(p,'stableProof');
  need(new Set(spec.proofs.map(p=>p.businessId)).size===spec.proofs.length,'KNOWLEDGE_CONFLICT');
- const verified=spec.proofs.map(p=>verifyCandidateProof(root,system,p.businessId,p));
+ const verified=spec.proofs.map(p=>verifyCandidateProof(root,system,p.businessId,p,{protocolOnly}));
  const replacements=new Map();
  for(const x of verified)for(const r of x.manifest.assets){
   const prev=replacements.get(key(r));need(!prev||eq(prev,r),'KNOWLEDGE_PROMOTION_CONFLICT');replacements.set(key(r),r)
@@ -90,7 +90,7 @@ export function promote(root,system,spec,{rollback=false}={}){
  for(const p of spec.proofs)nextProofs.set(p.businessId,p);
  const next={...c,generation:c.generation+1,active:sorted([...nextActive.values()]),verifiedBusinesses:[...nextProofs.values()].sort((a,b)=>a.businessId.localeCompare(b.businessId,'en'))};
  const updated=updateCatalog(root,system,{expectedGeneration:c.generation,expectedHash,next,refs:[...replacements.values()]});
- return {status:rollback?'KNOWLEDGE_ROLLED_BACK':'KNOWLEDGE_PROMOTED',systemId:system,generation:updated.generation,businesses:spec.proofs.map(p=>p.businessId),impacted:impacted.impacted,executionAuthorized:false};
+ return {status:protocolOnly?(rollback?'PROTOCOL_ROLLED_BACK':'PROTOCOL_PROMOTED'):(rollback?'KNOWLEDGE_ROLLED_BACK':'KNOWLEDGE_PROMOTED'),systemId:system,generation:updated.generation,businesses:spec.proofs.map(p=>p.businessId),impacted:impacted.impacted,executionAuthorized:false};
 }
 export function revokeEvidence(root,system,spec){
  need(isObject(spec)&&Object.keys(spec).every(k=>['generation','evidence'].includes(k))&&Number.isSafeInteger(spec.generation));

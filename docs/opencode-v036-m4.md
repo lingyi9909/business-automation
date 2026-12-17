@@ -44,15 +44,15 @@ selection 是精确 contentRef 数组，包含 kind/id/revision/contentHash；�
 
 报告字段：
 - systemId、businessId（业务）或 authId（独立认证）、environment=test、executionMode=EXPLORATION 或 AGENT。
-- provenance=OPENCODE_AGENT 表示实际 OpenCode Agent 探索；NATIVE_TEST_DRIVER 仅表示固定原生测试驱动，不能通过正式 Agent 准入。
+- 真实探索记录使用 evidenceClass=AGENT_OBSERVATION、provenance=OPENCODE_AGENT，且必须对应实际本地 Agent 操作及回读。固定原生测试驱动仅可记录 evidenceClass=NATIVE_TEST_DRIVER、provenance=NATIVE_TEST_DRIVER，不得通过正式探索准入。协议测试使用 PROTOCOL_FIXTURE 类型，仅在隔离单元测试直接调用中验证协议，普通 CLI 不提供 protocolOnly 开关。历史未分类经验仍可查询，不能作为正式准入证明。
 - status=FORM_READY（业务）或 AUTHENTICATED/LOGGED_OUT（独立认证）；submissionAuthorized=false。业务须 login=VERIFIED、originalRowsUnchanged=true、listUnchanged=true；独立退出须 logout=VERIFIED。
 - observedAt（ISO 时间）、实际 cliVersion、componentVersion、addressHash（SHA256 对 new URL(address).href 的 UTF-8 字节，不保存明文地址）、planDigest、knowledgeSources（原编译返回精确配置闭包）。
 - cliCalls 为实际原生 CLI 调用次数；modelCalls 与 elapsedMs 无法可靠观测用 UNKNOWN。
 - coverage 为 [{target:精确contentRef,parts:[{kind:asset},{kind:binding,id:字段ID},{kind:stage,id:阶段ID},{kind:happy-path}]}]；仅在实际有观察时声明对应部分。logout 只在实际独立退出报告中覆盖。
-- fieldResults 为 [{id,result:"VERIFIED",method:"value|checked|text|titles|range",actualHash,expectedHash}]，实际值和预期值按契约归一化后分别计算摘要，只有实际匹配才记录。code-name、集合等采用已经验证的比较规则。严禁以预期值替代真实读取值。
-- stageResults 为 [{id,result:"VERIFIED",observation:实际已观察的脱敏阶段证据}]，包括显式 final-readback。只记录确实观察到的阶段。
+- fieldResults 为 [{id,result:"VERIFIED",method:"value|checked|text|titles|range",stage,cliCall,actualHash,expectedHash}]。stage 为业务知识中的最终回读 stage ID（非编译后 m2- 序号）；cliCall 为真实探索原生 CLI 调用序号，从1开始，batch 计一次。实际值和预期值按契约归一化后分别计算摘要，只有实际匹配才记录。code-name、集合等采用已经验证的比较规则。严禁以预期值替代真实读取值。knowledge compile 的 source 与 readbackMethods 输出供实际探索完成后核对；编译成功不证明实际观察。
+- stageResults 为 [{id,result:"VERIFIED",observation:实际已观察的脱敏阶段证据,firstCliCall,lastCliCall}]，包括显式 final-readback。调用序号范围必须对应真实操作。只记录确实观察到的阶段；最终字段回读必须落在实际最终回读阶段的调用范围内。覆盖 happy-path 必须包含全部配置字段与业务阶段，且无 unresolved。
 - usage 为 {reused:[contentRef...],discovered:[...],updated:[...],unresolved:[脱敏缺口...]}; 三类已使用引用互斥且覆盖实际闭包。共享 recipe 的证据不等同该业务 binding。
-- 原报告通过 record-exploration 保存后，用 seal-exploration 生成互相独立的公共/业务 evidence。程序校验完整性、精确引用、摘要和覆盖，不具有独立证明报告确由某模型生成的能力。操作者必须如实保留实际 OpenCode 与原生 CLI 记录；固定驱动不可标成 OPENCODE_AGENT。
+- 原报告通过 record-exploration 保存后，用 seal-exploration 生成互相独立的公共/业务 evidence。程序校验完整性、精确引用、摘要和覆盖，不具有独立证明报告确由某模型生成的能力。操作者必须如实保留实际 OpenCode 与原生 CLI 本地脱敏操作记录，使 report 中的序号、阶段和实际回读摘要可追溯；不能仅凭来源标签或 VERIFIED 判定真实自主探索通过。固定驱动与模拟协议记录不可标成 OPENCODE_AGENT。R68 新格式在 seal 与后续准入时均核对精确回读方法、最终阶段、序号和覆盖；旧格式证据须基于真实操作重新记录，禁止补写未经观察的成功字段。
 
 DRAFT 有 gaps，STRUCTURE_VALID 仅结构可编译，READY_FOR_USER_CONFIRMATION 仅候选检查及 Manifest 固化，非实际运行。候选没有完整证据不得开始浏览器。
 
@@ -66,7 +66,7 @@ node scripts/business-run.mjs run SYSTEM BUSINESS --candidate
 
 stdin：environment=test、address、credentials（本次值，不写文件）、businessData、confirmDigest=admissionDigest，可选 ignoreHttpsErrors。候选完整覆盖所有字段，包括适用可选字段；观察字段由程序回读，不作为写输入。正式运行由 Windows 原有 native discovery 发现 CLI，macOS 测试使用既有受控原生测试适配；不放宽原平台约束。模型不得在执行期间接管页面。
 
-成功返回 FORM_READY、admissionStatus=DETERMINISTIC_VERIFIED、proof、reportRef、reportHash。原报告先落盘后计算实际字节摘要。失败/未知保留独立记录，不自动重试或生效。若报告持久化失败，显式 UNKNOWN，不冒充已取得证明。
+成功返回 FORM_READY、admissionStatus=DETERMINISTIC_VERIFIED、proof、reportRef、reportHash。原确定性报告由正式入口实际执行器生成，标为 DETERMINISTIC_RUNTIME，先落盘后计算实际字节摘要；核验真实 session/task、精确计划、阶段来源、最终字段回读方法及行保护指标。模拟 PROTOCOL_FIXTURE 仅用于隔离协议测试，正式 proof 拒绝该类型。失败/未知保留独立记录，不自动重试或生效。若报告持久化失败，显式 UNKNOWN，不冒充已取得证明。
 
 稳定模式使用原普通 inspect/run。V2 稳定证明和原 Manifest、探索 evidence、确定性 proof 与报告均校验；候选存在不替代 V1。稳定 V2 不可用时不静默回退。正常输入可按原契约省略可选字段。
 

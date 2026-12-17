@@ -385,13 +385,13 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
    const freshValue=last?.state==='ABSENT'||last?.state==='PRESENT'&&(!last.ok||sawDifferent);
    const evidence=!changed.length?'NO_PARENT_CHANGE':freshSettled?'SETTLED_TRANSITION':changed.length===1&&freshValue?'VALUE_TRANSITION':null;
    if(state.state==='PRESENT'&&state.ok&&settled&&evidence){
-    report.fields.push({stage:report.phase,parameter:r.parameter,result:'VERIFIED',final:false,observe:true,...(r.rowRef?{rowRef:r.rowRef}:{})});verifiedFields.add(r.parameter);
+    report.fields.push({stage:report.phase,parameter:r.parameter,result:'VERIFIED',final:false,method:r.method,observe:true,...(r.rowRef?{rowRef:r.rowRef}:{})});verifiedFields.add(r.parameter);
     report.metrics.observationEvidence??=[];report.metrics.observationEvidence.push({parameter:r.parameter,stage:report.phase,changedParents:changed,evidence});return
    }
    await pause(Math.min(200,Math.max(1,end-clock())))
   }
   }catch(e){if(!['STAGE_TIMEOUT','CLI_TIMEOUT'].includes(code(e))||clock()<end-1)throw e}finally{deadline=originalDeadline}
-  report.fields.push({stage:report.phase,parameter:r.parameter,result:'FAILED',final:false,observe:true,...(r.rowRef?{rowRef:r.rowRef}:{})});fail('OBSERVATION_VALUE_MISMATCH')
+  report.fields.push({stage:report.phase,parameter:r.parameter,result:'FAILED',final:false,method:r.method,observe:true,...(r.rowRef?{rowRef:r.rowRef}:{})});fail('OBSERVATION_VALUE_MISMATCH')
  }
  function checkReads(s,reads,final=false,page=null){
   const active=reads.filter(r=>r.observe||own(input.data,r.parameter));if(!active.length)return;
@@ -400,7 +400,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
     const fresh=()=>{const x=capture();checkSession(x);if(!pageReady(page))fail('CONTROL_SCOPE_LOST');return {x,b:bindRow(x,page,r)}};
     const result=r.settled?sampleSettledRead(()=>{const {x,b}=fresh();return readBound(x,b)},()=>{const {x,b}=fresh();return predicate(x,b.settled)}):{...readOne(now,r,page),settled:true};
     const ok=result.ok&&result.settled;report.metrics.readbacks++;
-    report.fields.push({stage:report.phase,parameter:r.parameter,result:ok?'VERIFIED':'FAILED',final,...(r.observe?{observe:true}:{}),...(r.rowRef?{rowRef:r.rowRef}:{}),...(r.valueRule?.matchMode==='code-name'?{comparison:r.valueRule.codeName.inputPart,mappedLabelVerified:!!r.valueRule.mapping?.find(x=>Object.is(x.input,input.data[r.parameter]))}: {})});
+    report.fields.push({stage:report.phase,parameter:r.parameter,result:ok?'VERIFIED':'FAILED',final,...(compiled.knowledgeVersion===2?{method:r.method}:{}),...(r.observe?{observe:true}:{}),...(r.rowRef?{rowRef:r.rowRef}:{}),...(r.valueRule?.matchMode==='code-name'?{comparison:r.valueRule.codeName.inputPart,mappedLabelVerified:!!r.valueRule.mapping?.find(x=>Object.is(x.input,input.data[r.parameter]))}: {})});
     if(!ok){where=r.parameter;fail(r.observe?'OBSERVATION_VALUE_MISMATCH':'READBACK_MISMATCH')}verifiedFields.add(r.parameter);
    }return
   }
@@ -420,7 +420,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
     const expected=r.method==='checked'?v:r.compare==='label'?(compiled.displayLabels.get(r.parameter)?.get(v)??String(v)):String(v);
     ok=r.valueRule?valueMatches(actual,expectedValue(r.valueRule,v)):actual===expected||r.type==='datetime'&&actual===pickerText(v);
    }
-   report.metrics.readbacks++;report.fields.push({stage:report.phase,parameter:r.parameter,result:ok?'VERIFIED':'FAILED',final,...(r.valueRule?.matchMode==='code-name'?{comparison:r.valueRule.codeName.inputPart,mappedLabelVerified:!!r.valueRule.mapping?.find(x=>Object.is(x.input,input.data[r.parameter]))}: {})});
+   report.metrics.readbacks++;report.fields.push({stage:report.phase,parameter:r.parameter,result:ok?'VERIFIED':'FAILED',final,...(compiled.knowledgeVersion===2?{method:r.method}:{}),...(r.valueRule?.matchMode==='code-name'?{comparison:r.valueRule.codeName.inputPart,mappedLabelVerified:!!r.valueRule.mapping?.find(x=>Object.is(x.input,input.data[r.parameter]))}: {})});
    if(!ok){where=r.parameter;fail('READBACK_MISMATCH')}verifiedFields.add(r.parameter);
   }
  }
@@ -895,7 +895,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   }
   // End on the same authenticated prepared form, not on a logout page.
   measure('final','FINAL');where='final';const last=compiled.stages.at(-1);deadline=clock()+last.timeoutMs;s=capture();checkSession(s);features(s,last.dest.features);
-  if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');checkReads(s,last.reads,true,last.dest);if(rowAliases.size)verifyOriginalRows(s,last.dest);s=capture();checkSession(s);features(s,last.dest.features);if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');
+  if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');checkReads(s,last.reads,true,last.dest);if(rowAliases.size){verifyOriginalRows(s,last.dest);report.metrics.originalRowsVerified=rowAliases.size}s=capture();checkSession(s);features(s,last.dest.features);if(compiled.knowledgeVersion===2&&!pageReady(last.dest))fail('PAGE_NOT_READY');
   report.phase='FORM_READY';report.status='FORM_READY';report.cleanup='SESSION_RETAINED_FOR_INSPECTION';
   }
  }catch(e){

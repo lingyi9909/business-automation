@@ -10,6 +10,7 @@ import {initWorkspace} from '../scripts/business-workspace.mjs';
 import {compileKnowledge} from '../scripts/business-knowledge-compile.mjs';
 import {example,createKnowledge,dataFor} from '../fixtures/v033/m3-knowledge.mjs';
 import {runBusiness} from '../scripts/business-runtime.mjs';
+import {checkDeterministicSuccess} from '../scripts/business-knowledge-execution.mjs';
 import {nativeTransport} from '../scripts/business-runtime-native.mjs';
 const cli=process.env.BA_M3_NATIVE_CLI;
 const transport=o=>nativeTransport({...o,discover:()=>({approval:{path:cli}}),run:(exe,args,opts)=>{
@@ -34,6 +35,7 @@ for(let i=0;i<rounds;i++)for(const id of ['a','b'])test('M3 actual business '+id
  const identity=['attribute-difference','cell-text-difference','unique-feature'][i%3],f=await fixture(t,id,i,'',identity);
  let r;try{
   r=await runBusiness(f.c,f.request,f.options);console.log('M3_BUSINESS '+id+'-'+i+' '+JSON.stringify(r));assert.equal(r.status,'FORM_READY',JSON.stringify(r.failedStep));assert.equal(r.fields.filter(x=>x.final&&x.result==='VERIFIED').length,f.c.fields.size);
+  assert.equal(checkDeterministicSuccess(f.c,r,{allFields:true}),true,'actual runtime report must match R68 final readback contract');
   assert.equal(r.completedStages.length,f.c.stages.length);assert.equal(r.modelCallsFromProgram,0);assert.equal(r.agentCliCalls,0);assert.equal(r.submissionAuthorized,false);assert.equal(r.executionMode,'DETERMINISTIC');assert.equal(r.writes.filter(w=>f.c.fields.get(w.parameter)?.mode==='observe').length,0);
   assert.equal(r.metrics.rowAdds.length,1);assert.equal(r.metrics.rowAdds[0].attempts,1);assert.equal(r.metrics.rowAdds[0].afterCount,3);
   const p=transport({address:f.address,origin:new URL(f.address).origin,session:r.session,metrics:{cliCalls:0,browserCommands:0,cliElapsedMs:0,snapshots:0,batches:0}});try{

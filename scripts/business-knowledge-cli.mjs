@@ -51,7 +51,7 @@ export function manage(args,installation=base,env=process.env){
   if(op==='validate-asset'&&a.length===4)return resolveKnowledge(root,a[0],a[2],{entryKind:a[1],candidate:true,selection:readJson(a[3])});
   if(op==='compile'&&(a.length===2||a.length===3)){
    const c=compileKnowledge(root,a[0],a[1],a[2]?{candidate:true,selection:readJson(a[2])}:{});
-   return {status:'KNOWLEDGE_COMPILED',planDigest:c.planDigest,compilerVersion:c.compilerVersion,knowledgeSources:c.knowledgeSources,gaps:c.gaps,stages:c.stages.map(s=>({id:s.id,page:s.page.id,destination:s.dest.id,actions:s.actions.map(a=>({kind:a.kind,parameter:a.parameter})),reads:s.reads.map(r=>r.parameter)})),readiness:'NOT_ASSESSED',executionAuthorized:false,cliCalls:0,modelCallsFromProgram:0};
+   return {status:'KNOWLEDGE_COMPILED',planDigest:c.planDigest,compilerVersion:c.compilerVersion,knowledgeSources:c.knowledgeSources,gaps:c.gaps,stages:c.stages.map(s=>({id:s.id,page:s.page.id,destination:s.dest.id,actions:s.actions.map(a=>({kind:a.kind,parameter:a.parameter})),reads:s.reads.map(r=>r.parameter),source:c.stageSources[s.id],readbackMethods:s.reads.map(r=>({field:r.parameter,method:r.method}))})),readiness:'NOT_ASSESSED',executionAuthorized:false,cliCalls:0,modelCallsFromProgram:0};
   }
   if(op==='validate'&&a.length===3){const input=readJson(a[2]);return resolveKnowledge(root,a[0],a[1],{candidate:true,selection:input})}
   if(op==='validate'&&a.length===2)return resolveKnowledge(root,a[0],a[1]);
