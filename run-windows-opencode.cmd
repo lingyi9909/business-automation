@@ -8,7 +8,7 @@ if defined BA_WORKSPACE (
 )
 where opencode >nul 2>nul
 if errorlevel 1 goto missing
-echo Business Automation V0.3.6-dev.m3 - direct exploration and deterministic FORM_READY.
+echo Business Automation V0.3.6-dev.m4 - direct exploration and deterministic FORM_READY.
 echo Use your existing private model. Select business-browser. Use /business-explore and provide authorized test details in chat. No local system config required.
 echo Use /business-execute for confirmed configuration-driven test form preparation only. Submit and approval remain disabled.
 opencode

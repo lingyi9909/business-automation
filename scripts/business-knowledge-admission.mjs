@@ -1,0 +1,213 @@
+// M4 R60 candidate admission: exact immutable configuration closure and evidence.
+// This module does not authorize stable catalog changes or run a browser.
+import {join} from 'node:path';
+import {readBytes,parseJson,readCatalog,revisionPath,hash,putLocalRecord,systemRoot,putCandidate,idOk} from './business-workspace.mjs';
+import {validateStructure,semanticBasics,fail} from './business-knowledge-schema.mjs';
+import {canonicalHash,resolveKnowledge,validateExperience} from './business-knowledge.mjs';
+import {compileKnowledge,compileKnowledgeAuth} from './business-knowledge-compile.mjs';
+const need=(x,code='KNOWLEDGE_ADMISSION_INVALID',detail)=>{if(!x)fail(code,detail)};
+const eq=(a,b)=>canonicalHash(a)===canonicalHash(b);
+const key=r=>r.kind+':'+r.id+':'+r.revision;
+const sortRefs=rs=>[...rs].sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
+const unique=rs=>new Set(rs.map(key)).size===rs.length;
+const partKey=(r,p)=>key(r)+':'+r.contentHash+':'+p.kind+':'+(p.id??'');
+const covers=(xs,r,p)=>xs.some(x=>eq(x.target,r)&&x.parts.some(y=>eq(y,p)));
+const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const bytes=x=>Buffer.from(JSON.stringify(x,null,2)+'\n');
+const isObject=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const part=(kind,id)=>id===undefined?{kind}:{kind,id};
+// Evidence is supplied by the local exploration Agent/operator, not generated
+// from configuration. The gate validates integrity, scope and completeness;
+// it cannot independently attest to model authorship of a local report.
+function checkCoverage(xs){
+ need(Array.isArray(xs)&&xs.length>0&&xs.length<=200,'KNOWLEDGE_EVIDENCE_INVALID');
+ for(const x of xs)validateStructure(x,'coverage');
+ need(unique(xs.map(x=>x.target)),'KNOWLEDGE_EVIDENCE_INVALID');
+ for(const x of xs)need(new Set(x.parts.map(p=>p.kind+':'+(p.id??''))).size===x.parts.length,'KNOWLEDGE_EVIDENCE_INVALID');
+}
+export function requiredCoverage(records,refs,business){
+ const b=records.find(x=>x.kind==='business'&&x.id===business);need(b);
+ return refs.map(r=>{
+  const parts=[part('asset')];
+  if(r.kind==='business'&&r.id===business){
+   parts.push(...b.data.fields.map(f=>part('binding',f.id)));
+   parts.push(...(b.data.stages??[]).map(s=>part('stage',s.id)),part('happy-path'));
+  }
+  return {target:r,parts}
+ })
+}
+// The Agent records observations after actual native CLI exploration and final
+// readback. Store no raw URL, values, credentials, snapshots or commands.
+export function validateExplorationReport(r){
+ const allowed=['systemId','businessId','authId','environment','executionMode','status','submissionAuthorized','cliVersion','componentVersion','addressHash','provenance','cliCalls','modelCalls','elapsedMs','planDigest','knowledgeSources','coverage','fieldResults','stageResults','login','logout','originalRowsUnchanged','listUnchanged','usage','observedAt'];
+ need(isObject(r)&&Object.keys(r).every(k=>allowed.includes(k)),'KNOWLEDGE_EVIDENCE_INVALID');
+ semanticBasics(r);
+ need(typeof r.observedAt==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(r.observedAt)&&Number.isFinite(Date.parse(r.observedAt)),'KNOWLEDGE_EVIDENCE_INVALID');
+ need(r.environment==='test'&&['EXPLORATION','AGENT'].includes(r.executionMode)&&['FORM_READY','AUTHENTICATED','LOGGED_OUT'].includes(r.status)&&r.submissionAuthorized===false,'KNOWLEDGE_EVIDENCE_INVALID');
+ need(hex(r.addressHash)&&hex(r.planDigest)&&typeof r.cliVersion==='string'&&/^v?\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(r.cliVersion)&&typeof r.componentVersion==='string'&&r.componentVersion.length>0&&r.componentVersion.length<=40,'KNOWLEDGE_EVIDENCE_INVALID');
+ need(['OPENCODE_AGENT','NATIVE_TEST_DRIVER'].includes(r.provenance)&&Number.isSafeInteger(r.cliCalls)&&r.cliCalls>0,'KNOWLEDGE_EVIDENCE_INVALID');
+ for(const k of ['modelCalls','elapsedMs'])need(r[k]==='UNKNOWN'||Number.isSafeInteger(r[k])&&r[k]>=0,'KNOWLEDGE_EVIDENCE_INVALID');
+ need(Array.isArray(r.knowledgeSources)&&r.knowledgeSources.length<=1000&&unique(r.knowledgeSources),'KNOWLEDGE_EVIDENCE_INVALID');
+ for(const x of r.knowledgeSources)validateStructure(x,'contentRef');
+ checkCoverage(r.coverage);
+ need(r.coverage.every(c=>r.knowledgeSources.some(x=>eq(x,c.target))),'KNOWLEDGE_EVIDENCE_INVALID');
+ if(r.usage!==undefined){
+  need(isObject(r.usage)&&Object.keys(r.usage).every(k=>['reused','discovered','updated','unresolved'].includes(k)),'KNOWLEDGE_EVIDENCE_INVALID');
+  const refs=['reused','discovered','updated'].flatMap(k=>{need(Array.isArray(r.usage[k]),'KNOWLEDGE_EVIDENCE_INVALID');return r.usage[k]});
+  for(const x of refs){validateStructure(x,'contentRef');need(r.knowledgeSources.some(y=>eq(x,y)),'KNOWLEDGE_EVIDENCE_INVALID')}
+  need(unique(refs)&&refs.length===r.knowledgeSources.length&&Array.isArray(r.usage.unresolved)&&r.usage.unresolved.length<=100&&r.usage.unresolved.every(x=>typeof x==='string'&&x.length<=300),'KNOWLEDGE_EVIDENCE_INVALID');
+ }
+ const checkResults=(xs,field)=>{need(Array.isArray(xs)&&xs.length<=1000,'KNOWLEDGE_EVIDENCE_INVALID');for(const x of xs){
+  need(isObject(x)&&Object.keys(x).every(k=>(field?['id','result','method','actualHash','expectedHash']:['id','result','observation']).includes(k))&&typeof x.id==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(x.id)&&x.result==='VERIFIED','KNOWLEDGE_EVIDENCE_INVALID');
+  if(field)need(['value','checked','text','titles','range'].includes(x.method)&&hex(x.actualHash)&&x.actualHash===x.expectedHash,'KNOWLEDGE_EVIDENCE_INCOMPLETE');
+  else need(typeof x.observation==='string'&&x.observation.trim().length>0&&x.observation.length<=300,'KNOWLEDGE_EVIDENCE_INCOMPLETE');
+ }need(new Set(xs.map(x=>x.id)).size===xs.length,'KNOWLEDGE_EVIDENCE_INVALID')};
+ checkResults(r.fieldResults??[],true);checkResults(r.stageResults??[],false);
+ if(r.status==='FORM_READY'){
+  need(typeof r.businessId==='string'&&r.login==='VERIFIED'&&r.originalRowsUnchanged===true&&r.listUnchanged===true&&r.usage!==undefined,'KNOWLEDGE_EVIDENCE_INVALID');
+  for(const c of r.coverage)if(c.target.kind==='business'){
+   need(c.target.id===r.businessId,'KNOWLEDGE_EVIDENCE_INVALID');
+   for(const p of c.parts){
+    if(p.kind==='binding')need(r.fieldResults?.some(x=>x.id===p.id),'KNOWLEDGE_EVIDENCE_INCOMPLETE');
+    if(p.kind==='stage')need(r.stageResults?.some(x=>x.id===p.id),'KNOWLEDGE_EVIDENCE_INCOMPLETE');
+   }
+  }
+ }else need(typeof r.authId==='string'&&r.coverage.every(c=>c.target.kind==='auth'||c.target.kind==='page'),'KNOWLEDGE_EVIDENCE_INVALID');
+ return r
+}
+export function storeExplorationReport(root,system,id,raw){
+ const report=validateExplorationReport(parseJson(raw));
+ need(report.systemId===system,'KNOWLEDGE_CROSS_SYSTEM');
+ // Each referenced byte is independently checked before the report is stored.
+ for(const ref of report.knowledgeSources){
+  const paths=[revisionPath(root,system,ref.kind,ref.id,ref.revision),revisionPath(root,system,ref.kind,ref.id,ref.revision,true)];
+  const matches=paths.flatMap(p=>{try{return [readBytes(p)]}catch(e){if(e.code==='ENOENT')return [];throw e}});
+  need(matches.length>0&&matches.every(b=>hash(b)===ref.contentHash),'KNOWLEDGE_HASH_MISMATCH');
+ }
+ const result=putLocalRecord(root,system,'report',id,raw);
+ return {status:'EXPLORATION_REPORT_STORED',reportRef:id,reportHash:result.contentHash,executionAuthorized:false}
+}
+// Create exact evidence references from an already stored local Agent report.
+// This checks the recorded observations and closure, not model authorship.
+export function sealExplorationReport(root,system,reportId){
+ need(idOk(reportId),'INVALID_ASSET_ID');
+ const raw=readBytes(join(root,'reports',reportId+'.json')),r=validateExplorationReport(parseJson(raw));
+ need(r.systemId===system&&r.provenance==='OPENCODE_AGENT','KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID');
+ const business=r.status==='FORM_READY';
+ const source=business?compileKnowledge(root,system,r.businessId,{candidate:true,selection:r.knowledgeSources}):compileKnowledgeAuth(root,system,r.authId,{candidate:true,selection:r.knowledgeSources});
+ need(source.planDigest===r.planDigest&&eq(sortRefs(source.knowledgeSources),sortRefs(r.knowledgeSources)),'KNOWLEDGE_EVIDENCE_INVALID');
+ const records=resolveKnowledge(root,system,business?r.businessId:r.authId,{candidate:true,selection:r.knowledgeSources,entryKind:business?'business':'auth',includeRecords:true}).records;
+ for(const item of r.coverage){
+  const a=records.find(x=>x.kind===item.target.kind&&x.id===item.target.id&&x.revision===item.target.revision);
+  need(a,'KNOWLEDGE_EVIDENCE_INVALID');
+  for(const p of item.parts){
+   if(p.kind==='binding')need(a.kind==='business'&&a.data.fields.some(x=>x.id===p.id),'KNOWLEDGE_EVIDENCE_INVALID');
+   if(p.kind==='stage')need(a.kind==='business'&&a.data.stages?.some(x=>x.id===p.id),'KNOWLEDGE_EVIDENCE_INVALID');
+   if(p.kind==='happy-path')need(a.kind==='business'&&business,'KNOWLEDGE_EVIDENCE_INVALID');
+   if(p.kind==='logout')need(a.kind==='auth'&&r.status==='LOGGED_OUT'&&r.logout==='VERIFIED','KNOWLEDGE_EVIDENCE_INVALID');
+  }
+ }
+ const groups=business?r.coverage.map(x=>({subject:x.target,coverage:[x]})):[{subject:source.knowledgeSources.find(x=>x.kind==='auth'&&x.id===r.authId),coverage:r.coverage}];
+ const evidence=[];
+ for(const g of groups){
+  need(g.subject,'KNOWLEDGE_EVIDENCE_INVALID');
+  const id='ev-'+canonicalHash({reportId,subject:g.subject}).slice(0,36);
+  const asset={schemaVersion:2,kind:'experience',systemId:system,id,revision:1,verification:{status:'VERIFIED',gaps:[]},data:{subject:g.subject,outcome:'SUCCESS',mode:r.executionMode,environment:'test',observations:['Recorded local Agent observations linked to exact configuration and report bytes'],observedAt:r.observedAt,cliVersion:r.cliVersion,componentVersion:r.componentVersion,reportRef:reportId,reportHash:hash(raw),coverage:g.coverage,planDigest:r.planDigest}};
+  const saved=putCandidate(root,system,bytes(asset));evidence.push({kind:'experience',id,revision:1,contentHash:saved.contentHash});
+ }
+ return {status:'EXPLORATION_EVIDENCE_RECORDED',systemId:system,reportRef:reportId,reportHash:hash(raw),evidence,executionAuthorized:false};
+}
+function loadEvidence(root,system,ref,catalog){
+ validateStructure(ref,'evidenceRef');
+ need(!(catalog.revokedEvidence??[]).some(x=>eq(x,ref)),'KNOWLEDGE_EVIDENCE_REVOKED');
+ const v=validateExperience(root,system,ref.id,ref.revision);
+ need(v.contentHash===ref.contentHash,'KNOWLEDGE_HASH_MISMATCH');
+ const a=parseJson(readBytes(revisionPath(root,system,'experience',ref.id,ref.revision)));
+ need(a.verification.status==='VERIFIED'&&a.verification.gaps.length===0&&a.data.outcome==='SUCCESS','KNOWLEDGE_EVIDENCE_INVALID');
+ const d=a.data;checkCoverage(d.coverage);
+ const raw=readBytes(join(root,'reports',d.reportRef+'.json'));
+ need(hash(raw)===d.reportHash,'KNOWLEDGE_HASH_MISMATCH');
+ return {d,report:parseJson(raw)}
+}
+function validateExploration(root,system,business,compiled,ref,catalog){
+ const {d,report:r}=loadEvidence(root,system,ref,catalog);
+ need(['EXPLORATION','AGENT'].includes(d.mode),'KNOWLEDGE_EVIDENCE_INVALID');
+ need(r.systemId===system&&r.environment==='test'&&r.executionMode===d.mode&&r.submissionAuthorized===false&&r.cliVersion===d.cliVersion&&hex(r.addressHash),'KNOWLEDGE_EVIDENCE_INVALID');
+ need(typeof d.componentVersion==='string'&&d.componentVersion===r.componentVersion,'KNOWLEDGE_EVIDENCE_INVALID');
+ need(['OPENCODE_AGENT','NATIVE_TEST_DRIVER'].includes(r.provenance)&&Number.isSafeInteger(r.cliCalls)&&r.cliCalls>0,'KNOWLEDGE_EVIDENCE_INVALID');
+ // Fixed native test drivers may record genuine fixture observations, but
+ // they must not be reported or admitted as autonomous Agent exploration.
+ need(r.provenance==='OPENCODE_AGENT','KNOWLEDGE_EXPLORATION_PROVENANCE_INVALID');
+ validateExplorationReport(r);
+ checkCoverage(r.coverage);
+ need(Array.isArray(r.knowledgeSources)&&unique(r.knowledgeSources),'KNOWLEDGE_EVIDENCE_INVALID');
+ for(const x of r.knowledgeSources)validateStructure(x,'contentRef');
+ need(r.knowledgeSources.some(x=>eq(x,d.subject))&&compiled.knowledgeSources.some(x=>eq(x,d.subject)),'KNOWLEDGE_EVIDENCE_INVALID');
+ const bRef=compiled.knowledgeSources.find(x=>x.kind==='business'&&x.id===business);
+ const publicOnly=d.subject.kind!=='business';
+ if(d.coverage.some(x=>x.parts.some(p=>p.kind==='logout')))need(r.status==='LOGGED_OUT'&&d.subject.kind==='auth'&&r.logout==='VERIFIED','KNOWLEDGE_EVIDENCE_INVALID');
+ if(r.status==='FORM_READY'){
+  const source=compileKnowledge(root,system,r.businessId,{candidate:true,selection:r.knowledgeSources});
+  need(source.planDigest===r.planDigest&&eq(sortRefs(source.knowledgeSources),sortRefs(r.knowledgeSources)),'KNOWLEDGE_EVIDENCE_INVALID');
+ }
+ if(publicOnly){
+  need(['FORM_READY','AUTHENTICATED','LOGGED_OUT'].includes(r.status),'KNOWLEDGE_EVIDENCE_INVALID');
+  if(r.status!=='FORM_READY'){
+   need(d.subject.kind==='auth'&&(r.status==='AUTHENTICATED'?r.login==='VERIFIED':r.logout==='VERIFIED'),'KNOWLEDGE_EVIDENCE_INVALID');
+   const auth=compileKnowledgeAuth(root,system,d.subject.id,{candidate:true,selection:r.knowledgeSources});
+   need(auth.planDigest===r.planDigest&&eq(sortRefs(auth.knowledgeSources),sortRefs(r.knowledgeSources)),'KNOWLEDGE_EVIDENCE_INVALID');
+   const allowed=r.status==='AUTHENTICATED'?auth.authEvidenceRequirements.login:auth.authEvidenceRequirements.logout;
+   need(d.coverage.every(x=>allowed.some(y=>eq(x.target,y))),'KNOWLEDGE_EVIDENCE_INVALID');
+  }
+  // Public evidence may be reused only for exact public assets, never business bindings.
+  need(d.coverage.every(x=>x.target.kind!=='business'&&x.parts.every(p=>p.kind==='asset'||p.kind==='logout')),'KNOWLEDGE_EVIDENCE_INVALID');
+ }else{
+  need(eq(d.subject,bRef)&&r.businessId===business&&r.status==='FORM_READY'&&r.planDigest===compiled.planDigest&&eq(sortRefs(r.knowledgeSources),sortRefs(compiled.knowledgeSources)),'KNOWLEDGE_EVIDENCE_INVALID');
+ }
+ for(const item of d.coverage){
+  need(compiled.knowledgeSources.some(x=>eq(x,item.target))&&r.knowledgeSources.some(x=>eq(x,item.target)),'KNOWLEDGE_EVIDENCE_INVALID');
+  for(const p of item.parts)need(covers(r.coverage,item.target,p),'KNOWLEDGE_EVIDENCE_INCOMPLETE');
+ }
+ return {coverage:d.coverage,addressHash:r.addressHash,cliVersion:d.cliVersion,componentVersion:d.componentVersion}
+}
+export function inspectCandidate(root,system,business,spec,{persist=true}={}){
+ need(isObject(spec)&&Object.keys(spec).every(k=>['selection','evidence'].includes(k)),'KNOWLEDGE_SELECTION_INVALID');
+ const selection=spec.selection??[],evidence=spec.evidence??[];
+ need(Array.isArray(selection)&&Array.isArray(evidence)&&evidence.length<=1000&&unique(evidence),'KNOWLEDGE_SELECTION_INVALID');
+ const catalog=readCatalog(root,system);
+ const compiled=compileKnowledge(root,system,business,{candidate:true,selection});
+ const resolved=resolveKnowledge(root,system,business,{candidate:true,selection,includeRecords:true});
+ need(eq(resolved.assets,compiled.knowledgeSources),'KNOWLEDGE_SOURCE_CHANGED');
+ const requirements=requiredCoverage(resolved.records,compiled.knowledgeSources,business);
+ const common={systemId:system,businessId:business,planDigest:compiled.planDigest,compilerVersion:compiled.compilerVersion,knowledgeSources:compiled.knowledgeSources,gaps:compiled.gaps,executionAuthorized:false,submissionAuthorized:false,cliCalls:0,modelCallsFromProgram:0};
+ if(compiled.gaps.length)return {compiled,inspection:{...common,status:'DRAFT',reason:'KNOWLEDGE_GAPS_REQUIRED'}};
+ const businessRecord=resolved.records.find(x=>x.kind==='business'&&x.id===business);
+ if(!Array.isArray(businessRecord.data.stages)||!businessRecord.data.stages.length)return {compiled,inspection:{...common,status:'DRAFT',reason:'KNOWLEDGE_EXPLICIT_STAGES_REQUIRED'}};
+ const covered=new Set(),versions=[],addresses=new Set();
+ for(const ref of evidence){
+  const v=validateExploration(root,system,business,compiled,ref,catalog);
+  for(const x of v.coverage)for(const p of x.parts)covered.add(partKey(x.target,p));
+  versions.push({cliVersion:v.cliVersion,componentVersion:v.componentVersion});addresses.add(v.addressHash);
+ }
+ const missing=requirements.flatMap(x=>x.parts.filter(p=>!covered.has(partKey(x.target,p))).map(p=>({target:x.target,part:p})));
+ if(missing.length)return {compiled,inspection:{...common,status:'STRUCTURE_VALID',reason:'KNOWLEDGE_EVIDENCE_INCOMPLETE',missingCoverage:missing}};
+ need(addresses.size===1&&versions.every(x=>eq(x,versions[0])),'KNOWLEDGE_EVIDENCE_ENVIRONMENT_MISMATCH');
+ const authRef=compiled.knowledgeSources.find(x=>x.kind==='auth');
+ const auth=compileKnowledgeAuth(root,system,authRef.id,{candidate:true,selection:compiled.knowledgeSources});
+ const logoutAvailable=!!compiled.logout&&auth.authEvidenceRequirements.logoutGaps.length===0&&covered.has(partKey(authRef,part('logout')))&&auth.authEvidenceRequirements.logout.every(r=>covered.has(partKey(r,part('asset'))));
+ const refs=sortRefs(evidence),admissionDigest=canonicalHash({planDigest:compiled.planDigest,explorationEvidence:refs});
+ const manifest={schemaVersion:2,systemId:system,businessId:business,assets:compiled.knowledgeSources,explorationEvidence:refs,compilerVersion:compiled.compilerVersion,planDigest:compiled.planDigest,admissionDigest};
+ validateStructure(manifest,'candidateManifest');need(eq(readCatalog(root,system),catalog),'KNOWLEDGE_CATALOG_CHANGED');
+ if(persist)putLocalRecord(root,system,'manifest',admissionDigest,bytes(manifest));
+ return {compiled,manifest,catalogGeneration:catalog.generation,environment:{addressHash:[...addresses][0],...versions[0]},inspection:{...common,status:'READY_FOR_USER_CONFIRMATION',digest:admissionDigest,admissionDigest,mode:'FORM_READY_ONLY',candidate:true,
+  fields:[...compiled.fields.values()].map(f=>({id:f.id,mode:f.mode??'write',type:f.type,required:f.required,constraints:f.constraints,missingPolicy:f.missingPolicy})),
+  extraInputs:[...(compiled.extraInputs?.values()??[])],stages:compiled.stages.map(s=>({id:s.id,source:compiled.stageSources[s.id],actions:s.actions.map(a=>({kind:a.kind,parameter:a.parameter})),reads:s.reads.map(r=>r.parameter)})),logoutAvailable}}
+}
+export function loadCandidate(root,system,business,digest){
+ need(hex(digest),'CONFIRMATION_REQUIRED');
+ const raw=readBytes(join(systemRoot(root,system),'manifests',digest+'.json')),m=validateStructure(parseJson(raw),'candidateManifest');
+ need(m.systemId===system&&m.businessId===business&&m.admissionDigest===digest,'KNOWLEDGE_ADMISSION_INVALID');
+ const result=inspectCandidate(root,system,business,{selection:m.assets,evidence:m.explorationEvidence},{persist:false});
+ need(result.manifest&&eq(result.manifest,m),'KNOWLEDGE_ADMISSION_STALE');
+ return result
+}

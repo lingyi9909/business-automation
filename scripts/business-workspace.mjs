@@ -51,3 +51,55 @@ function initSystemLocked(root,id){const p=systemRoot(root,id);mkdir(p);const c=
 export function revisionPath(root,system,kind,id,rev,candidate=false){if(!Object.hasOwn(assetDirs,kind)||!idOk(id)||!Number.isSafeInteger(rev)||rev<1||rev>2147483647)fail('INVALID_ASSET_ID');return safePath(path.join(systemRoot(root,system),...(candidate?['candidates']:[]),assetDirs[kind],id,'r'+rev+'.json'))}
 export function putCandidate(root,system,bytes){return withLock(root,()=>putCandidateLocked(root,system,bytes))}
 function putCandidateLocked(root,system,bytes){const a=validateAsset(parseJson(bytes));if(a.systemId!==system)fail('KNOWLEDGE_CROSS_SYSTEM');initSystemLocked(root,system);const target=revisionPath(root,system,a.kind,a.id,a.revision,a.kind!=='experience'),other=revisionPath(root,system,a.kind,a.id,a.revision,false);for(const p of new Set([target,other]))if(exists(p)&&!readBytes(p).equals(bytes))fail('KNOWLEDGE_REVISION_IMMUTABLE');if(!exists(target)&&!exists(other))writeNew(target,bytes);return {status:'CANDIDATE_STORED',kind:a.kind,id:a.id,revision:a.revision,contentHash:hash(bytes),executionAuthorized:false}}
+
+// M4 immutable local record storage. Reuses the existing writer lock and byte policy.
+export function putLocalRecord(root,system,kind,id,bytes,{exclusive=false}={}){
+ if(!['manifest','report'].includes(kind)||kind==='manifest'&&!/^[a-f0-9]{64}$/.test(id)||kind==='report'&&!idOk(id))fail('INVALID_ASSET_ID');
+ return withLock(root,()=>{
+  requireWorkspace(root);
+  const p=kind==='manifest'?path.join(systemRoot(root,system),'manifests',id+'.json'):path.join(root,'reports',id+'.json');
+  const b=Buffer.from(bytes);const v=parseJson(b);
+  if(kind==='manifest'){validateStructure(v,'candidateManifest');if(v.systemId!==system||v.admissionDigest!==id)fail('KNOWLEDGE_CONFLICT')}
+  else if(v.systemId!==system)fail('KNOWLEDGE_CROSS_SYSTEM');
+  if(exists(p)){if(exclusive)fail('KNOWLEDGE_RECORD_ALREADY_EXISTS');if(!readBytes(p).equals(b))fail('KNOWLEDGE_REVISION_IMMUTABLE')}else writeNew(p,b);
+  return {contentHash:hash(b)};
+ })
+}
+
+// Atomically replace the active pointer only after all immutable bytes exist.
+// Failed writes may leave unreferenced history, never a partially active Catalog.
+export function updateCatalog(root,system,{expectedGeneration,expectedHash,next,refs=[]}){
+ return withLock(root,()=>{
+  const dir=systemRoot(root,system),p=path.join(dir,'catalog.json'),raw=readBytes(p),current=readCatalog(root,system);
+  if(current.generation!==expectedGeneration||hash(raw)!==expectedHash)fail('KNOWLEDGE_CATALOG_CHANGED');
+  validateStructure(next,'catalog');
+  if(next.systemId!==system||next.generation!==current.generation+1)fail('KNOWLEDGE_CONFLICT');
+  const keys=next.active.map(x=>x.kind+':'+x.id);
+  if(new Set(keys).size!==keys.length||new Set(next.verifiedBusinesses.map(x=>x.businessId)).size!==next.verifiedBusinesses.length||next.verifiedBusinesses.some(x=>!next.active.some(y=>y.kind==='business'&&y.id===x.businessId)))fail('KNOWLEDGE_CONFLICT');
+  for(const ref of refs){
+   validateStructure(ref,'contentRef');
+   if(!next.active.some(x=>x.kind===ref.kind&&x.id===ref.id&&x.revision===ref.revision))fail('KNOWLEDGE_CONFLICT');
+   const dst=revisionPath(root,system,ref.kind,ref.id,ref.revision),src=revisionPath(root,system,ref.kind,ref.id,ref.revision,true);
+   const paths=[dst,src].filter(exists);if(!paths.length)fail('KNOWLEDGE_REFERENCE_MISSING');
+   const bytes=readBytes(paths[0]);if(hash(bytes)!==ref.contentHash||paths.some(x=>!readBytes(x).equals(bytes)))fail('KNOWLEDGE_HASH_MISMATCH');
+   const a=validateAsset(parseJson(bytes));if(a.systemId!==system||a.kind!==ref.kind||a.id!==ref.id||a.revision!==ref.revision)fail('KNOWLEDGE_CONFLICT');
+   if(!exists(dst))writeNew(dst,bytes);
+  }
+  // Ensure every active revision has a real stable file, including unchanged references.
+  for(const r of next.active){const a=validateAsset(readJson(revisionPath(root,system,r.kind,r.id,r.revision)));if(a.systemId!==system||a.kind!==r.kind||a.id!==r.id||a.revision!==r.revision)fail('KNOWLEDGE_CONFLICT')}
+  const history=path.join(dir,'catalog-history','g'+current.generation+'.json');
+  if(exists(history)){if(!readBytes(history).equals(raw))fail('KNOWLEDGE_REVISION_IMMUTABLE')}else writeNew(history,raw);
+  const temp=p+'.tmp-'+randomUUID();try{
+   fs.writeFileSync(temp,json(next),{flag:'wx',mode:0o600});
+   const fd=fs.openSync(temp,'r+');try{fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
+   if(!readBytes(p).equals(raw))fail('KNOWLEDGE_CATALOG_CHANGED');
+   fs.renameSync(temp,p);
+  }finally{if(exists(temp))fs.unlinkSync(temp)}
+  return readCatalog(root,system);
+ })
+}
+export function readHistoricalCatalog(root,system,generation){
+ if(!Number.isSafeInteger(generation)||generation<1)fail('INVALID_ARGUMENTS');
+ const c=readJson(path.join(systemRoot(root,system),'catalog-history','g'+generation+'.json'));
+ validateStructure(c,'catalog');if(c.systemId!==system||c.generation!==generation)fail('KNOWLEDGE_CONFLICT');return c;
+}

@@ -127,7 +127,8 @@ test('M1 CLI workspace paths and v2 not executable, legacy inspect digest stays 
  r=run('business-run.mjs',['inspect',systemId,businessId]);assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).digest,orig.digest);
  r=run('business-project.mjs',['knowledge','example']);assert.equal(r.status,0,r.stderr);const sel=JSON.parse(r.stdout).selection;const selectionPath=path.join(dir,'selection.json');fs.writeFileSync(selectionPath,JSON.stringify(sel));
  r=run('business-project.mjs',['knowledge','validate','demo-system','register-a',selectionPath]);assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).executionAuthorized,false);
- r=run('business-project.mjs',['knowledge','promote','demo-system','register-a']);assert.equal(r.status,1);assert.equal(JSON.parse(r.stderr).error,'KNOWLEDGE_EXECUTION_NOT_IMPLEMENTED');
+ // M4 replaces the disabled command with explicit proof-spec admission; the old unproved invocation still fails.
+ r=run('business-project.mjs',['knowledge','promote','demo-system','register-a']);assert.equal(r.status,1);assert.equal(JSON.parse(r.stderr).error,'INVALID_ARGUMENTS');
  r=run('business-run.mjs',['inspect','demo-system','register-a']);assert.equal(r.status,1);assert.equal(JSON.parse(r.stderr).error,'KNOWLEDGE_EXECUTION_NOT_IMPLEMENTED');
  r=run('business-project.mjs',['asset-root']);assert.equal(JSON.parse(r.stdout).root,path.join(ws,'legacy','business-assets','local'));
  r=run('business-project.mjs',['knowledge','template','auth']);assert.equal(JSON.parse(r.stdout).asset.kind,'auth');

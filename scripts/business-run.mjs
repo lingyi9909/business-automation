@@ -5,6 +5,9 @@ import {listAssets,loadAssets,compileAssets,fail} from './business-runtime-asset
 import {inspectAuth,verifyAuth,logoutAuth} from './business-knowledge-auth.mjs';
 import {activeWorkspace,legacyBase,readCatalog,readJson,idOk} from './business-workspace.mjs';
 import {knowledgeList} from './business-knowledge-cli.mjs';
+import {inspectCandidate,loadCandidate} from './business-knowledge-admission.mjs';
+import {inspectStable,executeStable} from './business-knowledge-stability.mjs';
+import {runCandidate,logoutAdmitted} from './business-knowledge-execution.mjs';
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {runBusiness,logoutBusiness} from './business-runtime.mjs';
@@ -24,9 +27,19 @@ async function main(){
   const request=await stdinJson();
   return op==='verify-login'?verifyAuth(w,s,b,spec,request):logoutAuth(w,s,b,spec,request);
  }
+ if(w&&idOk(s)&&idOk(b)&&extra[0]==='--candidate'){
+  if(op==='inspect'&&extra.length===2)return inspectCandidate(w,s,b,readJson(extra[1])).inspection;
+  if(op==='run'&&extra.length===1)return runCandidate(w,s,b,await stdinJson());
+  if(op==='logout'&&extra.length===1){const request=await stdinJson();return logoutAdmitted(w,loadCandidate(w,s,b,request.confirmDigest),request)}
+  fail('INVALID_ARGUMENTS');
+ }
  if(!['inspect','run','logout'].includes(op)||!s||!b||extra.length)fail('INVALID_ARGUMENTS');
  if(!/^[a-z][a-z0-9-]{0,47}$/.test(s)||!/^[a-z][a-z0-9-]{0,47}$/.test(b))fail('INVALID_ASSET_ID');
- if(w&&existsSync(join(w,'systems',s,'catalog.json'))&&readCatalog(w,s).active.some(x=>x.kind==='business'&&x.id===b))fail('KNOWLEDGE_EXECUTION_NOT_IMPLEMENTED');
+ if(w&&existsSync(join(w,'systems',s,'catalog.json'))&&readCatalog(w,s).active.some(x=>x.kind==='business'&&x.id===b)){
+  if(op==='inspect')return inspectStable(w,s,b).inspection;
+  if(op==='run')return executeStable(w,s,b,await stdinJson());
+  if(op==='logout')return logoutAdmitted(w,inspectStable(w,s,b),await stdinJson());
+ }
  const legacy=w?join(w,'legacy'):base;
  if(w&&existsSync(join(w,'systems',s,'candidates','businesses',b))&&!existsSync(join(legacy,'business-assets','local','businesses',b,'manifest.json')))fail('KNOWLEDGE_EXECUTION_NOT_IMPLEMENTED');
  const compiled=compileAssets(loadAssets(legacyBase(base),s,b));
@@ -36,7 +49,7 @@ async function main(){
  const request=await stdinJson();return op==='run'?runBusiness(compiled,request):logoutBusiness(compiled,request);
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- main().then(r=>{console.log(JSON.stringify(r));if(r.status==='STOPPED')process.exitCode=1}).catch(e=>{
+ main().then(r=>{console.log(JSON.stringify(r));if(['STOPPED','UNKNOWN'].includes(r.status))process.exitCode=1}).catch(e=>{
   const c=e.code??e.message;console.error(JSON.stringify({status:'STOPPED',phase:'PRECHECK',executionMode:process.argv[2]==='run'?'DETERMINISTIC':'NOT_APPLICABLE',deterministicStatus:process.argv[2]==='run'?'STOPPED':'NOT_RUN',finalBusinessStatus:'STOPPED',deterministicCliCalls:0,agentCliCalls:0,agentStatus:'NOT_RUN',totalModelCalls:'UNKNOWN',totalElapsedMs:'UNKNOWN',error:typeof c==='string'&&/^[A-Z_]+$/.test(c)?c:'RUNTIME_FAILED',...(typeof e.detail==='string'&&/^[a-zA-Z0-9_.-]{1,120}$/.test(e.detail)?{detail:e.detail}:{}),modelCallsFromProgram:0,submissionAuthorized:false}));process.exitCode=1
  });
 }

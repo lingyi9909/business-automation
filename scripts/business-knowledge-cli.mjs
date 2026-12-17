@@ -1,14 +1,18 @@
-// M1 management CLI. v2 inspection is structural only; never a runtime admission.
+// V2 local knowledge management CLI; runtime admission requires explicit verification.
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {existsSync,readdirSync} from 'node:fs';
-import {initWorkspace,requireWorkspace,workspacePath,workspaceStatus,migrateLegacy,migrateNotes,backupWorkspace,restoreWorkspace,putCandidate,readBytes,readJson,readCatalog,initSystem,activeWorkspace,idOk,assetDirs,revisionPath,hash,safePath} from './business-workspace.mjs';
+import {initWorkspace,requireWorkspace,workspacePath,workspaceStatus,migrateLegacy,migrateNotes,backupWorkspace,restoreWorkspace,putCandidate,readBytes,readJson,readCatalog,readHistoricalCatalog,initSystem,activeWorkspace,idOk,assetDirs,revisionPath,hash,safePath} from './business-workspace.mjs';
 import {compileKnowledge} from './business-knowledge-compile.mjs';
 import {resolveKnowledge,importDraftExample,validateExperience} from './business-knowledge.mjs';
+import {diagnoseFailure,knowledgeDiff} from './business-knowledge-repair.mjs';
+import {knowledgeImpact,promote,revokeEvidence,inspectStable} from './business-knowledge-stability.mjs';
+import {inspectCandidate,storeExplorationReport,sealExplorationReport} from './business-knowledge-admission.mjs';
+import {knowledgeIndex,knowledgeDetail,discoverKnowledge} from './business-knowledge-discovery.mjs';
 import {fail,validateStructure} from './business-knowledge-schema.mjs';
 const base=fileURLToPath(new URL('../',import.meta.url));
 export function knowledgeList(root){
- const out=[];for(const systemId of workspaceStatus(root).systems){const c=readCatalog(root,systemId);for(const r of c.active.filter(x=>x.kind==='business'))out.push({systemId,businessId:r.id,revision:r.revision,schemaVersion:2,source:'stable',readiness:'NOT_ASSESSED',executionAuthorized:false});const p=path.join(root,'systems',systemId,'candidates','businesses');if(existsSync(p))for(const id of readdirSync(safePath(p),{withFileTypes:true}).filter(x=>x.isDirectory()&&idOk(x.name)).map(x=>x.name))for(const f of readdirSync(safePath(path.join(p,id))).filter(x=>/^r[1-9]\d*\.json$/.test(x))){const revision=Number(f.slice(1,-5));const bytes=readBytes(revisionPath(root,systemId,'business',id,revision,true));out.push({systemId,businessId:id,revision,contentHash:hash(bytes),schemaVersion:2,source:'candidate',readiness:'NOT_ASSESSED',executionAuthorized:false})}}
+ const out=[];for(const systemId of workspaceStatus(root).systems){const c=readCatalog(root,systemId);for(const r of c.active.filter(x=>x.kind==='business'))out.push({systemId,businessId:r.id,revision:r.revision,schemaVersion:2,source:'stable',readiness:c.verifiedBusinesses.some(p=>p.businessId===r.id)?'PROOF_PRESENT_NOT_CHECKED':'NOT_ASSESSED',executionAuthorized:false});const p=path.join(root,'systems',systemId,'candidates','businesses');if(existsSync(p))for(const id of readdirSync(safePath(p),{withFileTypes:true}).filter(x=>x.isDirectory()&&idOk(x.name)).map(x=>x.name))for(const f of readdirSync(safePath(path.join(p,id))).filter(x=>/^r[1-9]\d*\.json$/.test(x))){const revision=Number(f.slice(1,-5));if(c.active.some(x=>x.kind==='business'&&x.id===id&&x.revision===revision))continue;const bytes=readBytes(revisionPath(root,systemId,'business',id,revision,true));out.push({systemId,businessId:id,revision,contentHash:hash(bytes),schemaVersion:2,source:'candidate',readiness:'NOT_ASSESSED',executionAuthorized:false})}}
  return out
 }
 export function manage(args,installation=base,env=process.env){
@@ -26,6 +30,21 @@ export function manage(args,installation=base,env=process.env){
   requireWorkspace(root);activeWorkspace(installation,env);
   if(op==='init-system'&&a.length===1)return initSystem(root,a[0]);
   if(op==='catalog'&&a.length===1)return readCatalog(root,a[0]);
+  if(op==='catalog-history'&&a.length===2)return readHistoricalCatalog(root,a[0],Number(a[1]));
+  if(op==='index'&&a.length>=1&&a.length<=4)return knowledgeIndex(root,a[0],{kind:a[1]??'all',offset:Number(a[2]??0),limit:Number(a[3]??50)});
+  if(op==='show'&&(a.length===4||a.length===5))return knowledgeDetail(root,a[0],a[1],a[2],Number(a[3]),a[4]);
+  if(op==='discover'&&(a.length===2||a.length===3))return discoverKnowledge(root,a[0],a[1],a[2]?readJson(a[2]):[]);
+  if(op==='record-exploration'&&a.length===3)return storeExplorationReport(root,a[0],a[1],readBytes(a[2]));
+  if(op==='seal-exploration'&&a.length===2)return sealExplorationReport(root,a[0],a[1]);
+  if(op==='inspect-candidate'&&a.length===3)return inspectCandidate(root,a[0],a[1],readJson(a[2])).inspection;
+  if(op==='impact'&&a.length===2)return knowledgeImpact(root,a[0],readJson(a[1]));
+  if(op==='diagnose'&&a.length===2)return diagnoseFailure(root,a[0],a[1]);
+  if(op==='diff'&&a.length===5)return knowledgeDiff(root,a[0],a[1],a[2],Number(a[3]),Number(a[4]));
+  if(op==='inspect-stable'&&a.length===2)return inspectStable(root,a[0],a[1]).inspection;
+  if(op==='promote'&&a.length===2){if(!existsSync(a[1]))fail('INVALID_ARGUMENTS');return promote(root,a[0],readJson(a[1]))}
+  if(op==='rollback'&&a.length===2){if(!existsSync(a[1]))fail('INVALID_ARGUMENTS');return promote(root,a[0],readJson(a[1]),{rollback:true})}
+  if(op==='revoke-evidence'&&a.length===2)return revokeEvidence(root,a[0],readJson(a[1]));
+
   if(op==='list'&&!a.length)return {status:'KNOWLEDGE_LIST',assets:knowledgeList(root)};
   if(op==='put'&&a.length===2)return putCandidate(root,a[0],readBytes(a[1]));
   if(op==='validate-experience'&&a.length===3)return validateExperience(root,a[0],a[1],Number(a[2]));

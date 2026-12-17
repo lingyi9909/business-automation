@@ -1,6 +1,6 @@
 ---
 name: business-exploration
-description: V0.2.3 无预配置的原生 CLI 自主业务探索及 DRAFT 资产生成。
+description: 原生 CLI 自主业务探索；V2 知识发现及专项候选优先，兼容 V1 草稿。
 ---
 # 首次探索（默认）
 1. 从用户当前对话获取授权测试地址、用户名、密码、固定验证码、业务目标和合成数据要求，缺必要信息才询问。先用 business-run.mjs list 与 business-project.mjs asset-root 检查本地已有系统和业务，区分 V1/候选，不因安装路径变化重新探索；缺少适用证据时仅补充未知环节。自行生成小写字母/数字/连字符的 systemId/businessId（不得含账号或密码），确认现有同系统资产不冲突；无需用户登记 ID、配置文件或 safeButtons。先加载 agent-browser 官方 Skill、business-login；如官方 Skill 不可用，以已安装 CLI 的 help 确认受支持命令，不安装外网工具。
