@@ -28,7 +28,7 @@ function Complex({onClose,branch,driftSignal}){
   setTimeout(()=>{setLinked(fault==='linked-empty'?'':fault==='linked-wrong'?'Wrong name':names[q]);setState('linked')},350)
  };
  const add=()=>{setAdds(n=>n+1);if(fault==='linked-drift')setLinked('Drifted name');if(fault==='row-zero')return;if(fault==='row-close'){onClose();return}
-  setTimeout(()=>setRows(old=>{const next={key:'new-c',identity:'New C',name:fault==='r64-noop'?'New line 0':'',amount:0,new:true,other:'Existing parent',linked:['r64-normal','r64-rerender','r64-transitive-good','r64-final-drift'].includes(fault)?'Initial':fault==='r64-absent'?undefined:'Expected',mid:'Initial mid',settled:['r64-noop','r64-marker','r64-multi-marker'].includes(fault),revision:0,changes:0};if(fault==='row-multi')return [next,{...next,key:'new-d',identity:'New D'},...old];if(fault==='row-duplicate')return [{...next,key:'old-a'},...old];if(fault==='row-old-change')return [next,...old.slice(1)];return [next,...old.slice().reverse().map(r=>fault==='row-old-value'?{...r,name:'changed original'}:r)]}),200)
+  setTimeout(()=>setRows(old=>{const next={key:'new-c',identity:'New C',name:fault==='r64-noop'?'New line 0':'',amount:0,new:true,other:'Existing parent',linked:['r64-normal','r64-rerender','r64-transitive-good','r64-final-drift'].includes(fault)?'Initial':fault==='r64-absent'?undefined:'Expected',mid:'Initial mid',settled:['r64-noop','r64-marker','r64-multi-marker','r64-marker-wrong'].includes(fault),revision:0,changes:0};if(fault==='row-multi')return [next,{...next,key:'new-d',identity:'New D'},...old];if(fault==='row-duplicate')return [{...next,key:'old-a'},...old];if(fault==='row-old-change')return [next,...old.slice(1)];return [next,...old.slice().reverse().map(r=>fault==='row-old-value'?{...r,name:'changed original'}:r)]}),200)
  };
  const update=(key,prop,value)=>{
   setRows(old=>old.map(r=>r.key===key?{...r,[prop]:value,...(rowObserve&&key==='new-c'&&['name','other'].includes(prop)?{settled:false,changes:(r.changes??0)+1,...(fault==='r64-rerender'?{linked:undefined}: {})}:{})}:r));
@@ -38,8 +38,8 @@ function Complex({onClose,branch,driftSignal}){
   if(fault==='r64-stale')return;
   if(fault==='r64-transitive-bad'||fault==='r64-transitive-good')setTimeout(()=>setRows(old=>old.map(r=>r.key===key?{...r,mid:'Expected mid'}:r)),300);
   clearTimeout(timers.current.get(key));
-  const wait=['r64-wrong','r64-multi-noop','r64-transitive-bad'].includes(fault)?2200:900;
-  timers.current.set(key,setTimeout(()=>setRows(old=>old.map(r=>r.key===key?{...r,linked:['r64-wrong','r64-multi-noop','r64-transitive-bad'].includes(fault)?'Wrong after async':'Expected',settled:true,revision:(r.revision??0)+1}:r)),wait));
+  const wait=['r64-wrong','r64-multi-noop','r64-transitive-bad','r64-marker-wrong'].includes(fault)?2200:900;
+  timers.current.set(key,setTimeout(()=>setRows(old=>old.map(r=>r.key===key?{...r,linked:['r64-wrong','r64-multi-noop','r64-transitive-bad','r64-marker-wrong'].includes(fault)?'Wrong after async':'Expected',settled:true,revision:(r.revision??0)+1}:r)),wait));
  };
  return <>
  <Input ref={focusTrap} aria-label="Unrelated focus" value="untouched" readOnly/>{fault==='foreign-popup'&&<Select open={state==='searching'||state==='ready'} options={[{value:'foreign',label:'Foreign'}]}/>}<Form.Item label="Exact code"><Select showSearch labelInValue open={false} filterOption={false} options={[]} value={chosen} searchValue={query} onSearch={q=>{setQuery(fault==='search-mismatch'?'ALTERED':q);setState('searching')}} onInputKeyDown={key}/>{state==='searching'&&<span data-testid="exact-loading">Loading</span>}{state==='ready'&&<span data-testid="exact-ready">Ready</span>}{state==='reject'&&<span data-testid="exact-reject">No match</span>}</Form.Item>

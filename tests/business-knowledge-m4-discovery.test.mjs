@@ -62,3 +62,19 @@ test('M4 CLI discover/index/show, no implicit promotion and unchanged V2 run gat
  }
  const r=run('business-run.mjs',['inspect',sys,biz]);assert.equal(r.status,1);assert.equal(JSON.parse(r.stderr).error,'KNOWLEDGE_EXECUTION_NOT_IMPLEMENTED');
 });
+test('M4 discover reads only bounded public summaries and target revision history',t=>{
+ const {ws}=setup(t);
+ const baseAsset=structuredClone(ex.assets.find(x=>x.kind==='component'));
+ const active=[];
+ for(let i=0;i<51;i++){
+  const a={...baseAsset,id:'bounded-'+String(i).padStart(2,'0'),revision:1};
+  const p=revisionPath(ws,sys,'component',a.id,1);
+  fs.mkdirSync(join(p,'..'),{recursive:true});
+  fs.writeFileSync(p,i===50?'not-json':JSON.stringify(a));
+  active.push({kind:'component',id:a.id,revision:1});
+ }
+ const c=readCatalog(ws,sys);c.active=active;fs.writeFileSync(join(ws,'systems',sys,'catalog.json'),JSON.stringify(c));
+ const r=discoverKnowledge(ws,sys,'no-business');assert.equal(r.activePublicTotal,51);assert.equal(r.activePublic.length,50);
+ assert.equal(r.recommendedMode,'EXPLORE_MISSING');
+ assert.throws(()=>knowledgeDetail(ws,sys,'component','bounded-50',1),code('KNOWLEDGE_JSON_INVALID'));
+});

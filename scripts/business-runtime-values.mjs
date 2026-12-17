@@ -20,3 +20,11 @@ export function valueMatches(actual,expected){
  if(expected.label!==null){const p=splitCodeName(expected.label,expected.codeName);return !!p&&p.code===actualParts.code&&p.name===actualParts.name}
  return true;
 }
+
+// A completion marker must bracket the value read. A false -> true change
+// during the read is not evidence for the earlier value; sample again.
+export function sampleSettledRead(readValue,readMarker){
+ if(!readMarker)return {...readValue(),settled:true,sawUnsettled:false};
+ const before=readMarker(),value=readValue(),after=readMarker();
+ return {...value,settled:before===true&&after===true,sawUnsettled:before!==true||after!==true};
+}

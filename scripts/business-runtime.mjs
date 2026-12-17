@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {fail,normalizeInput} from './business-runtime-assets.mjs';
 import {nativeTransport,NATIVE_OPEN_BUDGET_MS,NATIVE_COMMAND_BUDGET_MS} from './business-runtime-native.mjs';
-import {expectedValue,valueMatches} from './business-runtime-values.mjs';
+import {expectedValue,valueMatches,sampleSettledRead} from './business-runtime-values.mjs';
 import {captchaFailurePresent,sessionExpired} from './business-explore-core.mjs';
 const match=(a,b)=>a.role===b.role&&a.name===b.name;
 const own=(o,k)=>Object.hasOwn(o,k);
@@ -369,14 +369,19 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   let sawDifferent=false,sawUnsettled=false;deadline=end;
   try{for(let i=0;i<300&&clock()<end;i++){
    const now=capture();checkSession(now);if(!pageReady(stage.page))fail('CONTROL_SCOPE_LOST');features(now,stage.page.features);
-   const bound=bindRow(now,stage.page,r),state=readBound(now,bound,true);report.metrics.readbacks++;
+   // Reidentify the same scoped row on every read. In particular, never
+   // combine a pre-completion value with a newly visible completion marker.
+   const fresh=()=>{const x=capture();checkSession(x);if(!pageReady(stage.page))fail('CONTROL_SCOPE_LOST');return {x,b:bindRow(x,stage.page,r)}};
+   const read=()=>{const {x,b}=fresh();report.metrics.readbacks++;return readBound(x,b,true)};
+   const marker=r.settled?()=>{const {x,b}=fresh();return predicate(x,b.settled)}:null;
+   const state=r.settled?sampleSettledRead(read,marker):(()=>{const b=bindRow(now,stage.page,r);report.metrics.readbacks++;return {...readBound(now,b,true),settled:true,sawUnsettled:false}})();
    if(state.state==='PRESENT'&&!state.ok)sawDifferent=true;
-   const settled=bound.settled?predicate(capture(),bound.settled):true;
-   if(bound.settled&&!settled)sawUnsettled=true;
+   const settled=state.settled;
+   if(state.sawUnsettled)sawUnsettled=true;
    // A fresh settled marker can prove completion even if the value stayed
    // unchanged. For multiple actual parents, require this aggregate evidence
    // rather than attributing one observed value transition to every parent.
-   const freshSettled=!!bound.settled&&settled&&(last?.settled===false||sawUnsettled);
+   const freshSettled=!!r.settled&&settled&&(last?.settled===false||sawUnsettled);
    const freshValue=last?.state==='ABSENT'||last?.state==='PRESENT'&&(!last.ok||sawDifferent);
    const evidence=!changed.length?'NO_PARENT_CHANGE':freshSettled?'SETTLED_TRANSITION':changed.length===1&&freshValue?'VALUE_TRANSITION':null;
    if(state.state==='PRESENT'&&state.ok&&settled&&evidence){
@@ -392,8 +397,9 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
   const active=reads.filter(r=>r.observe||own(input.data,r.parameter));if(!active.length)return;
   if(active.some(r=>r.observe||r.rowRef)){
    for(const r of active){const now=capture();checkSession(now);if(!pageReady(page))fail('CONTROL_SCOPE_LOST');features(now,page.features);
-    const b=bindRow(now,page,r);const result=readOne(now,r,page);
-    const ok=result.ok&&(!b.settled||predicate(now,b.settled));report.metrics.readbacks++;
+    const fresh=()=>{const x=capture();checkSession(x);if(!pageReady(page))fail('CONTROL_SCOPE_LOST');return {x,b:bindRow(x,page,r)}};
+    const result=r.settled?sampleSettledRead(()=>{const {x,b}=fresh();return readBound(x,b)},()=>{const {x,b}=fresh();return predicate(x,b.settled)}):{...readOne(now,r,page),settled:true};
+    const ok=result.ok&&result.settled;report.metrics.readbacks++;
     report.fields.push({stage:report.phase,parameter:r.parameter,result:ok?'VERIFIED':'FAILED',final,...(r.observe?{observe:true}:{}),...(r.rowRef?{rowRef:r.rowRef}:{}),...(r.valueRule?.matchMode==='code-name'?{comparison:r.valueRule.codeName.inputPart,mappedLabelVerified:!!r.valueRule.mapping?.find(x=>Object.is(x.input,input.data[r.parameter]))}: {})});
     if(!ok){where=r.parameter;fail(r.observe?'OBSERVATION_VALUE_MISMATCH':'READBACK_MISMATCH')}verifiedFields.add(r.parameter);
    }return

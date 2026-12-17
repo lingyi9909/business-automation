@@ -74,10 +74,12 @@ export function discoverKnowledge(root,system,business,selection=[]){
  for(const r of selection)validateStructure(r,'contentRef');
  check(new Set(selection.map(key)).size===selection.length,'KNOWLEDGE_CONFLICT');
  const c=catalog(root,system);
- const available=(c?.active??[]).map(r=>summary(root,system,r,c)).sort(cmp);
- const drafts=enumerate(root,system,'business').filter(r=>r.id===business).sort(cmp).map(r=>summary(root,system,r,c));
+ const available=c?.active??[];
+ const publicRefs=available.filter(r=>r.kind!=='business').sort(cmp);
+ const drafts=enumerate(root,system,'business').filter(r=>r.id===business).sort(cmp).slice(-20).map(r=>summary(root,system,r,c));
  const chosen=selection.find(r=>r.kind==='business'&&r.id===business);
  const active=available.find(r=>r.kind==='business'&&r.id===business);
+ const proofPresent=!!active&&c.verifiedBusinesses.some(p=>p.businessId===business);
  let closure=null,unresolved=[];
  if(chosen||active){
   try{
@@ -89,15 +91,15 @@ export function discoverKnowledge(root,system,business,selection=[]){
   }
  }else unresolved=[{kind:'business',id:business,code:'BUSINESS_KNOWLEDGE_MISSING'}];
  const assets=closure?.assets??[];
- const reused=assets.filter(r=>available.some(a=>same(a,r)&&a.contentHash===r.contentHash));
+ const reused=assets.filter(r=>available.some(a=>same(a,r))&&hash(readBytes(revisionPath(root,system,r.kind,r.id,r.revision)))===r.contentHash);
  const updated=assets.filter(r=>!reused.some(a=>same(a,r))&&available.some(a=>key(a)===key(r)));
  const discovered=assets.filter(r=>!reused.some(a=>same(a,r))&&!updated.some(a=>same(a,r)));
  // Prior failure/unknown metadata is exposed through a separate paged experience query.
  // Candidate closure classification is a proposed reuse plan, not measured exploration usage.
  return {status:'KNOWLEDGE_DISCOVERY',systemId:system,businessId:business,generation:c?.generation??null,
-  recommendedMode:active?.readiness==='PROOF_PRESENT_NOT_CHECKED'&&!selection.length?'CHECK_STABLE_ADMISSION':chosen?'CHECK_CANDIDATE':'EXPLORE_MISSING',
-  activePublic:available.filter(r=>r.kind!=='business').slice(0,50),
-  activePublicTotal:available.filter(r=>r.kind!=='business').length,businessRevisions:drafts.slice(-20),
+  recommendedMode:proofPresent&&!selection.length?'CHECK_STABLE_ADMISSION':chosen?'CHECK_CANDIDATE':'EXPLORE_MISSING',
+  activePublic:publicRefs.slice(0,50).map(r=>summary(root,system,r,c)),
+  activePublicTotal:publicRefs.length,businessRevisions:drafts,
   closure:closure?{assets,gaps:closure.gaps,contentDigest:closure.contentDigest}:null,
   proposedUsage:{reused,discovered,updated,unresolved},experienceIndexCommand:['knowledge','index',system,'experience'],
   executionAuthorized:false};

@@ -64,7 +64,7 @@ export function validateExplorationReport(r){
  }need(new Set(xs.map(x=>x.id)).size===xs.length,'KNOWLEDGE_EVIDENCE_INVALID')};
  checkResults(r.fieldResults??[],true);checkResults(r.stageResults??[],false);
  if(r.status==='FORM_READY'){
-  need(typeof r.businessId==='string'&&r.login==='VERIFIED'&&r.originalRowsUnchanged===true&&r.listUnchanged===true&&r.usage!==undefined,'KNOWLEDGE_EVIDENCE_INVALID');
+  need(idOk(r.businessId)&&r.login==='VERIFIED'&&r.originalRowsUnchanged===true&&r.listUnchanged===true&&r.usage!==undefined,'KNOWLEDGE_EVIDENCE_INVALID');
   for(const c of r.coverage)if(c.target.kind==='business'){
    need(c.target.id===r.businessId,'KNOWLEDGE_EVIDENCE_INVALID');
    for(const p of c.parts){
@@ -72,7 +72,7 @@ export function validateExplorationReport(r){
     if(p.kind==='stage')need(r.stageResults?.some(x=>x.id===p.id),'KNOWLEDGE_EVIDENCE_INCOMPLETE');
    }
   }
- }else need(typeof r.authId==='string'&&r.coverage.every(c=>c.target.kind==='auth'||c.target.kind==='page'),'KNOWLEDGE_EVIDENCE_INVALID');
+ }else need(idOk(r.authId)&&(r.status==='AUTHENTICATED'?r.login==='VERIFIED':r.logout==='VERIFIED')&&r.coverage.every(c=>c.target.kind==='auth'||c.target.kind==='page'),'KNOWLEDGE_EVIDENCE_INVALID');
  return r
 }
 export function storeExplorationReport(root,system,id,raw){
@@ -129,9 +129,9 @@ function loadEvidence(root,system,ref,catalog){
  need(hash(raw)===d.reportHash,'KNOWLEDGE_HASH_MISMATCH');
  return {d,report:parseJson(raw)}
 }
-function validateExploration(root,system,business,compiled,ref,catalog){
+function validateExploration(root,system,business,compiled,ref,catalog,sourceCache){
  const {d,report:r}=loadEvidence(root,system,ref,catalog);
- need(['EXPLORATION','AGENT'].includes(d.mode),'KNOWLEDGE_EVIDENCE_INVALID');
+ need(['EXPLORATION','AGENT'].includes(d.mode)&&d.planDigest===r.planDigest&&d.observedAt===r.observedAt&&d.coverage.some(x=>eq(x.target,d.subject)),'KNOWLEDGE_EVIDENCE_INVALID');
  need(r.systemId===system&&r.environment==='test'&&r.executionMode===d.mode&&r.submissionAuthorized===false&&r.cliVersion===d.cliVersion&&hex(r.addressHash),'KNOWLEDGE_EVIDENCE_INVALID');
  need(typeof d.componentVersion==='string'&&d.componentVersion===r.componentVersion,'KNOWLEDGE_EVIDENCE_INVALID');
  need(['OPENCODE_AGENT','NATIVE_TEST_DRIVER'].includes(r.provenance)&&Number.isSafeInteger(r.cliCalls)&&r.cliCalls>0,'KNOWLEDGE_EVIDENCE_INVALID');
@@ -147,8 +147,15 @@ function validateExploration(root,system,business,compiled,ref,catalog){
  const publicOnly=d.subject.kind!=='business';
  if(d.coverage.some(x=>x.parts.some(p=>p.kind==='logout')))need(r.status==='LOGGED_OUT'&&d.subject.kind==='auth'&&r.logout==='VERIFIED','KNOWLEDGE_EVIDENCE_INVALID');
  if(r.status==='FORM_READY'){
-  const source=compileKnowledge(root,system,r.businessId,{candidate:true,selection:r.knowledgeSources});
-  need(source.planDigest===r.planDigest&&eq(sortRefs(source.knowledgeSources),sortRefs(r.knowledgeSources)),'KNOWLEDGE_EVIDENCE_INVALID');
+  // Reuse the target compilation only when the complete exact closure matches.
+  // Other historical business closures are checked once per inspection; no
+  // cache survives the command, and every individual evidence/report hash is
+  // still checked by loadEvidence.
+  const sorted=sortRefs(r.knowledgeSources);
+  const cacheKey=canonicalHash({businessId:r.businessId,assets:sorted});
+  let source=r.businessId===business&&eq(sorted,sortRefs(compiled.knowledgeSources))?compiled:sourceCache.get(cacheKey);
+  if(!source){source=compileKnowledge(root,system,r.businessId,{candidate:true,selection:r.knowledgeSources});sourceCache.set(cacheKey,source)}
+  need(source.planDigest===r.planDigest&&eq(sortRefs(source.knowledgeSources),sorted),'KNOWLEDGE_EVIDENCE_INVALID');
  }
  if(publicOnly){
   need(['FORM_READY','AUTHENTICATED','LOGGED_OUT'].includes(r.status),'KNOWLEDGE_EVIDENCE_INVALID');
@@ -162,7 +169,7 @@ function validateExploration(root,system,business,compiled,ref,catalog){
   // Public evidence may be reused only for exact public assets, never business bindings.
   need(d.coverage.every(x=>x.target.kind!=='business'&&x.parts.every(p=>p.kind==='asset'||p.kind==='logout')),'KNOWLEDGE_EVIDENCE_INVALID');
  }else{
-  need(eq(d.subject,bRef)&&r.businessId===business&&r.status==='FORM_READY'&&r.planDigest===compiled.planDigest&&eq(sortRefs(r.knowledgeSources),sortRefs(compiled.knowledgeSources)),'KNOWLEDGE_EVIDENCE_INVALID');
+  need(eq(d.subject,bRef)&&r.businessId===business&&r.status==='FORM_READY'&&(!d.coverage.some(x=>x.parts.some(p=>p.kind==='happy-path'))||r.usage.unresolved.length===0)&&r.planDigest===compiled.planDigest&&eq(sortRefs(r.knowledgeSources),sortRefs(compiled.knowledgeSources)),'KNOWLEDGE_EVIDENCE_INVALID');
  }
  for(const item of d.coverage){
   need(compiled.knowledgeSources.some(x=>eq(x,item.target))&&r.knowledgeSources.some(x=>eq(x,item.target)),'KNOWLEDGE_EVIDENCE_INVALID');
@@ -183,9 +190,9 @@ export function inspectCandidate(root,system,business,spec,{persist=true}={}){
  if(compiled.gaps.length)return {compiled,inspection:{...common,status:'DRAFT',reason:'KNOWLEDGE_GAPS_REQUIRED'}};
  const businessRecord=resolved.records.find(x=>x.kind==='business'&&x.id===business);
  if(!Array.isArray(businessRecord.data.stages)||!businessRecord.data.stages.length)return {compiled,inspection:{...common,status:'DRAFT',reason:'KNOWLEDGE_EXPLICIT_STAGES_REQUIRED'}};
- const covered=new Set(),versions=[],addresses=new Set();
+ const covered=new Set(),versions=[],addresses=new Set(),sourceCache=new Map();
  for(const ref of evidence){
-  const v=validateExploration(root,system,business,compiled,ref,catalog);
+  const v=validateExploration(root,system,business,compiled,ref,catalog,sourceCache);
   for(const x of v.coverage)for(const p of x.parts)covered.add(partKey(x.target,p));
   versions.push({cliVersion:v.cliVersion,componentVersion:v.componentVersion});addresses.add(v.addressHash);
  }

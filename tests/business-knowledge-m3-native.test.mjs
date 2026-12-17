@@ -122,7 +122,7 @@ function rowObservePlan(ex,data,scenario){
  b.fields=b.fields.filter(f=>['line-name','line-amount'].includes(f.id));
  const parent2=['r64-multi-noop','r64-multi-marker'].includes(scenario);
  const transitive=scenario.startsWith('r64-transitive-');
- const marker=['r64-marker','r64-multi-marker','r64-noop'].includes(scenario);
+ const marker=['r64-marker','r64-multi-marker','r64-noop','r64-marker-wrong'].includes(scenario);
  const obs=(id,css,expected,dependsOn,settled=false)=>({id,type:'string',mode:'observe',rowRef:'new-detail',dependsOn,observation:{locator:{css,role:'textbox'},method:'value',expected:{source:'literal',expected},timeoutMs:4500,...(settled?{settled:{locator:{testid:'line-settled'},expected:'visible'}}:{})},verification:{gaps:['synthetic row observation']}});
  const order=['line-name'];
  if(parent2){b.fields.push({...structuredClone(b.fields.find(f=>f.id==='line-name')),id:'line-other',slots:{control:{css:'.line-other',role:'textbox'}}});data['line-other']=scenario==='r64-multi-noop'?'Existing parent':'Changed parent';order.push('line-other')}
@@ -142,6 +142,7 @@ const rowCases=[
  ['r64-rerender',true,'VALUE_TRANSITION','PRESENT',false],
  ['r64-absent',true,'VALUE_TRANSITION','ABSENT',null],
  ['r64-marker',true,'SETTLED_TRANSITION','PRESENT',true],
+ ['r64-marker-wrong',false,null,'PRESENT',true],
  ['r64-noop',true,'NO_PARENT_CHANGE',null,null],
  ['r64-multi-noop',false,null,'PRESENT',true],
  ['r64-multi-marker',true,'SETTLED_TRANSITION','PRESENT',true],
