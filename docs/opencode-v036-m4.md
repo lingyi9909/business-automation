@@ -50,6 +50,10 @@ selection 是精确 contentRef 数组，包含 kind/id/revision/contentHash；�
 - 真实探索记录使用 evidenceClass=AGENT_OBSERVATION、provenance=OPENCODE_AGENT，且必须对应实际本地 Agent 操作及回读。固定原生测试驱动仅可记录 evidenceClass=NATIVE_TEST_DRIVER、provenance=NATIVE_TEST_DRIVER，不得通过正式探索准入。协议测试使用 PROTOCOL_FIXTURE 类型，仅在隔离单元测试直接调用中验证协议，普通 CLI 不提供 protocolOnly 开关。历史未分类经验仍可查询，不能作为正式准入证明。
 - status=FORM_READY（业务）或 AUTHENTICATED/LOGGED_OUT（独立认证）；submissionAuthorized=false。业务须 login=VERIFIED、originalRowsUnchanged=true、listUnchanged=true；独立退出须 logout=VERIFIED。
 - observedAt（ISO 时间）、实际 cliVersion、componentVersion、addressHash（SHA256 对 new URL(address).href 的 UTF-8 字节，不保存明文地址）、planDigest、knowledgeSources（原编译返回精确配置闭包）。
+- 地址摘要可从 stdin 传入已核实的测试入口地址并计算，避免把 URL 当作字段值编码后产生另一份摘要。
+
+  `node --input-type=module -e 'import { readFileSync } from "node:fs"; import { createHash } from "node:crypto"; const href = new URL(readFileSync(0, "utf8").trim()).href; console.log(createHash("sha256").update(href, "utf8").digest("hex"))'`
+
 - cliCalls 为实际原生 CLI 调用次数；modelCalls 与 elapsedMs 无法可靠观测用 UNKNOWN。
 - coverage 为 [{target:精确contentRef,parts:[{kind:asset},{kind:binding,id:字段ID},{kind:stage,id:阶段ID},{kind:happy-path}]}]；仅在实际有观察时声明对应部分。logout 只在实际独立退出报告中覆盖。
 - fieldResults 为 [{id,result:"VERIFIED",method:"value|checked|text|titles|range",stage,cliCall,actualHash,expectedHash}]。stage 为业务知识中的最终回读 stage ID（非编译后 m2- 序号）；cliCall 为真实探索原生 CLI 调用序号，从1开始，batch 计一次。实际值和预期值按契约归一化后分别计算摘要，只有实际匹配才记录。code-name、集合等采用已经验证的比较规则。严禁以预期值替代真实读取值。knowledge compile 的 source 与 readbackMethods 输出供实际探索完成后核对；编译成功不证明实际观察。

@@ -154,3 +154,9 @@ OpenCode 按实际页面新增只读 System state 及其观察阶段，修订后
 | 原生调用记录前 278 条 SHA-256 | 6890bab0b81c207b596cf8748ec9b4659600977c3f7638cb960861c6335455d9 |
 
 [逐字段独立复核记录](evidence/v036-m4/20261218-a-final.json)。当前里程碑为真实 A 探索及候选就绪。确定性 proof、稳定生效、B 和 R67 生命周期仍待验证。
+
+### A 首次正式候选运行
+
+获授权后，原候选在启动浏览器前返回 `KNOWLEDGE_EVIDENCE_ADDRESS_MISMATCH`。核对实际测试入口及原生 URL 记录，发现探索报告计算摘要时包含了 JSON 字符串的引号。保留原报告，将同一入口的规范 URL 按 UTF-8 重新计算摘要，另存为 reg-a-address-3。与 reg-a-expl-2 逐键比对，唯一变化是 addressHash。
+
+新候选 `8f9b65803bd25c21317797b0019779773834cb2ce6ad27b8bf4226a22517ae20` 的计划摘要与原计划一致。正式执行器实际登录并完成 5 个导航阶段，随后在 click-records-tab 的 wait 步骤返回 LOCATOR_AMBIGUOUS。原生调用 168 次，程序耗时 6059 ms，浏览器会话已关闭。诊断指向业务 register-a r6 和页面 registration-list-page r1。此时 Catalog 仍为第 1 代，稳定业务数为 0。[候选尝试与失败报告摘要](evidence/v036-m4/20261218-a-candidate-attempts.json)
