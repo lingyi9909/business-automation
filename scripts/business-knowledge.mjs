@@ -113,7 +113,14 @@ export function resolveKnowledge(root,system,business,{selection=[],candidate=fa
   if(pending)need(st.kind==='wait-row'&&st.addStage===pending.id&&st.dependsOn.includes(pending.id),'KNOWLEDGE_ROW_WAIT_REQUIRED');
   if(['field','batch'].includes(st.kind)){
    const ids=st.kind==='field'?[st.field]:st.fields;distinct(ids);
-   for(const id of ids){const f=get(fields,id);need(!done.has(id)&&f.dependsOn.every(x=>done.has(x))&&same(f.page??d.preparePage,current));if(f.rowRef)need(aliases.has(f.rowRef)&&same(aliases.get(f.rowRef),current),'KNOWLEDGE_ROW_ALIAS_UNBOUND');if(st.kind==='batch')need(f.mode==='write'&&['fill','select','check','uncheck'].includes(comp(f.component).operation)&&!f.wait,'KNOWLEDGE_BATCH_INVALID')}
+   for(const id of ids){
+    const f=get(fields,id);
+    if(done.has(id))fail('KNOWLEDGE_SEMANTIC_INVALID','field-repeated.'+st.id+'.'+id);
+    if(!f.dependsOn.every(dep=>done.has(dep)))fail('KNOWLEDGE_SEMANTIC_INVALID','field-dependency.'+st.id+'.'+id);
+    if(!same(f.page??d.preparePage,current))fail('KNOWLEDGE_SEMANTIC_INVALID','field-page.'+st.id+'.'+id);
+    if(f.rowRef)need(aliases.has(f.rowRef)&&same(aliases.get(f.rowRef),current),'KNOWLEDGE_ROW_ALIAS_UNBOUND');
+    if(st.kind==='batch')need(f.mode==='write'&&['fill','select','check','uncheck'].includes(comp(f.component).operation)&&!f.wait,'KNOWLEDGE_BATCH_INVALID');
+   }
    ids.forEach(x=>done.add(x));
   }else if(st.kind==='click'){safeClick(loc(page(current),st.target));current=st.to??current;marker(current,st.wait)}
   else if(st.kind==='add-row'){const p=page(current);safeClick(loc(p,st.target));need(Object.hasOwn(p.formRows??{},st.rowSet)&&!used.has(st.alias),'KNOWLEDGE_ROW_ALIAS_INVALID');used.add(st.alias);pending=st}

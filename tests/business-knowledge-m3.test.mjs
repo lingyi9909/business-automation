@@ -84,3 +84,11 @@ test('M3 type transport allowlist, bounded flags, native batch and unknown click
   error='unknown native error';assert.throws(()=>tr.invoke(['click','#option'],5000),e=>e.code==='CLI_FAILED'&&!e.nativeClickObstructed);
  }finally{tr.dispose()}
 });
+
+test('candidate validation identifies the field scheduled on the wrong page',t=>{
+ const x=setup(t,ex=>{
+  const name=business(ex).fields.find(f=>f.id==='name');
+  name.page={kind:'page',id:'home'};
+ });
+ assert.throws(()=>x.compile(),{code:'KNOWLEDGE_SEMANTIC_INVALID',detail:'field-page.name.name'});
+});
