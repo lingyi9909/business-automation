@@ -21,7 +21,7 @@ description: M4 按需探索授权测试系统并复用 V2 公共认证、导航
 - 实际证据不足时保留 verification.gaps；不删除未知项、不虚构 VERIFIED、不重新实现认证执行器。
 
 ## 候选保存
-- 使用 `knowledge template auth|navigation|page|component` 单独读取结构样例；示例仅作 Schema 参考，严禁复制示例内容冒充探索。
+- 使用 `knowledge schema authAsset`、`navigationAsset`、`pageAsset` 或 `componentAsset` 查询对应定义，按返回的 $ref 读取下一项。首次探索的安装目录只需通用 Schema 和工具，页面定位及知识内容来自本轮原生交互。
 - 新修订 JSON 保存至 Workspace 外部受控临时工作文件（不含凭证），以 `knowledge put <systemId> <file>` 导入不可变候选。已有修订不覆盖；重复相同字节可安全读取，变更需新 revision。
 - 用 `knowledge show ... <contentHash>` 重读实际字节；将选中的 contentRef 数组保存为 selection JSON，使用 `knowledge validate-asset <systemId> <kind> <id> <selection-file>` 验证公共资产闭包。
 - 最终报告实际 reused/discovered/updated/unresolved（各项精确 ref、适用性观察、缺口）、原生 CLI 次数、模型次数或 UNKNOWN。discover 的 proposedUsage 是建议计划，不是实际操作证据。

@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {initWorkspace,putCandidate,revisionPath,readCatalog,readBytes,hash} from '../scripts/business-workspace.mjs';
+import {manage} from '../scripts/business-knowledge-cli.mjs';
 import {importDraftExample} from '../scripts/business-knowledge.mjs';
 import {knowledgeIndex,knowledgeDetail,discoverKnowledge} from '../scripts/business-knowledge-discovery.mjs';
 const ex=JSON.parse(fs.readFileSync(new URL('../docs/design-v036/workspace-example.json',import.meta.url),'utf8'));
@@ -77,4 +78,18 @@ test('M4 discover reads only bounded public summaries and target revision histor
  const r=discoverKnowledge(ws,sys,'no-business');assert.equal(r.activePublicTotal,51);assert.equal(r.activePublic.length,50);
  assert.equal(r.recommendedMode,'EXPLORE_MISSING');
  assert.throws(()=>knowledgeDetail(ws,sys,'component','bounded-50',1),code('KNOWLEDGE_JSON_INVALID'));
+});
+
+test('M4 empty installation exposes individual schema definitions without a seeded example',t=>{
+ const {ws,dir}=setup(t,false);
+ const installation=join(dir,'installation');
+ fs.mkdirSync(installation);
+ const query=name=>manage(['knowledge','schema',name],installation,{BA_WORKSPACE:ws});
+ const asset=query('businessAsset');
+ assert.equal(asset.status,'KNOWLEDGE_SCHEMA');
+ assert.equal(asset.definition.properties.data.$ref,'#/$defs/businessData');
+ assert.ok(query('businessData').definition.properties.fields);
+ assert.equal(asset.executionAuthorized,false);
+ assert.throws(()=>query('constructor'),code('KNOWLEDGE_SCHEMA_DEFINITION_UNKNOWN'));
+ assert.equal(fs.readdirSync(join(ws,'systems')).length,0);
 });

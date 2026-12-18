@@ -9,7 +9,7 @@ import {diagnoseFailure,knowledgeDiff} from './business-knowledge-repair.mjs';
 import {knowledgeImpact,promote,revokeEvidence,inspectStable} from './business-knowledge-stability.mjs';
 import {inspectCandidate,storeExplorationReport,sealExplorationReport} from './business-knowledge-admission.mjs';
 import {knowledgeIndex,knowledgeDetail,discoverKnowledge} from './business-knowledge-discovery.mjs';
-import {fail,validateStructure} from './business-knowledge-schema.mjs';
+import {fail,schema,validateStructure} from './business-knowledge-schema.mjs';
 const base=fileURLToPath(new URL('../',import.meta.url));
 export function knowledgeList(root){
  const out=[];for(const systemId of workspaceStatus(root).systems){const c=readCatalog(root,systemId);for(const r of c.active.filter(x=>x.kind==='business'))out.push({systemId,businessId:r.id,revision:r.revision,schemaVersion:2,source:'stable',readiness:c.verifiedBusinesses.some(p=>p.businessId===r.id)?'PROOF_PRESENT_NOT_CHECKED':'NOT_ASSESSED',executionAuthorized:false});const p=path.join(root,'systems',systemId,'candidates','businesses');if(existsSync(p))for(const id of readdirSync(safePath(p),{withFileTypes:true}).filter(x=>x.isDirectory()&&idOk(x.name)).map(x=>x.name))for(const f of readdirSync(safePath(path.join(p,id))).filter(x=>/^r[1-9]\d*\.json$/.test(x))){const revision=Number(f.slice(1,-5));if(c.active.some(x=>x.kind==='business'&&x.id===id&&x.revision===revision))continue;const bytes=readBytes(revisionPath(root,systemId,'business',id,revision,true));out.push({systemId,businessId:id,revision,contentHash:hash(bytes),schemaVersion:2,source:'candidate',readiness:'NOT_ASSESSED',executionAuthorized:false})}}
@@ -55,6 +55,11 @@ export function manage(args,installation=base,env=process.env){
   }
   if(op==='validate'&&a.length===3){const input=readJson(a[2]);return resolveKnowledge(root,a[0],a[1],{candidate:true,selection:input})}
   if(op==='validate'&&a.length===2)return resolveKnowledge(root,a[0],a[1]);
+  if(op==='schema'&&a.length===1){
+   const [name]=a;
+   if(!Object.hasOwn(schema.$defs,name))fail('KNOWLEDGE_SCHEMA_DEFINITION_UNKNOWN');
+   return {status:'KNOWLEDGE_SCHEMA',name,definition:schema.$defs[name],executionAuthorized:false};
+  }
   if(op==='template'&&a.length===1){const example=readJson(path.join(installation,'docs','design-v036','workspace-example.json'));const asset=example.assets.find(x=>x.kind===a[0]);if(!asset)fail('INVALID_ASSET_ID');return {status:'DRAFT_TEMPLATE',asset,executionAuthorized:false}}
   if(op==='example'&&!a.length){const example=readJson(path.join(installation,'docs','design-v036','workspace-example.json'));return {status:'EXAMPLE_CANDIDATES_STORED',selection:importDraftExample(root,example),executionAuthorized:false}}
   if(['promote','rollback','run'].includes(op))fail('KNOWLEDGE_EXECUTION_NOT_IMPLEMENTED');

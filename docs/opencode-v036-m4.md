@@ -9,6 +9,8 @@
 - 局部修正：提供 reportRef，加载 business-knowledge-repair；先诊断，只有实际证实知识失效才生成最小新 revision。非知识故障不修改配置。
 - 知识管理：加载 business-knowledge-management，查询候选、历史、proof、影响及显式 promote/rollback/revoke。
 
+在 OpenCode 使用的同一环境检查 `agent-browser --version` 与 `agent-browser skills get core`。0.45.0 的 SKILL.md 是索引。macOS 直接使用原生二进制时，若 core 返回 Skills directory not found，可在本次进程环境中将 `AGENT_BROWSER_SKILLS_DIR` 指向同版本 npm 包的 `agent-browser/skill-data` 目录。将探索 Workspace 放在重启后保留的目录，便于按原始字节复审核验。
+
 ## 2. 本地知识工具
 
 使用项目安装目录，Workspace 仍遵循 BA_WORKSPACE 或既有默认位置，不把真实资产写进 Git。
@@ -19,7 +21,8 @@
 | knowledge discover SYSTEM BUSINESS [SELECTION_FILE] | 目标业务、公共资产、候选闭包和建议复用分类 |
 | knowledge index SYSTEM KIND OFFSET LIMIT | 六类资产分页，默认50、最大100；仅摘要 |
 | knowledge show SYSTEM KIND ID REVISION [HASH] | 精确修订完整内容；哈希/冲突检查 |
-| knowledge template KIND | Schema 样例，仅结构参考 |
+| knowledge schema NAME | 首次探索按名称查询纯 Schema 定义，按 $ref 继续查询。例如 businessAsset、businessData、writeBinding |
+| knowledge template KIND | 兼容旧有的样例查询，空白探索使用 schema |
 | knowledge put SYSTEM FILE | 不可变候选/经验 |
 | knowledge validate SYSTEM BUSINESS SELECTION_FILE | 引用及语义 |
 | knowledge compile SYSTEM BUSINESS SELECTION_FILE | 原编译器、planDigest、实际 stages |
