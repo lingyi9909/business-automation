@@ -160,3 +160,9 @@ OpenCode 按实际页面新增只读 System state 及其观察阶段，修订后
 获授权后，原候选在启动浏览器前返回 `KNOWLEDGE_EVIDENCE_ADDRESS_MISMATCH`。核对实际测试入口及原生 URL 记录，发现探索报告计算摘要时包含了 JSON 字符串的引号。保留原报告，将同一入口的规范 URL 按 UTF-8 重新计算摘要，另存为 reg-a-address-3。与 reg-a-expl-2 逐键比对，唯一变化是 addressHash。
 
 新候选 `8f9b65803bd25c21317797b0019779773834cb2ce6ad27b8bf4226a22517ae20` 的计划摘要与原计划一致。正式执行器实际登录并完成 5 个导航阶段，随后在 click-records-tab 的 wait 步骤返回 LOCATOR_AMBIGUOUS。原生调用 168 次，程序耗时 6059 ms，浏览器会话已关闭。诊断指向业务 register-a r6 和页面 registration-list-page r1。此时 Catalog 仍为第 1 代，稳定业务数为 0。[候选尝试与失败报告摘要](evidence/v036-m4/20261218-a-candidate-attempts.json)
+
+### 活动页签局部修订及复验
+
+真实 OpenCode 观察第 325–328 次原生调用确认两个 Open table 同名按钮，仅一个位于活动页签且可用。registration-list-page r2 给 open-table 与 add-record 两个定位增加活动 tabpanel 作用域。独立 diff 仅这两处和修订号变化。模型重新填写后，原生第 374–391 次回读 11 个字段、两条原明细、列表值以及列表和明细的行数，18/18 经独立比对通过。[逐次回读摘要](evidence/v036-m4/20261218-a-list-repair.json)
+
+修订候选 d30b7746ee866aa651aaae7b8d4d33fdfded5d628dd13c067a18421ecca740ab 的正式运行完成 14/20 个阶段，经过原先出错的表格入口、日期、Exact code、两项只读观察和 Active code。Owner code 动作返回 DROPDOWN_FOREIGN_OPEN，原生调用 691 次。程序保留原失败报告，关闭专用会话。研发未执行生效。默认环境回归 505 项，364 通过、0 失败、141 默认跳过。首次回归继承探索 BA_WORKSPACE，导致两个使用自带 V1 安装目录的 CLI 用例失败，移除该变量后复跑通过。

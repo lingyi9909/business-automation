@@ -1,0 +1,154 @@
+{
+  "session": "ses_d78e5e55effeahuw0EBCRFEIxT",
+  "checks": [
+    {
+      "field": "name",
+      "call": 374,
+      "method": "value",
+      "actualTextHash": "070893ce432d240322a62fd1d013baa466b373f1aaf4c914181f42880ce16e47",
+      "expectedTextHash": "070893ce432d240322a62fd1d013baa466b373f1aaf4c914181f42880ce16e47",
+      "expectedTypedHash": "2394b3a2f7defe9a25174b7c68a2e0fd86d6003a86528a17b40ed6eeb1cd8720"
+    },
+    {
+      "field": "amount",
+      "call": 375,
+      "method": "value",
+      "actualTextHash": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
+      "expectedTextHash": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
+      "expectedTypedHash": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b"
+    },
+    {
+      "field": "exact-code",
+      "call": 376,
+      "method": "text",
+      "actualTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedTypedHash": "4f1cd46e4fdbc8841e46fe65a104306ae811b6b6f5370511772a449a874e1f41"
+    },
+    {
+      "field": "linked-name",
+      "call": 377,
+      "method": "value",
+      "actualTextHash": "1bfc56a939894e294bf9a933d0e7522ccb240cd371f0a4003a879cde123a39d7",
+      "expectedTextHash": "1bfc56a939894e294bf9a933d0e7522ccb240cd371f0a4003a879cde123a39d7",
+      "expectedTypedHash": "7b467b7f304ce872f02b905f2daa994cec247f4c6c65bb4c4c1bc2ab1f47ab94"
+    },
+    {
+      "field": "system-state",
+      "call": 378,
+      "method": "value",
+      "actualTextHash": "37932e60421e3a9bd6469ab243536a06c3408ad26cb9389c4a31cc93f541ae4a",
+      "expectedTextHash": "37932e60421e3a9bd6469ab243536a06c3408ad26cb9389c4a31cc93f541ae4a",
+      "expectedTypedHash": "61d50d98eb04876fb0d8530c7600bfd8f1c6c8d72b2dd09b408f0ab34dae21a0"
+    },
+    {
+      "field": "active-code",
+      "call": 379,
+      "method": "text",
+      "actualTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedTypedHash": "4f1cd46e4fdbc8841e46fe65a104306ae811b6b6f5370511772a449a874e1f41"
+    },
+    {
+      "field": "owner-code",
+      "call": 380,
+      "method": "text",
+      "actualTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedTypedHash": "4f1cd46e4fdbc8841e46fe65a104306ae811b6b6f5370511772a449a874e1f41"
+    },
+    {
+      "field": "date",
+      "call": 381,
+      "method": "value",
+      "actualTextHash": "56bb7ffbcf7166a971665f1e429da08dc802e469ea42971499c7702a53ca285e",
+      "expectedTextHash": "56bb7ffbcf7166a971665f1e429da08dc802e469ea42971499c7702a53ca285e",
+      "expectedTypedHash": "ff883158e65e5b0a81c0913f90cbee1bc8f2ae3f181fe7f615e81a77ce3033d8"
+    },
+    {
+      "field": "enabled",
+      "call": 382,
+      "method": "checked",
+      "actualTextHash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "expectedTextHash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "expectedTypedHash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "field": "line-name",
+      "call": 383,
+      "method": "value",
+      "actualTextHash": "f903679bba6ec594ec610daea3878ae272710962dad94bd9c10d637d89f60782",
+      "expectedTextHash": "f903679bba6ec594ec610daea3878ae272710962dad94bd9c10d637d89f60782",
+      "expectedTypedHash": "100c0cfd08b80e02698119592c9cf6c794ba55def2539627525db4bc022a1430"
+    },
+    {
+      "field": "line-amount",
+      "call": 384,
+      "method": "value",
+      "actualTextHash": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+      "expectedTextHash": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+      "expectedTypedHash": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103"
+    },
+    {
+      "field": "old-a-name",
+      "call": 385,
+      "method": "value",
+      "actualTextHash": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+      "expectedTextHash": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+      "expectedTypedHash": "bd9161457b3f96c826984c2f529c134c34435aaa3e0f199e2fea43dc53a0fe9f"
+    },
+    {
+      "field": "old-a-amount",
+      "call": 386,
+      "method": "value",
+      "actualTextHash": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+      "expectedTextHash": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+      "expectedTypedHash": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+    },
+    {
+      "field": "old-b-name",
+      "call": 387,
+      "method": "value",
+      "actualTextHash": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+      "expectedTextHash": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+      "expectedTypedHash": "aa5ca5a017eb02232ff6da07991a5589d62e0553e8b36dc3430cddc0d0596486"
+    },
+    {
+      "field": "old-b-amount",
+      "call": 388,
+      "method": "value",
+      "actualTextHash": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+      "expectedTextHash": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+      "expectedTypedHash": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09"
+    },
+    {
+      "field": "list-value",
+      "call": 389,
+      "method": "value",
+      "actualTextHash": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+      "expectedTextHash": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+      "expectedTypedHash": "bfc19f450742610175dacdd4837e299b34ad0a45cc544afefe8bc7ce51d42da6"
+    },
+    {
+      "field": "row-count",
+      "call": 390,
+      "method": "count",
+      "actualTextHash": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+      "expectedTextHash": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+      "expectedTypedHash": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+    },
+    {
+      "field": "detail-row-count",
+      "call": 391,
+      "method": "count",
+      "actualTextHash": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+      "expectedTextHash": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+      "expectedTypedHash": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+    }
+  ],
+  "ledgerPrefix": 391,
+  "ledgerSha256": "3361342081f50b875a07bb521548ae8880f68d96b1b86291634af7086d2d0797",
+  "planDigest": "0d77f81647debad8e0fa8d13682e9fad2d3ee89075bdac6620d237392c7f8b8f",
+  "reportHash": "df68579f1c77fb3dd68231deebb3937b297ce5a224e3bdc5adf0269883af29c7",
+  "reportRef": "reg-a-expl-3"
+}

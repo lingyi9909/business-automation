@@ -5,7 +5,7 @@ description: M4 V2 业务专项首次探索、字段绑定、候选资产及编�
 # V2 业务专项探索
 
 1. 读取用户指定的测试系统、业务、合成输入及授权；已提供信息不重复询问。加载 business-system-exploration，执行 knowledge discover，按需读取精确公共修订；已有稳定证明指针时不得默认重新探索，先检查正式准入能力。若普通 inspect 通过稳定准入，转 business-execution，不再探索。
-2. 直接使用 agent-browser 原生 CLI，复用已有认证及导航，到实际业务页面。验证目标容器（列表、Drawer、Modal 等）和实际页面特征，不在全页猜测同名控件。只用合成测试数据，不做持久化业务动作。
+2. 直接使用 agent-browser 原生 CLI，复用已有认证及导航，到实际业务页面。验证目标容器（列表、Drawer、Modal 等）和实际页面特征，不在全页猜测同名控件。只用合成测试数据，不做持久化业务动作。同名控件可能同时留在活动和隐藏的页签内。把一次点击写成知识前，在动作发生时的页面核对点击目标，并在动作后的页面另行核对等待目标。使用原生 snapshot 和 get count 验证作用域及控件唯一性。
 3. 对每个未知字段确认类型、必填、格式、约束、作用域、唯一 locator、实际读写方式。复用公共 recipe 的 slots，通过业务 binding 表达差异；必须实际验证当前 binding，不能借用其他业务的成功结论。
 4. 对动态下拉，根据实际页面行为验证 Type-Enter、active-exact、unique-exact-active-owner、verified-exact-input、click-then-keyboard 或 click。验证编码—名称复合值、活动选项归属、关闭与回读；不能猜测 Enter 已确认。虚拟列表遮挡按 M3 已验证策略处理。
 5. 只读联动使用 observe，预期 literal/input/mapped，按实际父依赖（直接、多个及传递）验证新值及 settled marker；旧值暂存不能作为完成证据。确认动态新增行唯一身份、row alias、wait-row 和行内回读；保护原有行、非目标列表。能力不支持则留 gaps，不修改执行器、不注入 JS。
