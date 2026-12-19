@@ -176,3 +176,5 @@ OpenCode 按实际页面新增只读 System state 及其观察阶段，修订后
 首轮稳定测试中，第二次运行在 Owner code 返回 DROPDOWN_FOCUS_LOST，程序关闭专用会话。保留该原始失败记录，并在后续测试加入只读焦点诊断。焦点失败发生在不同控件；目前未确认唯一原因。见[真实候选、Catalog 及稳定运行证据](evidence/v036-m4/20261219-a-lifecycle.json)。
 
 此后在同一生效摘要下，新建会话串行连续三次达到 STABLE_RUN_VERIFIED。每次 20/20 阶段、11/11 最终字段、7/7 独立保护项，程序内部模型调用 0、Agent 接管 0。三次原生调用分别为 1463、1491、1463。[原始脱敏报告、经验、Manifest、Catalog 快照及校验清单](evidence/v036-m4/20261219-a-runtime-evidence.zip)。
+
+在实际第 2 代 Workspace 的字节副本上，将此前真实停止的确定性 proof 送入正式 promote。返回 KNOWLEDGE_PROOF_INVALID，操作前后 Catalog SHA-256 一致。随后通过 revoke-evidence 撤销 register-a 的真实业务探索 evidence，第 3 代的候选和稳定 inspect/run 四个入口全部返回 KNOWLEDGE_EVIDENCE_REVOKED，确定性 CLI 调用均为 0，原报告和经验字节摘要仍相同。正在进行 B 探索的源 Workspace 保持第 2 代。[失败 proof 及撤销实测](evidence/v036-m4/20261219-a-negative-management.json)
