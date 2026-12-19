@@ -1,0 +1,1041 @@
+{
+  "business": "register-a",
+  "explorationReport": "a-select-repair",
+  "explorationReportHash": "95fea61dd1a24d21386aa189d03477c491869215233e6dce43bf425138ed82d6",
+  "actualReads": {
+    "openCodeSession": "ses_d77b0c453ffedEuYbDVPOOI3K7",
+    "precedingReport": "reg-a-expl-3",
+    "checks": [
+      {
+        "field": "name",
+        "method": "value",
+        "call": 470,
+        "actualTextHash": "070893ce432d240322a62fd1d013baa466b373f1aaf4c914181f42880ce16e47",
+        "expectedTextHash": "070893ce432d240322a62fd1d013baa466b373f1aaf4c914181f42880ce16e47"
+      },
+      {
+        "field": "amount",
+        "method": "value",
+        "call": 471,
+        "actualTextHash": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
+        "expectedTextHash": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b"
+      },
+      {
+        "field": "exact-code",
+        "method": "text",
+        "call": 472,
+        "actualTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+        "expectedTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8"
+      },
+      {
+        "field": "linked-name",
+        "method": "value",
+        "call": 473,
+        "actualTextHash": "1bfc56a939894e294bf9a933d0e7522ccb240cd371f0a4003a879cde123a39d7",
+        "expectedTextHash": "1bfc56a939894e294bf9a933d0e7522ccb240cd371f0a4003a879cde123a39d7"
+      },
+      {
+        "field": "system-state",
+        "method": "value",
+        "call": 474,
+        "actualTextHash": "37932e60421e3a9bd6469ab243536a06c3408ad26cb9389c4a31cc93f541ae4a",
+        "expectedTextHash": "37932e60421e3a9bd6469ab243536a06c3408ad26cb9389c4a31cc93f541ae4a"
+      },
+      {
+        "field": "active-code",
+        "method": "text",
+        "call": 475,
+        "actualTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+        "expectedTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8"
+      },
+      {
+        "field": "owner-code",
+        "method": "text",
+        "call": 476,
+        "actualTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+        "expectedTextHash": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8"
+      },
+      {
+        "field": "date",
+        "method": "value",
+        "call": 477,
+        "actualTextHash": "56bb7ffbcf7166a971665f1e429da08dc802e469ea42971499c7702a53ca285e",
+        "expectedTextHash": "56bb7ffbcf7166a971665f1e429da08dc802e469ea42971499c7702a53ca285e"
+      },
+      {
+        "field": "enabled",
+        "method": "checked",
+        "call": 478,
+        "actualTextHash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+        "expectedTextHash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+      },
+      {
+        "field": "line-name",
+        "method": "value",
+        "call": 479,
+        "actualTextHash": "f903679bba6ec594ec610daea3878ae272710962dad94bd9c10d637d89f60782",
+        "expectedTextHash": "f903679bba6ec594ec610daea3878ae272710962dad94bd9c10d637d89f60782"
+      },
+      {
+        "field": "line-amount",
+        "method": "value",
+        "call": 480,
+        "actualTextHash": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+        "expectedTextHash": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103"
+      },
+      {
+        "field": "old-a-name",
+        "method": "value",
+        "call": 484,
+        "actualTextHash": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+        "expectedTextHash": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369"
+      },
+      {
+        "field": "old-a-amount",
+        "method": "value",
+        "call": 485,
+        "actualTextHash": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+        "expectedTextHash": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+      },
+      {
+        "field": "old-b-name",
+        "method": "value",
+        "call": 486,
+        "actualTextHash": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+        "expectedTextHash": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad"
+      },
+      {
+        "field": "old-b-amount",
+        "method": "value",
+        "call": 487,
+        "actualTextHash": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+        "expectedTextHash": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09"
+      },
+      {
+        "field": "list-value",
+        "method": "value",
+        "call": 489,
+        "actualTextHash": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+        "expectedTextHash": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de"
+      },
+      {
+        "field": "row-count",
+        "method": "count",
+        "call": 498,
+        "actualTextHash": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+        "expectedTextHash": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+      },
+      {
+        "field": "detail-count",
+        "method": "count",
+        "call": 497,
+        "actualTextHash": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+        "expectedTextHash": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+      }
+    ],
+    "visibleCounts": [
+      {
+        "call": 427,
+        "count": 0
+      },
+      {
+        "call": 433,
+        "count": 1
+      },
+      {
+        "call": 442,
+        "count": 0
+      },
+      {
+        "call": 447,
+        "count": 1
+      },
+      {
+        "call": 502,
+        "count": 0
+      }
+    ]
+  },
+  "candidateSpec": {
+    "selection": [
+      {
+        "kind": "auth",
+        "id": "lab-login",
+        "revision": 1,
+        "contentHash": "222700215975608c72fa1fb867203d57cb6ba631e608372183a7f0397c970c55"
+      },
+      {
+        "kind": "business",
+        "id": "register-a",
+        "revision": 6,
+        "contentHash": "66006c171c2701a117fccafe47019d982075830486223673eea37cd9314cc4c1"
+      },
+      {
+        "kind": "component",
+        "id": "checkbox-toggle",
+        "revision": 1,
+        "contentHash": "271d3b4ff9e27e619f6adcd43b11c2ae9009beaa114b15ceff84945c529618cb"
+      },
+      {
+        "kind": "component",
+        "id": "code-name-select",
+        "revision": 1,
+        "contentHash": "ff10e686860a47068d998388c3eaf89efcc8d0f1c5be65bb4ea67cba2be5a980"
+      },
+      {
+        "kind": "component",
+        "id": "date-picker-input",
+        "revision": 1,
+        "contentHash": "4ad6fdb3dfb64bad72db9b82f29e774209223de680328a3151e96038828ace65"
+      },
+      {
+        "kind": "component",
+        "id": "number-input",
+        "revision": 1,
+        "contentHash": "b9fe243fea46695947a1197157aa5d5bf641a9bfe7b15888433b5910e28a875b"
+      },
+      {
+        "kind": "component",
+        "id": "option-select",
+        "revision": 3,
+        "contentHash": "1c50474b1c322eb1f8dea01e3189b3c2e614d772955a081c439832e3cea67845"
+      },
+      {
+        "kind": "component",
+        "id": "text-input",
+        "revision": 1,
+        "contentHash": "afd25bc32548c9bf4dddc24fa456ed246a1e4a88d5a68cc4e9042dbcf699b357"
+      },
+      {
+        "kind": "navigation",
+        "id": "lab-nav-register",
+        "revision": 3,
+        "contentHash": "5a7b2dc8697a682c98ca09e605f139d65f7e0c5ad24095dd4da05de255f35484"
+      },
+      {
+        "kind": "page",
+        "id": "business-center-page",
+        "revision": 1,
+        "contentHash": "800b00fc49557214fbc5c4834841cde5ebe14ecd448ab6ac1e5ac54b6640780d"
+      },
+      {
+        "kind": "page",
+        "id": "home-page",
+        "revision": 1,
+        "contentHash": "0997aadf7f3991ee6ea169339db0ceba0ea6fef234c2deec3ec8f77256eb3b9a"
+      },
+      {
+        "kind": "page",
+        "id": "login-page",
+        "revision": 1,
+        "contentHash": "e112a4617eafb2398f2f78af33ef53c2aa8e66920c9d1d57378a77c9a3dfce60"
+      },
+      {
+        "kind": "page",
+        "id": "prepare-form-page",
+        "revision": 1,
+        "contentHash": "e80ed0c10cec0777ace3b1c50cfbea9053f4b7365c2ec3ed9ac969b8fabc7f3d"
+      },
+      {
+        "kind": "page",
+        "id": "registration-list-page",
+        "revision": 2,
+        "contentHash": "28c08d65a1de00442719c859e3fd5cb6465f26cd3a6840c8e56604db18ac35cc"
+      }
+    ],
+    "evidence": [
+      {
+        "kind": "experience",
+        "id": "ev-6bdad20373ae385783c533791ce3d06b3fa2",
+        "revision": 1,
+        "contentHash": "7d87a31f765d0702e4f19f14ede9f83c67eb49b22c04b854d1091f32b33b37f6"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-b4225c86de27969bd4d4dfa2eef1eef24b9e",
+        "revision": 1,
+        "contentHash": "8a7f8aabf774bd45d1fe5b0b6c3334c46dc015caac416279d86685377b28199f"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-dfe3af343334f72c66964f2d4d8fdebc964d",
+        "revision": 1,
+        "contentHash": "8a0b152191b72cce74a73bc82f93683bbfbf9d7dde24afca7c2e027f70839e5a"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-d6f9a21f1bf113e31c0fb286296d0ec32531",
+        "revision": 1,
+        "contentHash": "090ecb33a0f836e60b50fb74758323c6fb4f4bcf26a61b76271094ec5ab06ece"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-f2b31459cd40659495de07ad222c67570539",
+        "revision": 1,
+        "contentHash": "9437e0edb60b3ea4fc047c735a99c3fff99a6773d111b0d8ccddf9c658dd8092"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-1609233465a5cc0c4fdfaa0c5558667d752c",
+        "revision": 1,
+        "contentHash": "3f9d2794ff77036f4a7da4b49a2f4a74ec5b58f99ea30c9d30c5f0e2d51f2755"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-aa568f54677fc0004be3327e3556a1ea6d15",
+        "revision": 1,
+        "contentHash": "4805a1e80fbee5e767e6031162492bc45e16e4793030800f59b39a0b7908ba62"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-e8afa84bbb4c08dd486759e4bd40d5eef64f",
+        "revision": 1,
+        "contentHash": "03aab54e4eacbc00f7f45086c23144cb9d9c42944bb124b55c16fdcc99a33b97"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-c117c3b0d52df538a81d2448e109b5798c20",
+        "revision": 1,
+        "contentHash": "88a4ad85d41c2ac0dc752bbbe54b05c1ab7d67c38f6dd165d8d2e0a4fb4c5190"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-9834e61f9ede3fee0329af00fb5ea65ac30a",
+        "revision": 1,
+        "contentHash": "3808d5146ba02841381ebbbc95c9e1e270f9763b231f50be31ff767432e3dd1b"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-cbf1117b9f1e431056eabb470b79e132f95b",
+        "revision": 1,
+        "contentHash": "546c506cbe4814765e86cb85920d9149e1cdeaf57fbabf723fd293d87a35a8e3"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-fd9d0d3770f5cceb36cc04311733b6b4c481",
+        "revision": 1,
+        "contentHash": "cc3d61152dfaa760dd74365e940a0549d41d7d09919696b2ce6915dc846a7858"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-ce1bd7bd0db998fdf61fa8d8725d7fb67ae8",
+        "revision": 1,
+        "contentHash": "674ac5e5cb1b7ee1cf662e77d887d1467593f18f7e536d5820d40fdd4ab5402a"
+      },
+      {
+        "kind": "experience",
+        "id": "ev-a9c4670c52bb1043f413332260fc5c049bcd",
+        "revision": 1,
+        "contentHash": "585bf14f85785f235ed2476037d12d1f81da6ffe118378bea4450e55d8e8eee8"
+      }
+    ]
+  },
+  "promotion": {
+    "impact": {
+      "status": "KNOWLEDGE_IMPACT",
+      "systemId": "lab",
+      "generation": 1,
+      "changed": [
+        {
+          "kind": "auth",
+          "id": "lab-login",
+          "revision": 1,
+          "contentHash": "222700215975608c72fa1fb867203d57cb6ba631e608372183a7f0397c970c55"
+        },
+        {
+          "kind": "business",
+          "id": "register-a",
+          "revision": 6,
+          "contentHash": "66006c171c2701a117fccafe47019d982075830486223673eea37cd9314cc4c1"
+        },
+        {
+          "kind": "component",
+          "id": "checkbox-toggle",
+          "revision": 1,
+          "contentHash": "271d3b4ff9e27e619f6adcd43b11c2ae9009beaa114b15ceff84945c529618cb"
+        },
+        {
+          "kind": "component",
+          "id": "code-name-select",
+          "revision": 1,
+          "contentHash": "ff10e686860a47068d998388c3eaf89efcc8d0f1c5be65bb4ea67cba2be5a980"
+        },
+        {
+          "kind": "component",
+          "id": "date-picker-input",
+          "revision": 1,
+          "contentHash": "4ad6fdb3dfb64bad72db9b82f29e774209223de680328a3151e96038828ace65"
+        },
+        {
+          "kind": "component",
+          "id": "number-input",
+          "revision": 1,
+          "contentHash": "b9fe243fea46695947a1197157aa5d5bf641a9bfe7b15888433b5910e28a875b"
+        },
+        {
+          "kind": "component",
+          "id": "option-select",
+          "revision": 3,
+          "contentHash": "1c50474b1c322eb1f8dea01e3189b3c2e614d772955a081c439832e3cea67845"
+        },
+        {
+          "kind": "component",
+          "id": "text-input",
+          "revision": 1,
+          "contentHash": "afd25bc32548c9bf4dddc24fa456ed246a1e4a88d5a68cc4e9042dbcf699b357"
+        },
+        {
+          "kind": "navigation",
+          "id": "lab-nav-register",
+          "revision": 3,
+          "contentHash": "5a7b2dc8697a682c98ca09e605f139d65f7e0c5ad24095dd4da05de255f35484"
+        },
+        {
+          "kind": "page",
+          "id": "business-center-page",
+          "revision": 1,
+          "contentHash": "800b00fc49557214fbc5c4834841cde5ebe14ecd448ab6ac1e5ac54b6640780d"
+        },
+        {
+          "kind": "page",
+          "id": "home-page",
+          "revision": 1,
+          "contentHash": "0997aadf7f3991ee6ea169339db0ceba0ea6fef234c2deec3ec8f77256eb3b9a"
+        },
+        {
+          "kind": "page",
+          "id": "login-page",
+          "revision": 1,
+          "contentHash": "e112a4617eafb2398f2f78af33ef53c2aa8e66920c9d1d57378a77c9a3dfce60"
+        },
+        {
+          "kind": "page",
+          "id": "prepare-form-page",
+          "revision": 1,
+          "contentHash": "e80ed0c10cec0777ace3b1c50cfbea9053f4b7365c2ec3ed9ac969b8fabc7f3d"
+        },
+        {
+          "kind": "page",
+          "id": "registration-list-page",
+          "revision": 2,
+          "contentHash": "28c08d65a1de00442719c859e3fd5cb6465f26cd3a6840c8e56604db18ac35cc"
+        }
+      ],
+      "impacted": [],
+      "executionAuthorized": false
+    },
+    "promotion": {
+      "status": "KNOWLEDGE_PROMOTED",
+      "systemId": "lab",
+      "generation": 2,
+      "businesses": [
+        "register-a"
+      ],
+      "impacted": [],
+      "executionAuthorized": false
+    }
+  },
+  "promotionSpec": {
+    "generation": 1,
+    "proofs": [
+      {
+        "businessId": "register-a",
+        "admissionDigest": "80a5fb0c46334abe8c140164d252c46226a0bd34e57846f9ee983d33eb4d18b9",
+        "proof": {
+          "kind": "experience",
+          "id": "ba-run-3d99fd5c-8ece-4425-9a68-ce75034838e9",
+          "revision": 1,
+          "contentHash": "4aad777c29deaee459cc55d15ff92c04e6eec7af4013b023296f28209dd85318"
+        }
+      }
+    ]
+  },
+  "runs": [
+    {
+      "attempt": "a-option-r3-check2",
+      "status": "STOPPED",
+      "admissionStatus": "FAILED",
+      "reportRef": "ba-run-41b7391e-781f-4d9c-85a2-61364f8aa5f8",
+      "reportHash": "8b23abf41a7236df7dac2afa048dba1d594d606830d4a646f112c72f995a739a",
+      "proof": {
+        "kind": "experience",
+        "id": "ba-run-41b7391e-781f-4d9c-85a2-61364f8aa5f8",
+        "revision": 1,
+        "contentHash": "4785ae76aebd6fe4b284a52320b14f59fc2d2ce709dec52774113bdde92ebdbe"
+      },
+      "admissionDigest": "80a5fb0c46334abe8c140164d252c46226a0bd34e57846f9ee983d33eb4d18b9",
+      "planDigest": "f8a6e1aa94a266507251ad1b996b39bb25b6d8b179f0dc88315d452995e85617",
+      "failedStep": {
+        "phase": "m2-028",
+        "step": "actions",
+        "code": "DROPDOWN_FOCUS_LOST"
+      },
+      "modelCallsFromProgram": 0,
+      "agentCliCalls": 0,
+      "submissionAuthorized": false,
+      "session": "ba-run-41b7391e-781f-4d9c-85a2-61364f8aa5f8",
+      "cli": 326,
+      "stages": 10,
+      "fields": 0,
+      "programElapsedMs": 7868,
+      "evidenceClass": "DETERMINISTIC_RUNTIME",
+      "generation": 1,
+      "mode": "DETERMINISTIC",
+      "candidate": true
+    },
+    {
+      "attempt": "a-option-r3-check3",
+      "status": "FORM_READY",
+      "admissionStatus": "DETERMINISTIC_VERIFIED",
+      "reportRef": "ba-run-3d99fd5c-8ece-4425-9a68-ce75034838e9",
+      "reportHash": "d605115a2836649f0b6fe1f3b80cb035f6dd41005e5beb5b486b9aeec67f0150",
+      "proof": {
+        "kind": "experience",
+        "id": "ba-run-3d99fd5c-8ece-4425-9a68-ce75034838e9",
+        "revision": 1,
+        "contentHash": "4aad777c29deaee459cc55d15ff92c04e6eec7af4013b023296f28209dd85318"
+      },
+      "admissionDigest": "80a5fb0c46334abe8c140164d252c46226a0bd34e57846f9ee983d33eb4d18b9",
+      "planDigest": "f8a6e1aa94a266507251ad1b996b39bb25b6d8b179f0dc88315d452995e85617",
+      "failedStep": null,
+      "modelCallsFromProgram": 0,
+      "agentCliCalls": 0,
+      "submissionAuthorized": false,
+      "session": "ba-run-3d99fd5c-8ece-4425-9a68-ce75034838e9",
+      "cli": 1463,
+      "stages": 20,
+      "fields": 11,
+      "originalRowsVerified": 1,
+      "programElapsedMs": 19292,
+      "evidenceClass": "DETERMINISTIC_RUNTIME",
+      "generation": 1,
+      "mode": "DETERMINISTIC",
+      "candidate": true,
+      "independentProtection": [
+        {
+          "field": "old-a-name",
+          "method": "value",
+          "rc": 0,
+          "expected": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "actual": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "match": true
+        },
+        {
+          "field": "old-a-amount",
+          "method": "value",
+          "rc": 0,
+          "expected": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "actual": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "match": true
+        },
+        {
+          "field": "old-b-name",
+          "method": "value",
+          "rc": 0,
+          "expected": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "actual": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "match": true
+        },
+        {
+          "field": "old-b-amount",
+          "method": "value",
+          "rc": 0,
+          "expected": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "actual": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "match": true
+        },
+        {
+          "field": "list-value",
+          "method": "value",
+          "rc": 0,
+          "expected": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "actual": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "match": true
+        },
+        {
+          "field": "row-count",
+          "method": "count",
+          "rc": 0,
+          "expected": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "actual": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "match": true
+        },
+        {
+          "field": "add-count",
+          "method": "text",
+          "rc": 0,
+          "expected": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "actual": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "match": true
+        }
+      ]
+    },
+    {
+      "attempt": "a-option-r3",
+      "status": "FORM_READY",
+      "admissionStatus": "DETERMINISTIC_VERIFIED",
+      "reportRef": "ba-run-3b7ce22d-849d-4886-a045-f44f0fdad6e3",
+      "reportHash": "fa546a71ced1ce216dbfca1230023748586e78c11436f2751c3ba8bf523bedd9",
+      "proof": {
+        "kind": "experience",
+        "id": "ba-run-3b7ce22d-849d-4886-a045-f44f0fdad6e3",
+        "revision": 1,
+        "contentHash": "c4c5af77ccc9b4f7b3d25f6920c2c919b320b2c98d7db887a238dd307d744680"
+      },
+      "admissionDigest": "80a5fb0c46334abe8c140164d252c46226a0bd34e57846f9ee983d33eb4d18b9",
+      "planDigest": "f8a6e1aa94a266507251ad1b996b39bb25b6d8b179f0dc88315d452995e85617",
+      "failedStep": null,
+      "modelCallsFromProgram": 0,
+      "agentCliCalls": 0,
+      "submissionAuthorized": false,
+      "session": "ba-run-3b7ce22d-849d-4886-a045-f44f0fdad6e3",
+      "cli": 1491,
+      "stages": 20,
+      "fields": 11,
+      "originalRowsVerified": 1,
+      "programElapsedMs": 18492,
+      "evidenceClass": "DETERMINISTIC_RUNTIME",
+      "generation": 1,
+      "mode": "DETERMINISTIC",
+      "candidate": true,
+      "independentProtection": [
+        {
+          "field": "old-a-name",
+          "method": "value",
+          "rc": 1,
+          "expected": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "match": false
+        },
+        {
+          "field": "old-a-amount",
+          "method": "value",
+          "rc": 1,
+          "expected": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "match": false
+        },
+        {
+          "field": "old-b-name",
+          "method": "value",
+          "rc": 1,
+          "expected": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "match": false
+        },
+        {
+          "field": "old-b-amount",
+          "method": "value",
+          "rc": 1,
+          "expected": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "match": false
+        },
+        {
+          "field": "list-value",
+          "method": "value",
+          "rc": 1,
+          "expected": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "match": false
+        },
+        {
+          "field": "row-count",
+          "method": "count",
+          "rc": 0,
+          "expected": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "actual": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+          "match": false
+        },
+        {
+          "field": "add-count",
+          "method": "text",
+          "rc": 1,
+          "expected": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "match": false
+        }
+      ]
+    },
+    {
+      "attempt": "stable-a-1",
+      "status": "FORM_READY",
+      "admissionStatus": "STABLE_RUN_VERIFIED",
+      "reportRef": "ba-run-619e8074-9465-421a-b0b3-96aa0bcdb7f2",
+      "reportHash": "bbd4ccc6f89d3fa7f6aa0951ae96206f7c10fb7861fd0764bb210aaf745ec9d1",
+      "proof": {
+        "kind": "experience",
+        "id": "ba-run-619e8074-9465-421a-b0b3-96aa0bcdb7f2",
+        "revision": 1,
+        "contentHash": "c4c08809367949dbc1a4b893cf607fb6a3bca8302fd395d70af126a42df01abf"
+      },
+      "admissionDigest": "80a5fb0c46334abe8c140164d252c46226a0bd34e57846f9ee983d33eb4d18b9",
+      "planDigest": "f8a6e1aa94a266507251ad1b996b39bb25b6d8b179f0dc88315d452995e85617",
+      "failedStep": null,
+      "modelCallsFromProgram": 0,
+      "agentCliCalls": 0,
+      "submissionAuthorized": false,
+      "session": "ba-run-619e8074-9465-421a-b0b3-96aa0bcdb7f2",
+      "cli": 1491,
+      "stages": 20,
+      "fields": 11,
+      "originalRowsVerified": 1,
+      "programElapsedMs": 19036,
+      "evidenceClass": "DETERMINISTIC_RUNTIME",
+      "generation": 2,
+      "mode": "DETERMINISTIC",
+      "candidate": false,
+      "independentProtection": [
+        {
+          "field": "old-a-name",
+          "method": "value",
+          "rc": 0,
+          "expected": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "actual": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "match": true
+        },
+        {
+          "field": "old-a-amount",
+          "method": "value",
+          "rc": 0,
+          "expected": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "actual": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "match": true
+        },
+        {
+          "field": "old-b-name",
+          "method": "value",
+          "rc": 0,
+          "expected": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "actual": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "match": true
+        },
+        {
+          "field": "old-b-amount",
+          "method": "value",
+          "rc": 0,
+          "expected": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "actual": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "match": true
+        },
+        {
+          "field": "list-value",
+          "method": "value",
+          "rc": 0,
+          "expected": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "actual": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "match": true
+        },
+        {
+          "field": "row-count",
+          "method": "count",
+          "rc": 0,
+          "expected": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "actual": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "match": true
+        },
+        {
+          "field": "add-count",
+          "method": "text",
+          "rc": 0,
+          "expected": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "actual": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "match": true
+        }
+      ]
+    },
+    {
+      "attempt": "stable-a-2",
+      "status": "STOPPED",
+      "admissionStatus": "FAILED",
+      "reportRef": "ba-run-f3395ec1-10b9-44f7-9f71-e0b71633f245",
+      "reportHash": "a61899d347c197c225a5c4761611df7dcd2750b82d79100131ee2b4b5f84731a",
+      "proof": {
+        "kind": "experience",
+        "id": "ba-run-f3395ec1-10b9-44f7-9f71-e0b71633f245",
+        "revision": 1,
+        "contentHash": "7bf3c6b57f414db194a323d918ffb6c728b43eccc12f6dcd9d4b99b10d54f964"
+      },
+      "admissionDigest": "80a5fb0c46334abe8c140164d252c46226a0bd34e57846f9ee983d33eb4d18b9",
+      "planDigest": "f8a6e1aa94a266507251ad1b996b39bb25b6d8b179f0dc88315d452995e85617",
+      "failedStep": {
+        "phase": "m2-032",
+        "step": "actions",
+        "code": "DROPDOWN_FOCUS_LOST"
+      },
+      "modelCallsFromProgram": 0,
+      "agentCliCalls": 0,
+      "submissionAuthorized": false,
+      "session": "ba-run-f3395ec1-10b9-44f7-9f71-e0b71633f245",
+      "cli": 742,
+      "stages": 14,
+      "fields": 0,
+      "programElapsedMs": 11771,
+      "evidenceClass": "DETERMINISTIC_RUNTIME",
+      "generation": 2,
+      "mode": "DETERMINISTIC",
+      "candidate": false
+    },
+    {
+      "attempt": "a-serial-1",
+      "status": "FORM_READY",
+      "admissionStatus": "STABLE_RUN_VERIFIED",
+      "reportRef": "ba-run-71839906-3f16-426e-8fb3-6bbf195efecd",
+      "reportHash": "046d32eb34892a9e3ddaef69813dad4093d99d9832ca156c7971da6ea25f5b69",
+      "proof": {
+        "kind": "experience",
+        "id": "ba-run-71839906-3f16-426e-8fb3-6bbf195efecd",
+        "revision": 1,
+        "contentHash": "27ca102b91b5335b16ce69c8af47db1cf3f73057b8b7c6809ac4c8528ce0b27a"
+      },
+      "admissionDigest": "80a5fb0c46334abe8c140164d252c46226a0bd34e57846f9ee983d33eb4d18b9",
+      "planDigest": "f8a6e1aa94a266507251ad1b996b39bb25b6d8b179f0dc88315d452995e85617",
+      "failedStep": null,
+      "modelCallsFromProgram": 0,
+      "agentCliCalls": 0,
+      "submissionAuthorized": false,
+      "session": "ba-run-71839906-3f16-426e-8fb3-6bbf195efecd",
+      "cli": 1463,
+      "stages": 20,
+      "fields": 11,
+      "originalRowsVerified": 1,
+      "programElapsedMs": 18998,
+      "evidenceClass": "DETERMINISTIC_RUNTIME",
+      "generation": 2,
+      "mode": "DETERMINISTIC",
+      "candidate": false,
+      "independentProtection": [
+        {
+          "field": "old-a-name",
+          "method": "value",
+          "rc": 0,
+          "expected": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "actual": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "match": true
+        },
+        {
+          "field": "old-a-amount",
+          "method": "value",
+          "rc": 0,
+          "expected": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "actual": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "match": true
+        },
+        {
+          "field": "old-b-name",
+          "method": "value",
+          "rc": 0,
+          "expected": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "actual": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "match": true
+        },
+        {
+          "field": "old-b-amount",
+          "method": "value",
+          "rc": 0,
+          "expected": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "actual": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "match": true
+        },
+        {
+          "field": "list-value",
+          "method": "value",
+          "rc": 0,
+          "expected": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "actual": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "match": true
+        },
+        {
+          "field": "row-count",
+          "method": "count",
+          "rc": 0,
+          "expected": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "actual": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "match": true
+        },
+        {
+          "field": "add-count",
+          "method": "text",
+          "rc": 0,
+          "expected": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "actual": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "match": true
+        }
+      ]
+    },
+    {
+      "attempt": "a-serial-2",
+      "status": "FORM_READY",
+      "admissionStatus": "STABLE_RUN_VERIFIED",
+      "reportRef": "ba-run-46d5a389-223d-49bc-ae01-a278faca512f",
+      "reportHash": "86b2d68ac273f8671c5d71ab16a371e39f244cf73c27b57b7c5ff37eb69c1531",
+      "proof": {
+        "kind": "experience",
+        "id": "ba-run-46d5a389-223d-49bc-ae01-a278faca512f",
+        "revision": 1,
+        "contentHash": "42ebbbe3331a142890152fd0fbe495241ace60362a8d3d84e0105ee389d0167b"
+      },
+      "admissionDigest": "80a5fb0c46334abe8c140164d252c46226a0bd34e57846f9ee983d33eb4d18b9",
+      "planDigest": "f8a6e1aa94a266507251ad1b996b39bb25b6d8b179f0dc88315d452995e85617",
+      "failedStep": null,
+      "modelCallsFromProgram": 0,
+      "agentCliCalls": 0,
+      "submissionAuthorized": false,
+      "session": "ba-run-46d5a389-223d-49bc-ae01-a278faca512f",
+      "cli": 1491,
+      "stages": 20,
+      "fields": 11,
+      "originalRowsVerified": 1,
+      "programElapsedMs": 18866,
+      "evidenceClass": "DETERMINISTIC_RUNTIME",
+      "generation": 2,
+      "mode": "DETERMINISTIC",
+      "candidate": false,
+      "independentProtection": [
+        {
+          "field": "old-a-name",
+          "method": "value",
+          "rc": 0,
+          "expected": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "actual": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "match": true
+        },
+        {
+          "field": "old-a-amount",
+          "method": "value",
+          "rc": 0,
+          "expected": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "actual": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "match": true
+        },
+        {
+          "field": "old-b-name",
+          "method": "value",
+          "rc": 0,
+          "expected": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "actual": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "match": true
+        },
+        {
+          "field": "old-b-amount",
+          "method": "value",
+          "rc": 0,
+          "expected": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "actual": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "match": true
+        },
+        {
+          "field": "list-value",
+          "method": "value",
+          "rc": 0,
+          "expected": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "actual": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "match": true
+        },
+        {
+          "field": "row-count",
+          "method": "count",
+          "rc": 0,
+          "expected": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "actual": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "match": true
+        },
+        {
+          "field": "add-count",
+          "method": "text",
+          "rc": 0,
+          "expected": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "actual": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "match": true
+        }
+      ]
+    },
+    {
+      "attempt": "a-serial-3",
+      "status": "FORM_READY",
+      "admissionStatus": "STABLE_RUN_VERIFIED",
+      "reportRef": "ba-run-72ddec41-bfc9-470f-bd8a-46b259c84a3a",
+      "reportHash": "17c80d564c13b75f2c51eaed854266826aeb4bb9a8da443c2a11dae9c66fefb8",
+      "proof": {
+        "kind": "experience",
+        "id": "ba-run-72ddec41-bfc9-470f-bd8a-46b259c84a3a",
+        "revision": 1,
+        "contentHash": "05fc60933059b4055714699c89aebcb90c86cf5b114fc78359b1418d23038a24"
+      },
+      "admissionDigest": "80a5fb0c46334abe8c140164d252c46226a0bd34e57846f9ee983d33eb4d18b9",
+      "planDigest": "f8a6e1aa94a266507251ad1b996b39bb25b6d8b179f0dc88315d452995e85617",
+      "failedStep": null,
+      "modelCallsFromProgram": 0,
+      "agentCliCalls": 0,
+      "submissionAuthorized": false,
+      "session": "ba-run-72ddec41-bfc9-470f-bd8a-46b259c84a3a",
+      "cli": 1463,
+      "stages": 20,
+      "fields": 11,
+      "originalRowsVerified": 1,
+      "programElapsedMs": 18643,
+      "evidenceClass": "DETERMINISTIC_RUNTIME",
+      "generation": 2,
+      "mode": "DETERMINISTIC",
+      "candidate": false,
+      "independentProtection": [
+        {
+          "field": "old-a-name",
+          "method": "value",
+          "rc": 0,
+          "expected": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "actual": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+          "match": true
+        },
+        {
+          "field": "old-a-amount",
+          "method": "value",
+          "rc": 0,
+          "expected": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "actual": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+          "match": true
+        },
+        {
+          "field": "old-b-name",
+          "method": "value",
+          "rc": 0,
+          "expected": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "actual": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+          "match": true
+        },
+        {
+          "field": "old-b-amount",
+          "method": "value",
+          "rc": 0,
+          "expected": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "actual": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+          "match": true
+        },
+        {
+          "field": "list-value",
+          "method": "value",
+          "rc": 0,
+          "expected": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "actual": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+          "match": true
+        },
+        {
+          "field": "row-count",
+          "method": "count",
+          "rc": 0,
+          "expected": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "actual": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "match": true
+        },
+        {
+          "field": "add-count",
+          "method": "text",
+          "rc": 0,
+          "expected": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "actual": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "match": true
+        }
+      ]
+    }
+  ]
+}

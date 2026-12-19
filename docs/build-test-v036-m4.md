@@ -166,3 +166,13 @@ OpenCode 按实际页面新增只读 System state 及其观察阶段，修订后
 真实 OpenCode 观察第 325–328 次原生调用确认两个 Open table 同名按钮，仅一个位于活动页签且可用。registration-list-page r2 给 open-table 与 add-record 两个定位增加活动 tabpanel 作用域。独立 diff 仅这两处和修订号变化。模型重新填写后，原生第 374–391 次回读 11 个字段、两条原明细、列表值以及列表和明细的行数，18/18 经独立比对通过。[逐次回读摘要](evidence/v036-m4/20261218-a-list-repair.json)
 
 修订候选 d30b7746ee866aa651aaae7b8d4d33fdfded5d628dd13c067a18421ecca740ab 的正式运行完成 14/20 个阶段，经过原先出错的表格入口、日期、Exact code、两项只读观察和 Active code。Owner code 动作返回 DROPDOWN_FOREIGN_OPEN，原生调用 691 次。程序保留原失败报告，关闭专用会话。研发未执行生效。默认环境回归 505 项，364 通过、0 失败、141 默认跳过。首次回归继承探索 BA_WORKSPACE，导致两个使用自带 V1 安装目录的 CLI 用例失败，移除该变量后复跑通过。
+
+### A 候选生效及稳定运行（12-19）
+
+局部探索确认 Ant Select 关闭后仍保留两个隐藏弹层。OpenCode 对关闭、Active 打开、关闭和 Owner 打开四种状态的原生计数分别为 0、1、0、1 个可见弹层，并实际验证各自的 aria-controls。option-select r3 仅修改 popupCss，排除带隐藏态类名的弹层。相同浏览器会话中复核 11 个最终值、原有明细、非目标列表及两表行数。该轮原生包装器没有记录最终 stdout 摘要，研发从 OpenCode 持久化的实际工具输出按调用序号提取原值，再按类型归一化、计算摘要并与独立预期核对。
+
+正式候选摘要为 `80a5fb0c46334abe8c140164d252c46226a0bd34e57846f9ee983d33eb4d18b9`。首个正式运行达到 FORM_READY；研发附加的原生保护检查未沿用运行会话的原生启动参数，读到空白页，该次不用于生效。改用与运行器一致的原生传输后，另一次候选在 Exact code 检查焦点时停止。随后成功的候选 ba-run-3d99fd5c-8ece-4425-9a68-ce75034838e9 完成 20/20 阶段、11/11 字段及额外 7/7 项保护检查，获得 DETERMINISTIC_VERIFIED。Catalog 从第 1 代升至第 2 代，生效仅涉及 register-a。全程在本地合成应用和正式知识入口执行。
+
+首轮稳定测试中，第二次运行在 Owner code 返回 DROPDOWN_FOCUS_LOST，程序关闭专用会话。保留该原始失败记录，并在后续测试加入只读焦点诊断。焦点失败发生在不同控件；目前未确认唯一原因。见[真实候选、Catalog 及稳定运行证据](evidence/v036-m4/20261219-a-lifecycle.json)。
+
+此后在同一生效摘要下，新建会话串行连续三次达到 STABLE_RUN_VERIFIED。每次 20/20 阶段、11/11 最终字段、7/7 独立保护项，程序内部模型调用 0、Agent 接管 0。三次原生调用分别为 1463、1491、1463。[原始脱敏报告、经验、Manifest、Catalog 快照及校验清单](evidence/v036-m4/20261219-a-runtime-evidence.zip)。
