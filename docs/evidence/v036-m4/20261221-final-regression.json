@@ -1,0 +1,113 @@
+{
+  "verifiedAt": "2026-12-21T10:58:28Z",
+  "scope": "M4 final regression and delivery evidence; local synthetic fixture only",
+  "baseline": {
+    "repository": "/tmp/ba-m4-dev",
+    "branch": "feature/m02-deterministic-runner",
+    "commit": "a00b470bea5449dc154b23de3aa92e2ccfd96d41",
+    "gitTreeBeforeEvidenceCommit": "35956a287d0e6c85557b1ee867744dd930ff3e35",
+    "remoteAhead": 8
+  },
+  "build": {
+    "build": "PASS",
+    "typecheck": "PASS",
+    "verifyBuild": "PASS",
+    "buildConsistency": "20/20 files match, 0 differences",
+    "logSha256": {
+      "build": "de5ca129d8cc8a69c5a9a36da956ad90efd4e1a6f691c3eb6e1ab7182ea2d223",
+      "typecheck": "6990c4ea83cc304d1acf7ad1bcd6314e92d78d5c900a7c611d2333c6d5ff6adf",
+      "verifyBuild": "c66f802189a40663125cd915e3dc9b7dacc65509f8fcc03a1291077e968c00c0"
+    }
+  },
+  "fullTest": {
+    "command": "env -u BA_WORKSPACE npm --prefix /tmp/ba-m4-dev test",
+    "total": 505,
+    "pass": 364,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 141,
+    "todo": 0,
+    "durationMs": 43963.916958,
+    "logSha256": "a79f72a18f6e00f7cc60f3b69dbb34751276b15b31522059fea1dd40d98ee602"
+  },
+  "realBrowserSpecials": {
+    "workspace": "/private/tmp/ba-b-work",
+    "catalogGeneration": 5,
+    "fixtureSourceSha256": "1463e17fc62c7e7e38dc7392e517d47eb7397a93f53de6d90c4d29e53e2362cc",
+    "catalogSha256": "e8bd7c43dc44a3efbab53689af8aecd488f5d86d095782f3d3c3ab0e47e4d7cd",
+    "activeBusinesses": {
+      "register-a": 6,
+      "register-b": 4
+    },
+    "runs": [
+      {
+        "businessId": "register-a",
+        "entry": "formal stable V2 entry, native agent-browser transport",
+        "session": "ba-run-28cbe59d-2c84-4d68-9f83-2767d04be665",
+        "status": "FORM_READY",
+        "admissionStatus": "STABLE_RUN_VERIFIED",
+        "admissionDigest": "59fe9f9e35dd5cb50e5d29361eaff9998335607662b0cd39bfcd7655d9b36239",
+        "planDigest": "6fbbd3e15fa367936420347c58d5cf85b11035c443fea78e7434458a68d262b1",
+        "reportHash": "422ea3e0da56588a2eae151fa97e1a6c8fdee1666a53ec5e18f1fee178dcff25",
+        "completedStages": 20,
+        "finalFields": 11,
+        "originalRowsVerified": 1,
+        "rowAdds": 1,
+        "cliCalls": 1463,
+        "programElapsedMs": 18254,
+        "modelCallsFromProgram": 0,
+        "agentCliCalls": 0,
+        "submissionAuthorized": false,
+        "evidenceFile": "docs/evidence/v036-m4/20261221-final-a-stable.json"
+      },
+      {
+        "businessId": "register-b",
+        "entry": "formal stable V2 entry, native agent-browser transport",
+        "session": "ba-run-fccd2001-c801-4e5d-9c04-78ab7f29cf08",
+        "status": "FORM_READY",
+        "admissionStatus": "STABLE_RUN_VERIFIED",
+        "admissionDigest": "457e048b5f618af492281e71b19affd4435154dbf88635054b7a78104ae8d93c",
+        "planDigest": "18bebb1d84f3678264e6625bcb2fdb27867c183e544080f7111c445ff2162631",
+        "reportHash": "36f5b2a671c3109ced40dbd32b5cda5d94a0042c42e9935af20ceaecf84c8c09",
+        "completedStages": 24,
+        "finalFields": 15,
+        "originalRowsVerified": 1,
+        "rowAdds": 1,
+        "cliCalls": 1918,
+        "programElapsedMs": 26706,
+        "modelCallsFromProgram": 0,
+        "agentCliCalls": 0,
+        "submissionAuthorized": false,
+        "evidenceFile": "docs/evidence/v036-m4/20261221-final-b-stable.json"
+      }
+    ]
+  },
+  "archivedEvidence": [
+    "docs/evidence/v036-m4/20261221-a-reverify.json",
+    "docs/evidence/v036-m4/20261221-b-candidate-verified.json",
+    "docs/evidence/v036-m4/20261221-b-stable-565f81aa-7e96-4a42-964b-45a984a2d2ee.json",
+    "docs/evidence/v036-m4/20261221-b-stable-92824de7-7795-40db-bc8b-59d1dafcad96.json",
+    "docs/evidence/v036-m4/20261221-b-stable-dc94881a-358e-4e7f-a4f7-7981e79826a6.json",
+    "docs/evidence/v036-m4/20261221-b-fault-stopped.json",
+    "docs/evidence/v036-m4/20261221-b-fault-diagnose.json",
+    "docs/evidence/v036-m4/20261221-b-fault-local-exploration.json",
+    "docs/evidence/v036-m4/20261221-b-fault-local-exploration-native.jsonl",
+    "docs/evidence/v036-m4/20261221-b-fault-local-exploration-agent.log",
+    "docs/evidence/v036-m4/20261221-b-fault-fix-candidate-verified.json",
+    "docs/evidence/v036-m4/20261221-b-fault-fix-stable.json",
+    "docs/evidence/v036-m4/20261221-b-rollback-prereq-revalidate.json",
+    "docs/evidence/v036-m4/20261221-b-post-rollback-stable.json",
+    "docs/evidence/v036-m4/20261221-b-r5-on-original-page-stopped.json",
+    "docs/evidence/v036-m4/20261221-b-shared-negative-verification.json",
+    "docs/evidence/v036-m4/20261221-final-a-stable.json",
+    "docs/evidence/v036-m4/20261221-final-b-stable.json"
+  ],
+  "unverified": [
+    "Windows production entry not verified",
+    "corporate private model not verified",
+    "real business systems not operated",
+    "native historical specials requiring Windows/HTTPS environment remain default-skipped in the full suite",
+    "independent M4 review has not been performed"
+  ],
+  "result": "M4 development and local self-test complete; pending independent review. No merge to main, no M5, no business save/submit/approval."
+}

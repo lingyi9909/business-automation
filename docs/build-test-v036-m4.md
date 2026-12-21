@@ -177,4 +177,32 @@ OpenCode 按实际页面新增只读 System state 及其观察阶段，修订后
 
 此后在同一生效摘要下，新建会话串行连续三次达到 STABLE_RUN_VERIFIED。每次 20/20 阶段、11/11 最终字段、7/7 独立保护项，程序内部模型调用 0、Agent 接管 0。三次原生调用分别为 1463、1491、1463。[原始脱敏报告、经验、Manifest、Catalog 快照及校验清单](evidence/v036-m4/20261219-a-runtime-evidence.zip)。
 
-在实际第 2 代 Workspace 的字节副本上，将此前真实停止的确定性 proof 送入正式 promote。返回 KNOWLEDGE_PROOF_INVALID，操作前后 Catalog SHA-256 一致。随后通过 revoke-evidence 撤销 register-a 的真实业务探索 evidence，第 3 代的候选和稳定 inspect/run 四个入口全部返回 KNOWLEDGE_EVIDENCE_REVOKED，确定性 CLI 调用均为 0，原报告和经验字节摘要仍相同。正在进行 B 探索的源 Workspace 保持第 2 代。[失败 proof 及撤销实测](evidence/v036-m4/20261219-a-negative-management.json)
+在实际第 2 代 Workspace 的字节副本上，将此前真实停止的确定性 proof 送入正式 promote。返回 KNOWLEDGE_PROOF_INVALID，操作前后 Catalog SHA-256 一致。随后通过 revoke-evidence 撤销 register-a 的真实业务探索 evidence，第 3 代的候选和稳定 inspect/run 四个入口全部返回 KNOWLEDGE_EVIDENCE_REVOKED，确定性 CLI 调用均为 0，原报告和经验字节摘要仍相同。失败 proof 及撤销实测见 [20261219-a-negative-management.json](evidence/v036-m4/20261219-a-negative-management.json)。
+
+## 2026-12-21 B 业务闭环与最终本地回归
+
+本节记录 12 月 21 日续接 M4 的实际成果；不覆盖此前历史。所有浏览器动作均通过原生 `agent-browser` 完成，没有 JS 注入、Playwright、Puppeteer、Selenium、直接 CDP、内部模型调用、Agent 接管或业务保存/提交/审批。启动时再次核对本地分支为 `feature/m02-deterministic-runner`，基线 Commit 为 `a00b470bea5449dc154b23de3aa92e2ccfd96d41`，Git Tree 为 `35956a287d0e6c85557b1ee867744dd930ff3e35`，本地领先远程 8 个 Commit；未使用远程旧版本覆盖本地代码。
+
+### 任务一至任务五结果
+
+| 任务 | 实际结果 |
+| --- | --- |
+| B 真实探索及候选准入 | 从真实 OpenCode 会话 `ses_d73a4dcf2ffez6gv2be7hu6VxL` 与实际 Workspace 找回原始原生 CLI 记录；以最终写入后的原生回读独立核对 15 个字段、两条原明细、列表原值及保护项；候选检查达到 `READY_FOR_USER_CONFIRMATION` |
+| B 候选运行及稳定生效 | 修复 B 的 `tags` 冗余枚举约束、无 showSearch Select 的点击/owner 定位、共享 `code-name-select` 隐藏弹层误判；正式候选达到 `FORM_READY` 与 `DETERMINISTIC_VERIFIED`；A/B 双 proof 后原子 promote 至第 3 代 |
+| B 连续三次稳定运行 | 三组不同合成数据在正式稳定入口均达到 `STABLE_RUN_VERIFIED`；每次 24/24 阶段、15/15 最终字段、原行与列表保持、内部模型 0、Agent 接管 0；保留三次原始报告 |
+| 真实故障及局部修正 | 将本地合成页面的 `Virtual code` 改为 `Virtual reference`；稳定入口按预期 `STOPPED`，诊断精确定位 `register-b r4`、`virtual-code`、`fieldScope`；真实 OpenCode 局部探索确认 label 变化；仅做最小 fieldScope 修正，新候选验证、impact 与 promote 后下一次稳定运行直接成功 |
+| 共享知识及真实回滚 | 共享 recipe 变化影响 A/B 时，缺任一业务 proof 的 promote 被拒，Catalog 字节不变；错误 proof 的 rollback 被拒，Catalog 字节不变；旧知识在当前原始页面重新验证成功；第 4 代回滚至第 5 代后正式稳定入口成功 |
+
+任务五结束时 Catalog 为第 5 代，active 为 `register-a r6`、`register-b r4`；fixture 已恢复原始 `Virtual code` 页面。失败证据、探索日志、局部修正、负向门禁、回滚前后报告均保留，未删除此前的下拉框焦点失败记录。
+
+### 最终本地回归
+
+最终代码确定后重新运行：
+
+- `npm run build`、`npm run typecheck`、`npm run verify-build`：通过，构建产物一致性 20/20。
+- 默认全量：505 项，364 通过，0 失败，141 默认跳过（Windows、HTTPS、原生浏览器等条件）。日志摘要见 [20261221-final-regression.json](evidence/v036-m4/20261221-final-regression.json)。
+- 受影响的真实浏览器专项：在同一第 5 代稳定 Catalog 和原始 fixture 上，A/B 各通过一次正式稳定入口。A 会话 `ba-run-28cbe59d` 达到 20/20 阶段、11/11 最终字段；B 会话 `ba-run-fccd2001` 达到 24/24 阶段、15/15 最终字段。两次均验证原行与列表保持、动态新增行身份准确、内部模型 0、Agent 接管 0、不提交。完整报告见 [20261221-final-a-stable.json](evidence/v036-m4/20261221-final-a-stable.json) 与 [20261221-final-b-stable.json](evidence/v036-m4/20261221-final-b-stable.json)。
+
+### 交付状态
+
+M4 研发与本地自测闭环完成，可以提交独立研发审核。尚未验证 Windows 生产入口、公司内网私有模型、真实业务系统及需要 Windows/HTTPS 条件的默认跳过专项；这些缺口不以本地合成 fixture 结果替代。不合并 main，不进入 M5，不宣称 M4 最终独立验收 PASS。

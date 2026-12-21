@@ -1,0 +1,1245 @@
+{
+  "taskId": "4855f667-5907-4460-8010-8970c4fbcf71",
+  "systemId": "lab",
+  "businessId": "register-a",
+  "configDigest": "6fbbd3e15fa367936420347c58d5cf85b11035c443fea78e7434458a68d262b1",
+  "session": "ba-run-28cbe59d-2c84-4d68-9f83-2767d04be665",
+  "status": "FORM_READY",
+  "phase": "FORM_READY",
+  "login": "VERIFIED",
+  "identityVerification": "NOT_REQUIRED",
+  "navigation": "VERIFIED",
+  "completedStages": [
+    "m2-001",
+    "m2-002",
+    "m2-003",
+    "m2-004",
+    "m2-005",
+    "m2-023",
+    "m2-024",
+    "m2-025",
+    "m2-026",
+    "m2-027",
+    "m2-028",
+    "m2-029",
+    "m2-030",
+    "m2-031",
+    "m2-032",
+    "m2-033",
+    "m2-034",
+    "m2-035",
+    "m2-036",
+    "m2-037"
+  ],
+  "fields": [
+    {
+      "stage": "m2-026",
+      "parameter": "name",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value"
+    },
+    {
+      "stage": "m2-026",
+      "parameter": "amount",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value"
+    },
+    {
+      "stage": "m2-027",
+      "parameter": "date",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value"
+    },
+    {
+      "stage": "m2-028",
+      "parameter": "exact-code",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "text",
+      "comparison": "code",
+      "mappedLabelVerified": false
+    },
+    {
+      "stage": "m2-029",
+      "parameter": "linked-name",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value",
+      "observe": true
+    },
+    {
+      "stage": "m2-030",
+      "parameter": "system-state",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value",
+      "observe": true
+    },
+    {
+      "stage": "m2-031",
+      "parameter": "active-code",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "text",
+      "comparison": "code",
+      "mappedLabelVerified": false
+    },
+    {
+      "stage": "m2-032",
+      "parameter": "owner-code",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "text",
+      "comparison": "code",
+      "mappedLabelVerified": false
+    },
+    {
+      "stage": "m2-033",
+      "parameter": "enabled",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "checked"
+    },
+    {
+      "stage": "m2-036",
+      "parameter": "line-name",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value",
+      "rowRef": "new-row"
+    },
+    {
+      "stage": "m2-036",
+      "parameter": "line-amount",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value",
+      "rowRef": "new-row"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "name",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "amount",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "exact-code",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "text",
+      "comparison": "code",
+      "mappedLabelVerified": false
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "linked-name",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value",
+      "observe": true
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "system-state",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value",
+      "observe": true
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "active-code",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "text",
+      "comparison": "code",
+      "mappedLabelVerified": false
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "owner-code",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "text",
+      "comparison": "code",
+      "mappedLabelVerified": false
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "date",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "enabled",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "checked"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "line-name",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value",
+      "rowRef": "new-row"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "line-amount",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value",
+      "rowRef": "new-row"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "name",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "value"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "amount",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "value"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "exact-code",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "text",
+      "comparison": "code",
+      "mappedLabelVerified": false
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "linked-name",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "value",
+      "observe": true
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "system-state",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "value",
+      "observe": true
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "active-code",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "text",
+      "comparison": "code",
+      "mappedLabelVerified": false
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "owner-code",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "text",
+      "comparison": "code",
+      "mappedLabelVerified": false
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "date",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "value"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "enabled",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "checked"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "line-name",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "value",
+      "rowRef": "new-row"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "line-amount",
+      "result": "VERIFIED",
+      "final": true,
+      "method": "value",
+      "rowRef": "new-row"
+    }
+  ],
+  "failedStep": null,
+  "notExecuted": [],
+  "writes": [
+    {
+      "stage": "m2-026",
+      "parameter": "name",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-026",
+      "parameter": "amount",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-027",
+      "parameter": "date",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-028",
+      "parameter": "exact-code",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-031",
+      "parameter": "active-code",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-032",
+      "parameter": "owner-code",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-033",
+      "parameter": "enabled",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-036",
+      "parameter": "line-name",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-036",
+      "parameter": "line-amount",
+      "result": "ACKNOWLEDGED"
+    }
+  ],
+  "cleanup": "SESSION_RETAINED_FOR_INSPECTION",
+  "modelCallsFromProgram": 0,
+  "externalModelCalls": null,
+  "userElapsedMs": null,
+  "metrics": {
+    "cliCalls": 1463,
+    "browserCommands": 2481,
+    "snapshots": 371,
+    "batches": 642,
+    "readbacks": 34,
+    "cliElapsedMs": 17954,
+    "identityChecks": 0,
+    "fullSnapshots": 285,
+    "localSnapshots": 86,
+    "components": [
+      {
+        "stage": "m2-027",
+        "kind": "picker",
+        "elapsedMs": 79,
+        "cliCalls": 6,
+        "browserCommands": 10,
+        "snapshots": 1,
+        "fullSnapshots": 1,
+        "localSnapshots": 0,
+        "batches": 3,
+        "readbacks": 0,
+        "cliElapsedMs": 77,
+        "cliKinds": {
+          "batch": 3,
+          "is.visible": 1,
+          "fill": 1,
+          "scrollintoview": 1
+        }
+      },
+      {
+        "stage": "m2-028",
+        "kind": "dynamic-select",
+        "elapsedMs": 1407,
+        "cliCalls": 142,
+        "browserCommands": 228,
+        "snapshots": 28,
+        "fullSnapshots": 21,
+        "localSnapshots": 7,
+        "batches": 59,
+        "readbacks": 0,
+        "cliElapsedMs": 1402,
+        "cliKinds": {
+          "batch": 59,
+          "get.count": 29,
+          "is.visible": 31,
+          "is.enabled": 5,
+          "get.attr": 8,
+          "get.url": 4,
+          "get.value": 2,
+          "focus": 2,
+          "get.text": 2
+        }
+      },
+      {
+        "stage": "m2-031",
+        "kind": "dynamic-select",
+        "elapsedMs": 1471,
+        "cliCalls": 158,
+        "browserCommands": 231,
+        "snapshots": 24,
+        "fullSnapshots": 16,
+        "localSnapshots": 8,
+        "batches": 49,
+        "readbacks": 0,
+        "cliElapsedMs": 1460,
+        "cliKinds": {
+          "batch": 49,
+          "get.count": 38,
+          "is.visible": 35,
+          "is.enabled": 5,
+          "get.attr": 22,
+          "get.url": 2,
+          "click": 2,
+          "scrollintoview": 2,
+          "focus": 1,
+          "get.text": 2
+        }
+      },
+      {
+        "stage": "m2-032",
+        "kind": "dynamic-select",
+        "elapsedMs": 1458,
+        "cliCalls": 158,
+        "browserCommands": 231,
+        "snapshots": 24,
+        "fullSnapshots": 16,
+        "localSnapshots": 8,
+        "batches": 49,
+        "readbacks": 0,
+        "cliElapsedMs": 1453,
+        "cliKinds": {
+          "batch": 49,
+          "get.count": 38,
+          "is.visible": 35,
+          "is.enabled": 5,
+          "get.attr": 22,
+          "get.url": 2,
+          "click": 2,
+          "scrollintoview": 2,
+          "focus": 1,
+          "get.text": 2
+        }
+      }
+    ],
+    "cliKinds": {
+      "open": 1,
+      "batch": 642,
+      "get.count": 264,
+      "is.visible": 344,
+      "is.enabled": 26,
+      "get.attr": 62,
+      "get.url": 27,
+      "fill": 5,
+      "click": 13,
+      "get.value": 30,
+      "scrollintoview": 5,
+      "focus": 4,
+      "get.text": 12,
+      "check": 1,
+      "is.checked": 3,
+      "get.html": 24
+    },
+    "phases": [
+      {
+        "kind": "authentication",
+        "stage": "LOGIN",
+        "cliCalls": 95,
+        "browserCommands": 159,
+        "snapshots": 32,
+        "fullSnapshots": 32,
+        "localSnapshots": 0,
+        "batches": 32,
+        "readbacks": 0,
+        "cliElapsedMs": 4100,
+        "elapsedMs": 4113,
+        "cliKinds": {
+          "open": 1,
+          "batch": 32,
+          "get.count": 13,
+          "is.visible": 18,
+          "is.enabled": 11,
+          "get.attr": 10,
+          "get.url": 5,
+          "fill": 3,
+          "click": 2
+        }
+      },
+      {
+        "kind": "navigation",
+        "stage": "m2-001",
+        "cliCalls": 12,
+        "browserCommands": 30,
+        "snapshots": 9,
+        "fullSnapshots": 9,
+        "localSnapshots": 0,
+        "batches": 9,
+        "readbacks": 0,
+        "cliElapsedMs": 130,
+        "elapsedMs": 130,
+        "cliKinds": {
+          "batch": 9,
+          "is.visible": 1,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "navigation",
+        "stage": "m2-002",
+        "cliCalls": 13,
+        "browserCommands": 33,
+        "snapshots": 10,
+        "fullSnapshots": 10,
+        "localSnapshots": 0,
+        "batches": 10,
+        "readbacks": 0,
+        "cliElapsedMs": 144,
+        "elapsedMs": 146,
+        "cliKinds": {
+          "batch": 10,
+          "is.visible": 1,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "navigation",
+        "stage": "m2-003",
+        "cliCalls": 9,
+        "browserCommands": 23,
+        "snapshots": 7,
+        "fullSnapshots": 7,
+        "localSnapshots": 0,
+        "batches": 7,
+        "readbacks": 0,
+        "cliElapsedMs": 94,
+        "elapsedMs": 96,
+        "cliKinds": {
+          "batch": 7,
+          "get.url": 1,
+          "fill": 1
+        }
+      },
+      {
+        "kind": "navigation",
+        "stage": "m2-004",
+        "cliCalls": 16,
+        "browserCommands": 41,
+        "snapshots": 12,
+        "fullSnapshots": 12,
+        "localSnapshots": 0,
+        "batches": 13,
+        "readbacks": 0,
+        "cliElapsedMs": 188,
+        "elapsedMs": 391,
+        "cliKinds": {
+          "batch": 13,
+          "is.visible": 1,
+          "get.url": 1,
+          "get.value": 1
+        }
+      },
+      {
+        "kind": "navigation",
+        "stage": "m2-005",
+        "cliCalls": 13,
+        "browserCommands": 33,
+        "snapshots": 10,
+        "fullSnapshots": 10,
+        "localSnapshots": 0,
+        "batches": 10,
+        "readbacks": 0,
+        "cliElapsedMs": 161,
+        "elapsedMs": 161,
+        "cliKinds": {
+          "batch": 10,
+          "is.visible": 1,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-023",
+        "cliCalls": 15,
+        "browserCommands": 33,
+        "snapshots": 9,
+        "fullSnapshots": 8,
+        "localSnapshots": 1,
+        "batches": 9,
+        "readbacks": 0,
+        "cliElapsedMs": 173,
+        "elapsedMs": 174,
+        "cliKinds": {
+          "batch": 9,
+          "get.count": 1,
+          "is.visible": 3,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-024",
+        "cliCalls": 18,
+        "browserCommands": 36,
+        "snapshots": 9,
+        "fullSnapshots": 7,
+        "localSnapshots": 2,
+        "batches": 9,
+        "readbacks": 0,
+        "cliElapsedMs": 214,
+        "elapsedMs": 217,
+        "cliKinds": {
+          "batch": 9,
+          "get.count": 2,
+          "is.visible": 5,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-025",
+        "cliCalls": 27,
+        "browserCommands": 50,
+        "snapshots": 9,
+        "fullSnapshots": 6,
+        "localSnapshots": 3,
+        "batches": 14,
+        "readbacks": 0,
+        "cliElapsedMs": 335,
+        "elapsedMs": 342,
+        "cliKinds": {
+          "batch": 14,
+          "get.count": 3,
+          "is.visible": 8,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-026",
+        "cliCalls": 28,
+        "browserCommands": 52,
+        "snapshots": 6,
+        "fullSnapshots": 4,
+        "localSnapshots": 2,
+        "batches": 16,
+        "readbacks": 2,
+        "cliElapsedMs": 296,
+        "elapsedMs": 297,
+        "cliKinds": {
+          "batch": 16,
+          "get.count": 2,
+          "is.visible": 8,
+          "get.url": 2
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-027",
+        "cliCalls": 25,
+        "browserCommands": 48,
+        "snapshots": 7,
+        "fullSnapshots": 5,
+        "localSnapshots": 2,
+        "batches": 15,
+        "readbacks": 1,
+        "cliElapsedMs": 304,
+        "elapsedMs": 310,
+        "cliKinds": {
+          "batch": 15,
+          "get.count": 2,
+          "is.visible": 6,
+          "fill": 1,
+          "scrollintoview": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-028",
+        "cliCalls": 168,
+        "browserCommands": 280,
+        "snapshots": 36,
+        "fullSnapshots": 27,
+        "localSnapshots": 9,
+        "batches": 76,
+        "readbacks": 2,
+        "cliElapsedMs": 1697,
+        "elapsedMs": 1706,
+        "cliKinds": {
+          "batch": 76,
+          "get.count": 31,
+          "is.visible": 37,
+          "is.enabled": 5,
+          "get.attr": 8,
+          "get.url": 4,
+          "get.value": 3,
+          "focus": 2,
+          "get.text": 2
+        }
+      },
+      {
+        "kind": "readback",
+        "stage": "m2-029",
+        "cliCalls": 27,
+        "browserCommands": 52,
+        "snapshots": 9,
+        "fullSnapshots": 6,
+        "localSnapshots": 3,
+        "batches": 16,
+        "readbacks": 1,
+        "cliElapsedMs": 300,
+        "elapsedMs": 302,
+        "cliKinds": {
+          "batch": 16,
+          "get.count": 3,
+          "is.visible": 7,
+          "get.value": 1
+        }
+      },
+      {
+        "kind": "readback",
+        "stage": "m2-030",
+        "cliCalls": 27,
+        "browserCommands": 52,
+        "snapshots": 9,
+        "fullSnapshots": 6,
+        "localSnapshots": 3,
+        "batches": 16,
+        "readbacks": 1,
+        "cliElapsedMs": 301,
+        "elapsedMs": 303,
+        "cliKinds": {
+          "batch": 16,
+          "get.count": 3,
+          "is.visible": 7,
+          "get.value": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-031",
+        "cliCalls": 177,
+        "browserCommands": 269,
+        "snapshots": 30,
+        "fullSnapshots": 20,
+        "localSnapshots": 10,
+        "batches": 61,
+        "readbacks": 1,
+        "cliElapsedMs": 1665,
+        "elapsedMs": 1678,
+        "cliKinds": {
+          "batch": 61,
+          "get.count": 40,
+          "is.visible": 40,
+          "is.enabled": 5,
+          "get.attr": 22,
+          "get.url": 2,
+          "click": 2,
+          "scrollintoview": 2,
+          "focus": 1,
+          "get.text": 2
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-032",
+        "cliCalls": 177,
+        "browserCommands": 269,
+        "snapshots": 30,
+        "fullSnapshots": 20,
+        "localSnapshots": 10,
+        "batches": 61,
+        "readbacks": 1,
+        "cliElapsedMs": 1660,
+        "elapsedMs": 1668,
+        "cliKinds": {
+          "batch": 61,
+          "get.count": 40,
+          "is.visible": 40,
+          "is.enabled": 5,
+          "get.attr": 22,
+          "get.url": 2,
+          "click": 2,
+          "scrollintoview": 2,
+          "focus": 1,
+          "get.text": 2
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-033",
+        "cliCalls": 28,
+        "browserCommands": 50,
+        "snapshots": 9,
+        "fullSnapshots": 5,
+        "localSnapshots": 4,
+        "batches": 13,
+        "readbacks": 1,
+        "cliElapsedMs": 331,
+        "elapsedMs": 334,
+        "cliKinds": {
+          "batch": 13,
+          "get.count": 4,
+          "is.visible": 8,
+          "get.url": 1,
+          "check": 1,
+          "is.checked": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-034",
+        "cliCalls": 56,
+        "browserCommands": 96,
+        "snapshots": 14,
+        "fullSnapshots": 11,
+        "localSnapshots": 3,
+        "batches": 26,
+        "readbacks": 0,
+        "cliElapsedMs": 585,
+        "elapsedMs": 588,
+        "cliKinds": {
+          "batch": 26,
+          "get.count": 9,
+          "is.visible": 13,
+          "get.url": 1,
+          "click": 1,
+          "get.value": 4,
+          "get.html": 2
+        }
+      },
+      {
+        "kind": "readback",
+        "stage": "m2-035",
+        "cliCalls": 33,
+        "browserCommands": 55,
+        "snapshots": 8,
+        "fullSnapshots": 6,
+        "localSnapshots": 2,
+        "batches": 14,
+        "readbacks": 0,
+        "cliElapsedMs": 349,
+        "elapsedMs": 349,
+        "cliKinds": {
+          "batch": 14,
+          "get.count": 9,
+          "is.visible": 8,
+          "get.html": 2
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-036",
+        "cliCalls": 109,
+        "browserCommands": 162,
+        "snapshots": 16,
+        "fullSnapshots": 12,
+        "localSnapshots": 4,
+        "batches": 37,
+        "readbacks": 2,
+        "cliElapsedMs": 1011,
+        "elapsedMs": 1018,
+        "cliKinds": {
+          "batch": 37,
+          "get.count": 32,
+          "is.visible": 28,
+          "get.url": 2,
+          "get.value": 2,
+          "get.html": 8
+        }
+      },
+      {
+        "kind": "readback",
+        "stage": "m2-037",
+        "cliCalls": 171,
+        "browserCommands": 295,
+        "snapshots": 42,
+        "fullSnapshots": 28,
+        "localSnapshots": 14,
+        "batches": 82,
+        "readbacks": 11,
+        "cliElapsedMs": 1767,
+        "elapsedMs": 1775,
+        "cliKinds": {
+          "batch": 82,
+          "get.count": 28,
+          "is.visible": 46,
+          "get.value": 7,
+          "get.text": 3,
+          "is.checked": 1,
+          "get.html": 4
+        }
+      },
+      {
+        "kind": "final",
+        "stage": "FINAL",
+        "cliCalls": 219,
+        "browserCommands": 363,
+        "snapshots": 48,
+        "fullSnapshots": 34,
+        "localSnapshots": 14,
+        "batches": 96,
+        "readbacks": 11,
+        "cliElapsedMs": 2149,
+        "elapsedMs": 2154,
+        "cliKinds": {
+          "batch": 96,
+          "get.count": 42,
+          "is.visible": 58,
+          "get.value": 11,
+          "get.text": 3,
+          "is.checked": 1,
+          "get.html": 8
+        }
+      }
+    ],
+    "selectCommits": [
+      {
+        "stage": "m2-028",
+        "evidence": "verified-exact-input",
+        "attempts": 1,
+        "acknowledged": true
+      }
+    ],
+    "observationBaselines": [
+      {
+        "stage": "m2-028",
+        "parameter": "linked-name",
+        "parents": [
+          "exact-code"
+        ],
+        "state": "PRESENT",
+        "matched": false,
+        "settled": null
+      }
+    ],
+    "observationEvidence": [
+      {
+        "parameter": "linked-name",
+        "stage": "m2-029",
+        "changedParents": [
+          "exact-code"
+        ],
+        "evidence": "VALUE_TRANSITION"
+      },
+      {
+        "parameter": "system-state",
+        "stage": "m2-030",
+        "changedParents": [],
+        "evidence": "NO_PARENT_CHANGE"
+      }
+    ],
+    "rowAdds": [
+      {
+        "alias": "new-row",
+        "attempts": 1,
+        "beforeCount": 2,
+        "resolved": true,
+        "afterCount": 3
+      }
+    ],
+    "originalRowsVerified": 1
+  },
+  "programElapsedMs": 18254,
+  "submissionAuthorized": false,
+  "knowledgeVersion": 2,
+  "planDigest": "6fbbd3e15fa367936420347c58d5cf85b11035c443fea78e7434458a68d262b1",
+  "knowledgeSources": [
+    {
+      "kind": "auth",
+      "id": "lab-login",
+      "revision": 1,
+      "contentHash": "222700215975608c72fa1fb867203d57cb6ba631e608372183a7f0397c970c55"
+    },
+    {
+      "kind": "business",
+      "id": "register-a",
+      "revision": 6,
+      "contentHash": "66006c171c2701a117fccafe47019d982075830486223673eea37cd9314cc4c1"
+    },
+    {
+      "kind": "component",
+      "id": "checkbox-toggle",
+      "revision": 1,
+      "contentHash": "271d3b4ff9e27e619f6adcd43b11c2ae9009beaa114b15ceff84945c529618cb"
+    },
+    {
+      "kind": "component",
+      "id": "code-name-select",
+      "revision": 2,
+      "contentHash": "a1e6f5e3ca177b874f292e86774b2043efd5999b70b7658501be300d17419eff"
+    },
+    {
+      "kind": "component",
+      "id": "date-picker-input",
+      "revision": 1,
+      "contentHash": "4ad6fdb3dfb64bad72db9b82f29e774209223de680328a3151e96038828ace65"
+    },
+    {
+      "kind": "component",
+      "id": "number-input",
+      "revision": 1,
+      "contentHash": "b9fe243fea46695947a1197157aa5d5bf641a9bfe7b15888433b5910e28a875b"
+    },
+    {
+      "kind": "component",
+      "id": "option-select",
+      "revision": 3,
+      "contentHash": "1c50474b1c322eb1f8dea01e3189b3c2e614d772955a081c439832e3cea67845"
+    },
+    {
+      "kind": "component",
+      "id": "text-input",
+      "revision": 1,
+      "contentHash": "afd25bc32548c9bf4dddc24fa456ed246a1e4a88d5a68cc4e9042dbcf699b357"
+    },
+    {
+      "kind": "navigation",
+      "id": "lab-nav-register",
+      "revision": 3,
+      "contentHash": "5a7b2dc8697a682c98ca09e605f139d65f7e0c5ad24095dd4da05de255f35484"
+    },
+    {
+      "kind": "page",
+      "id": "business-center-page",
+      "revision": 2,
+      "contentHash": "e5132d9bb7560fcb84f2acc93259637a0916d101f572734ae973ceb1d0a7e623"
+    },
+    {
+      "kind": "page",
+      "id": "home-page",
+      "revision": 1,
+      "contentHash": "0997aadf7f3991ee6ea169339db0ceba0ea6fef234c2deec3ec8f77256eb3b9a"
+    },
+    {
+      "kind": "page",
+      "id": "login-page",
+      "revision": 1,
+      "contentHash": "e112a4617eafb2398f2f78af33ef53c2aa8e66920c9d1d57378a77c9a3dfce60"
+    },
+    {
+      "kind": "page",
+      "id": "prepare-form-page",
+      "revision": 1,
+      "contentHash": "e80ed0c10cec0777ace3b1c50cfbea9053f4b7365c2ec3ed9ac969b8fabc7f3d"
+    },
+    {
+      "kind": "page",
+      "id": "registration-list-page",
+      "revision": 2,
+      "contentHash": "28c08d65a1de00442719c859e3fd5cb6465f26cd3a6840c8e56604db18ac35cc"
+    }
+  ],
+  "stageSources": {
+    "m2-001": {
+      "asset": {
+        "kind": "navigation",
+        "id": "lab-nav-register"
+      },
+      "step": "expand-menu"
+    },
+    "m2-002": {
+      "asset": {
+        "kind": "navigation",
+        "id": "lab-nav-register"
+      },
+      "step": "open-business-center"
+    },
+    "m2-003": {
+      "asset": {
+        "kind": "navigation",
+        "id": "lab-nav-register"
+      },
+      "step": "search-register"
+    },
+    "m2-004": {
+      "asset": {
+        "kind": "navigation",
+        "id": "lab-nav-register"
+      },
+      "step": "search-register"
+    },
+    "m2-005": {
+      "asset": {
+        "kind": "navigation",
+        "id": "lab-nav-register"
+      },
+      "step": "open-register"
+    },
+    "m2-023": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "click-records-tab"
+    },
+    "m2-024": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "click-open-table"
+    },
+    "m2-025": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "click-add-record"
+    },
+    "m2-026": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "fill-basic"
+    },
+    "m2-027": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "fill-date",
+      "field": "date"
+    },
+    "m2-028": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "fill-exact-code",
+      "field": "exact-code"
+    },
+    "m2-029": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "observe-linked-name",
+      "field": "linked-name"
+    },
+    "m2-030": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "observe-system-state",
+      "field": "system-state"
+    },
+    "m2-031": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "fill-active-code",
+      "field": "active-code"
+    },
+    "m2-032": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "fill-owner-code",
+      "field": "owner-code"
+    },
+    "m2-033": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "check-enabled",
+      "field": "enabled"
+    },
+    "m2-034": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "add-row"
+    },
+    "m2-035": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "wait-row"
+    },
+    "m2-036": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "fill-row"
+    },
+    "m2-037": {
+      "asset": {
+        "kind": "business",
+        "id": "register-a"
+      },
+      "stage": "final-readback"
+    }
+  },
+  "httpsCertificateMode": "NOT_APPLICABLE",
+  "executionMode": "DETERMINISTIC",
+  "deterministicStatus": "FORM_READY",
+  "finalBusinessStatus": "FORM_READY",
+  "deterministicCliCalls": 1463,
+  "agentCliCalls": 0,
+  "agentStatus": "NOT_RUN",
+  "totalModelCalls": "UNKNOWN",
+  "totalElapsedMs": "UNKNOWN",
+  "evidenceClass": "DETERMINISTIC_RUNTIME",
+  "environment": "test",
+  "admissionDigest": "59fe9f9e35dd5cb50e5d29361eaff9998335607662b0cd39bfcd7655d9b36239",
+  "candidate": false,
+  "verifiedCliVersion": "0.45.0",
+  "componentVersion": "5.27.6",
+  "addressHash": "cd4594fd7af9901b54f7ce9ab6dcbd1e6dce2b50e58298063286f794461fe452",
+  "catalogGeneration": 5,
+  "providedFields": [
+    "active-code",
+    "amount",
+    "date",
+    "enabled",
+    "exact-code",
+    "line-amount",
+    "line-name",
+    "name",
+    "owner-code"
+  ]
+}

@@ -90,3 +90,18 @@ rollback spec 另加 previousGeneration。旧 Manifest 需当前 generation 下�
 revoke-evidence spec：{"generation":当前代数,"evidence":精确evidenceRef}。撤销后依赖该证据的 Manifest 停止准入；原记录保留。
 
 失败时以 diagnose 输出的具体阶段、binding、组件、相关 page、依赖及分类为线索，实际核实后最小修订；diff 和 impact 不改任何资产。原 STOPPED 保留，修订前后均有精确 revision，完成全业务候选回归及明确 promote 后才恢复日常执行。非知识问题不自动修订。
+
+## 6. 2026-12-21 最终使用状态
+
+本轮 B 业务已完成真实探索、候选准入、确定性成功证明、正式生效、连续三次稳定运行、真实故障局部修正、共享知识负向门禁及回滚验证。当前交付工作副本第 5 代 Catalog 中：
+
+- `register-a r6`，admissionDigest `59fe9f9e35dd5cb50e5d29361eaff9998335607662b0cd39bfcd7655d9b36239`。
+- `register-b r4`，admissionDigest `457e048b5f618af492281e71b19affd4435154dbf88635054b7a78104ae8d93c`。
+- A/B 共用 `code-name-select r2`、`business-center-page r2`；共享变化必须同时取得两个受影响业务的真实候选 proof。
+- 本地合成 fixture 为原始 `Virtual code` 页面；故障变体及其局部修正证据仍保留，未覆盖旧报告。
+
+日常执行仍使用原普通 `inspect/run` 入口，候选使用 `--candidate SPEC_FILE`。`inspect` 只展示摘要，用户确认摘要、地址和范围后才可传入 stdin 运行；正式运行保留原报告、哈希和 proof。失败不得自动重试，不自动切换 V1，不自动接管浏览器，不增加保存、提交或审批。
+
+macOS 本机沙箱为 Chrome CDP 启动需要 `AGENT_BROWSER_ARGS=--no-sandbox`。项目执行器 environment 白名单故意不透传该变量；本轮仅在研发 wrapper 边界补回，未修改项目 `src`、`dist`、配置或全局设置。生产入口仍按原平台约束执行，不得把该研发适配写入正式路径。
+
+最终本地回归与真实浏览器专项结果见 [20261221-final-regression.json](evidence/v036-m4/20261221-final-regression.json)。完整证据目录保留真实探索、候选、稳定、故障、局部修正、共享门禁、回滚及撤销记录。M4 可提交独立研发审核；Windows、公司私有模型、真实业务和默认跳过专项仍未验证。

@@ -1,0 +1,946 @@
+[0m
+> build · deepseek-v4-pro
+[0m→ [0mRead PROMPT.md 
+[0m$ [0mls -la /private/tmp/ba-b-local-explore/ && echo "---BIN---" && ls -la /private/tmp/ba-b-local-explore/bin/
+total 12
+drwxr-xr-x   6 zhangzhanhui wheel  192 2026-12-21 18:45 .
+drwxrwxrwt 123 root         wheel 3936 2026-12-21 18:45 ..
+-rw-r--r--   1 zhangzhanhui wheel  466 2026-12-21 18:45 AGENTS.md
+-rw-r--r--   1 zhangzhanhui wheel 3200 2026-12-21 18:45 PROMPT.md
+-rw-r--r--   1 zhangzhanhui wheel   60 2026-12-21 18:45 agent-run.log
+drwxr-xr-x   3 zhangzhanhui wheel   96 2026-12-21 18:44 bin
+---BIN---
+total 4
+drwxr-xr-x 3 zhangzhanhui wheel   96 2026-12-21 18:44 .
+drwxr-xr-x 6 zhangzhanhui wheel  192 2026-12-21 18:45 ..
+-rwx--x--x 1 zhangzhanhui wheel 1501 2026-12-18 11:11 agent-browser
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && cat agent-run.log && echo "---HELP---" && ./bin/agent-browser 2>&1 | head -100
+[0m
+> build · deepseek-v4-pro
+[0m→ [0mRead PROMPT.md 
+[0m$ [0mls -la /private/tmp/ba-b-local-explore/ && echo "---BIN---" && ls -la /private/tmp/ba-b-local-explore/bin/
+total 12
+drwxr-xr-x   6 zhangzhanhui wheel  192 2026-12-21 18:45 .
+drwxrwxrwt 123 root         wheel 3936 2026-12-21 18:45 ..
+-rw-r--r--   1 zhangzhanhui wheel  466 2026-12-21 18:45 AGENTS.md
+-rw-r--r--   1 zhangzhanhui wheel 3200 2026-12-21 18:45 PROMPT.md
+-rw-r--r--   1 zhangzhanhui wheel   60 2026-12-21 18:45 agent-run.log
+drwxr-xr-x   3 zhangzhanhui wheel   96 2026-12-21 18:44 bin
+---BIN---
+total 4
+drwxr-xr-x 3 zhangzhanhui wheel   96 2026-12-21 18:44 .
+drwxr-xr-x 6 zhangzhanhui wheel  192 2026-12-21 18:45 ..
+-rwx--x--x 1 zhangzhanhui wheel 1501 2026-12-18 11:11 agent-browser
+> build · deepseek-v4-pro
+---HELP---
+
+agent-browser - fast browser automation CLI for AI agents
+
+Usage: agent-browser <command> [args] [options]
+
+Unknown commands exit with status 1, including when help is requested.
+
+These commands reject unknown flags and use the same -- boundary.
+Navigation: open/goto/navigate, back/forward/reload, pushstate.
+Interaction: click/dblclick, hover/focus/check/uncheck, drag, scroll,
+scrollintoview, tap. Capture and files: screenshot, pdf, download,
+record start/restart. Inspection and state: snapshot, frame, highlight,
+console, errors, trace start/stop, profiler start/stop,
+state save/load/list/clear/show/clean, network, flow steps/list, react,
+vitals, close, inspect. Operands of select, upload, press/keydown/keyup,
+keyboard, set, clipboard, auth, webmcp, dialog, tab, skills and plugin
+also follow a leading --. Put flags before --; values after -- are positional.
+Commands that accept negative numbers take them directly. Other commands
+may validate options differently.
+
+Start here (for AI agents):
+  agent-browser skills get core
+
+  Skills ship with the CLI (always version-matched) and include workflow
+  patterns, ref/selector usage, and copy-paste examples. Prefer this over
+  guessing commands from flag docs alone. The core guide routes to its
+  references for detail; --full prints all of them at once. Specialized
+  skills cover Electron apps, Slack, exploratory testing, protected Vercel
+  deployments, and cloud browser providers.
+
+  skills [list]                List available skills
+  skills get core              Core usage guide (overview + common patterns)
+  skills get core --full       Include full command reference and templates
+  skills get core --ref <ref>  Load one reference, e.g. --ref commands
+  skills get <name>            Load a specialized skill (electron, slack, ...)
+  skills path [name]           Print skill directory path
+
+Core Commands:
+  open <url>                 Navigate to URL
+  read [url]                 Fetch agent-readable text
+  click <sel>                Click element (or @ref)
+  dblclick <sel>             Double-click element
+  type <sel> <text>          Type into element
+  fill <sel> <text>          Clear and fill
+  press <key>                Press key (Enter, Tab, Control+a)
+  keyboard type <text>       Type at current focus (no selector)
+  keyboard inserttext <text> Insert text without key events
+  hover <sel>                Hover element
+  focus <sel>                Focus element
+  check <sel>                Check checkbox
+  uncheck <sel>              Uncheck checkbox
+  select <sel> <val...> [--by value|label]  Select dropdown by value or visible label
+  drag <src> <dst>           Drag and drop
+  upload <sel> <files...>    Upload files
+  download <sel> <path>      Download file by clicking element
+  scroll <dir> [px]          Scroll (up/down/left/right)
+  scrollintoview <sel>       Scroll element into view
+  wait <sel|ms>              Wait for element or time
+  screenshot [path]          Take screenshot
+  pdf <path>                 Save as PDF
+  snapshot                   Accessibility tree with refs (for AI)
+  eval <js>                  Run JavaScript
+  connect <port|url>         Connect to browser via CDP
+  close [--all]              Close browser (--all closes every session)
+
+Navigation:
+  back                       Go back
+  forward                    Go forward
+  reload                     Reload page
+
+Get Info:  agent-browser get <what> [selector]
+  text, html, value, attr <name>, title, url, count, box, styles, cdp-url
+
+Check State:  agent-browser is <what> <selector>
+  visible, enabled, checked
+
+Find Elements:  agent-browser find <locator> <value> <action> [text]
+  role, text, label, placeholder, alt, title, testid, first, last, nth
+
+Mouse:  agent-browser mouse <action> [args]
+  move <x> <y>, down [btn], up [btn], wheel <dy> [dx]
+
+Browser Settings:  agent-browser set <setting> [value]
+  viewport <w> <h>, device <name>, geo <lat> <lng>
+  offline [on|off], headers <json>, credentials <user> <pass>
+  media [dark|light] [reduced-motion]
+
+Network:  agent-browser network <action>
+  route <url> [--abort|--body <json> [--allow-origin <origin>]] [--resource-type <csv>]
+  unroute [url]
+  requests [--clear] [--filter <pattern>]
+  har <start|stop> [path]
+
+Storage:
+  cookies [get|set|clear]    Manage cookies (set supports --url, --domain, --path, --http-only, --secure, --same-site, --expires)
+                             Or:  cookies set --curl <file> [--domain <host>] (auto-detects JSON/cURL/Cookie-header files)
+  storage <local|session>    Manage web storage
+
+Tabs:
+  tab [new|list|close|<n>]   Manage tabs
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser skills get core --ref commands 2>&1 | head -200
+✗ Skills directory not found. Install skills under ~/.agent-browser/ or set AGENT_BROWSER_SKILLS_DIR.
+[native call 2]
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser --help 2>&1 | head -300
+agent-browser - fast browser automation CLI for AI agents
+
+Usage: agent-browser <command> [args] [options]
+
+Unknown commands exit with status 1, including when help is requested.
+
+These commands reject unknown flags and use the same -- boundary.
+Navigation: open/goto/navigate, back/forward/reload, pushstate.
+Interaction: click/dblclick, hover/focus/check/uncheck, drag, scroll,
+scrollintoview, tap. Capture and files: screenshot, pdf, download,
+record start/restart. Inspection and state: snapshot, frame, highlight,
+console, errors, trace start/stop, profiler start/stop,
+state save/load/list/clear/show/clean, network, flow steps/list, react,
+vitals, close, inspect. Operands of select, upload, press/keydown/keyup,
+keyboard, set, clipboard, auth, webmcp, dialog, tab, skills and plugin
+also follow a leading --. Put flags before --; values after -- are positional.
+Commands that accept negative numbers take them directly. Other commands
+may validate options differently.
+
+Start here (for AI agents):
+  agent-browser skills get core
+
+  Skills ship with the CLI (always version-matched) and include workflow
+  patterns, ref/selector usage, and copy-paste examples. Prefer this over
+  guessing commands from flag docs alone. The core guide routes to its
+  references for detail; --full prints all of them at once. Specialized
+  skills cover Electron apps, Slack, exploratory testing, protected Vercel
+  deployments, and cloud browser providers.
+
+  skills [list]                List available skills
+  skills get core              Core usage guide (overview + common patterns)
+  skills get core --full       Include full command reference and templates
+  skills get core --ref <ref>  Load one reference, e.g. --ref commands
+  skills get <name>            Load a specialized skill (electron, slack, ...)
+  skills path [name]           Print skill directory path
+
+Core Commands:
+  open <url>                 Navigate to URL
+  read [url]                 Fetch agent-readable text
+  click <sel>                Click element (or @ref)
+  dblclick <sel>             Double-click element
+  type <sel> <text>          Type into element
+  fill <sel> <text>          Clear and fill
+  press <key>                Press key (Enter, Tab, Control+a)
+  keyboard type <text>       Type at current focus (no selector)
+  keyboard inserttext <text> Insert text without key events
+  hover <sel>                Hover element
+  focus <sel>                Focus element
+  check <sel>                Check checkbox
+  uncheck <sel>              Uncheck checkbox
+  select <sel> <val...> [--by value|label]  Select dropdown by value or visible label
+  drag <src> <dst>           Drag and drop
+  upload <sel> <files...>    Upload files
+  download <sel> <path>      Download file by clicking element
+  scroll <dir> [px]          Scroll (up/down/left/right)
+  scrollintoview <sel>       Scroll element into view
+  wait <sel|ms>              Wait for element or time
+  screenshot [path]          Take screenshot
+  pdf <path>                 Save as PDF
+  snapshot                   Accessibility tree with refs (for AI)
+  eval <js>                  Run JavaScript
+  connect <port|url>         Connect to browser via CDP
+  close [--all]              Close browser (--all closes every session)
+
+Navigation:
+  back                       Go back
+  forward                    Go forward
+  reload                     Reload page
+
+Get Info:  agent-browser get <what> [selector]
+  text, html, value, attr <name>, title, url, count, box, styles, cdp-url
+
+Check State:  agent-browser is <what> <selector>
+  visible, enabled, checked
+
+Find Elements:  agent-browser find <locator> <value> <action> [text]
+  role, text, label, placeholder, alt, title, testid, first, last, nth
+
+Mouse:  agent-browser mouse <action> [args]
+  move <x> <y>, down [btn], up [btn], wheel <dy> [dx]
+
+Browser Settings:  agent-browser set <setting> [value]
+  viewport <w> <h>, device <name>, geo <lat> <lng>
+  offline [on|off], headers <json>, credentials <user> <pass>
+  media [dark|light] [reduced-motion]
+
+Network:  agent-browser network <action>
+  route <url> [--abort|--body <json> [--allow-origin <origin>]] [--resource-type <csv>]
+  unroute [url]
+  requests [--clear] [--filter <pattern>]
+  har <start|stop> [path]
+
+Storage:
+  cookies [get|set|clear]    Manage cookies (set supports --url, --domain, --path, --http-only, --secure, --same-site, --expires)
+                             Or:  cookies set --curl <file> [--domain <host>] (auto-detects JSON/cURL/Cookie-header files)
+  storage <local|session>    Manage web storage
+
+Tabs:
+  tab [new|list|close|<n>]   Manage tabs
+  tab keep <mode> [<n>]      Keep a background tab live, throttled, or frozen
+
+Diff:
+  diff snapshot              Compare current vs last snapshot
+  diff screenshot --baseline Compare current vs baseline image
+  diff url <u1> <u2>         Compare two pages
+
+Debug:
+  trace start                Start Chrome DevTools trace
+  trace stop [path]          Stop and save Chrome DevTools trace
+  profiler start|stop [path] Record Chrome DevTools profile
+  record start <path> [url]  Start video recording (.webm/.mp4; supports cursor and contact sheets)
+  record stop                Stop and save video
+  console [--clear]          View console logs
+  errors [--clear]           View page errors
+  highlight <sel>            Highlight element
+  inspect                    Open Chrome DevTools for the active page
+  clipboard <op> [text]      Read/write clipboard (read, write, copy, paste)
+
+Streaming:
+  stream enable [--port <n>] Start runtime WebSocket streaming for this session
+  stream disable             Stop runtime WebSocket streaming
+  stream status              Show streaming status and active port
+
+WebMCP (experimental):
+  webmcp list [tool]         Full metadata; optional --frame <frame-id>
+  webmcp invoke <tool>       Invoke a page tool; input as <json|@file> after the
+                             tool name or with --params; also --frame <frame-id>,
+                             --detach, and --timeout <ms>
+  webmcp result <id>         Wait for a detached invocation result
+  webmcp cancel <id>         Cancel an active invocation
+  Brief untrusted summaries appear only on discovery or change; no schemas
+
+Saved flows (experimental, open the session with --capture flow):
+  flow steps [--json]        Steps recorded so far: number, command, URL, requests, ok or failed
+  flow save <name>           Save the steps since the last open as a flow; accepts --from <seq>,
+                             --to <seq>, --param k=v, --output <id>, --description <text>,
+                             and --timeout <ms>
+  flow run <name>            Send the saved requests directly, then from the page, then by replaying
+                             the recorded commands; accepts --param k=v, --where f=v, --fields a,b,
+                             --limit n, --origin <host>, --allow-write <all|id,...>, and --timeout <ms>
+  flow list [--origin <host>] Saved flows with params and verified state
+
+React (requires `open --enable react-devtools`):
+  react tree                 Full React component tree (enable with open --enable react-devtools)
+  react inspect <id>         Inspect one fiber (props, hooks, state, source)
+  react renders start        Start recording re-renders via onCommitFiberRoot
+  react renders stop [--json] Stop and print render profile
+  react suspense [--only-dynamic] [--json]
+                             Walk Suspense boundaries + classifier report
+                             --only-dynamic hides the "static" list
+
+Performance:
+  vitals [url] [--json]      Core Web Vitals (LCP/CLS/TTFB/FCP/INP) +
+                             React hydration summary; --json returns full data
+
+Accessibility:
+  a11y [url] [--tags <t1,t2>] [--selector <css>] [--json]
+                             Run an axe-core accessibility audit on the current
+                             page (or url); reports WCAG violations with
+                             selectors and fix guidance
+
+SPA:
+  pushstate <url>            SPA client-side nav. Auto-detects window.next.router.push
+                             (triggers RSC fetch on Next.js); falls back to
+                             history.pushState + popstate/navigate events for other frameworks
+
+Init scripts:
+  removeinitscript <id>      Remove a registered script from every tab in the session
+
+Batch:
+  batch [options] ["cmd" ...] Execute multiple commands sequentially (args or stdin)
+                              --bail stops on first error (default: continue all)
+                              --omit-command uses a zero-based `index` field with --json
+
+Auth Vault:
+  auth save <name> [opts]    Save auth profile (--url, --username, --password/--password-stdin)
+  auth login <name>          Login using saved credentials (waits for form fields)
+  auth login <name> --no-navigate
+                             Use active page after verifying credential URL origin
+  auth login <name> --credential-provider <plugin> [--item <ref>] [--url <url>]
+                             Resolve credentials from a configured plugin
+  auth login <name> --username-selector <s> --password-selector <s>
+                             Override selectors for one login
+  auth list                  List saved auth profiles
+  auth show <name>           Show auth profile metadata
+  auth delete <name>         Delete auth profile
+
+Plugins:
+  plugin add <ref>           Add a plugin from npm or GitHub
+  plugin [list]              List configured plugins
+  plugin show <name>         Show one configured plugin
+  plugin run <name> <type>   Run a command.run or custom plugin request
+
+Confirmation:
+  confirm <id>               Approve a pending action
+  deny <id>                  Deny a pending action
+
+Sessions:
+  session                    Show current session name
+  session list               List active sessions
+
+MCP:
+  mcp                        Start an MCP stdio server exposing agent-browser tools
+
+Chat (AI):
+  chat <message>             Send a natural language instruction (single-shot)
+  chat                       Start interactive chat (REPL mode when stdin is a TTY)
+  Options: --model <name>, -v/--verbose, -q/--quiet
+
+Dashboard:
+  dashboard [start]          Start the dashboard server (default port: 4848)
+  dashboard start --port <n> Start on a specific port
+  dashboard start --allowed-origins <origins>
+                            Allow exact HTTPS reverse-proxied origins
+  dashboard stop             Stop the dashboard server
+
+Setup:
+  install                    Install browser binaries
+  install --with-deps        Also install system dependencies (Linux)
+  upgrade                    Upgrade to the latest version
+  doctor [--fix]             Diagnose install; auto-clean stale files
+  dashboard start            Start the observability dashboard
+  profiles                   List available Chrome profiles
+
+Snapshot Options:
+  -i, --interactive          Only interactive elements
+  -c, --compact              Remove empty structural elements
+  -d, --depth <n>            Limit tree depth
+  -s, --selector <sel>       Scope to CSS selector
+
+Authentication:
+  --profile <name|path>      Chrome profile name (e.g., Default) to reuse login state,
+                             or a directory path for a persistent custom profile
+                             (or AGENT_BROWSER_PROFILE env)
+  --restore [name]           Auto-save/restore cookies and localStorage.
+                             Without a name, uses --session as the restore key
+                             (or AGENT_BROWSER_RESTORE env). Session and restore names
+                             accept Unicode letters and numbers, hyphens, and underscores
+                             only; spaces such as "my session" are rejected.
+  --restore-save <policy>    Restore auto-save policy: auto, always, never (default: auto)
+  --restore-check-url <glob> Validate restored state against current URL pattern
+  --restore-check-text <txt> Validate restored state against visible page text
+  --restore-check-fn <js>    Validate restored state against a truthy JS expression
+  --session-name <name>      Legacy alias for restore persistence key
+                             (or AGENT_BROWSER_SESSION_NAME env)
+  --state <path>             Load saved auth state (cookies + storage) from JSON file
+                             (or AGENT_BROWSER_STATE env)
+  --auto-connect             Connect to a running Chrome to reuse its auth state
+                             Tip: agent-browser --auto-connect state save ./auth.json
+  --headers <json>           HTTP headers scoped to URL's origin (e.g., Authorization bearer token)
+
+Options:
+  --session <name>           Isolated session: Unicode letters/numbers, hyphens, and underscores only (or AGENT_BROWSER_SESSION env)
+  --namespace <name>         Isolate daemon sockets and restore-state directories
+                             (or AGENT_BROWSER_NAMESPACE env)
+  --executable-path <path>   Custom browser executable (or AGENT_BROWSER_EXECUTABLE_PATH)
+  --extension <path>         Load browser extensions (repeatable)
+  --init-script <path>       Register a page init script before the first navigation (repeatable)
+                             (or AGENT_BROWSER_INIT_SCRIPTS env, comma-separated)
+  --enable <feature>         Built-in init scripts: react-devtools (repeatable or comma-separated)
+                             (or AGENT_BROWSER_ENABLE env)
+  --args <args>              Browser launch args, newline separated, or comma separated before another flag
+                             (or AGENT_BROWSER_ARGS). Commas inside a value are kept.
+                             e.g., --args "--no-sandbox,--disable-features=Translate,HttpsUpgrades"
+  --user-agent <ua>          Custom User-Agent (or AGENT_BROWSER_USER_AGENT)
+                             On an attached Firefox it applies in place and close
+                             resets it; other attached browsers ignore it.
+  --proxy <server>           Proxy server URL (or AGENT_BROWSER_PROXY, HTTP_PROXY, HTTPS_PROXY, ALL_PROXY)
+                             When launching Chrome, agent-browser accepts a proxy URL with a trailing slash.
+                             Supports authenticated proxies: --proxy "http://user:pass@127.0.0.1:7890"
+                             Credentials are percent-decoded, so encode reserved characters (p@ss as p%40ss).
+  --proxy-bypass <hosts>     Bypass proxy for these hosts (or AGENT_BROWSER_PROXY_BYPASS, NO_PROXY)
+                             e.g., --proxy-bypass "localhost,*.internal.com"
+  --ignore-https-errors      Ignore HTTPS certificate errors
+  --ca-cert <path>           Trust a specific CA certificate for HTTPS interception proxies
+                             (or AGENT_BROWSER_CA_CERT; CLI requests everywhere, local Chromium on Linux;
+                             install --with-deps provides certutil)
+  --no-ca-cert               Clear CA trust retained by the running browser session
+  --use-system-ca            Use the OS trust store for CLI requests (read, install, upgrade, doctor)
+                             (or AGENT_BROWSER_USE_SYSTEM_CA)
+  --allow-file-access        Allow file:// URLs to access local files (Chromium only)
+  --hide-scrollbars <bool>   Hide native scrollbars in headless Chromium screenshots (default: true)
+                             Use --hide-scrollbars false to keep scrollbars visible
+  -p, --provider <name>      Browser provider: ios, ladybird, browserbase, kernel, browseruse, browserless, agentcore, or plugin name
+                             A plugin provider that returns directPage: true connects to a page socket;
+                             console messages, network requests, HAR recording, tracing, and profiling apply to that page
+  --device <name>            iOS device name (e.g., "iPhone 15 Pro")
+  --json                     JSON output
+  --annotate                 Annotated screenshot with numbered labels and legend
+  --screenshot-dir <path>    Default screenshot output directory (or AGENT_BROWSER_SCREENSHOT_DIR)
+  --screenshot-quality <n>   JPEG quality 0-100; ignored for PNG (or AGENT_BROWSER_SCREENSHOT_QUALITY)
+  --screenshot-format <fmt>  Screenshot format: png, jpeg (or AGENT_BROWSER_SCREENSHOT_FORMAT)
+  --input-mode <mode>        Session pointer movement: instant (default), smooth, human
+  --headed                   Show browser window (not headless) (or AGENT_BROWSER_HEADED env)
+  --webgpu                   Enable WebGPU; uses SwiftShader software Vulkan on Linux, no GPU required (or AGENT_BROWSER_WEBGPU env)
+  --no-webmcp                Disable default experimental WebMCP support for locally launched Chrome
+                             (or AGENT_BROWSER_NO_WEBMCP env)
+  --no-auto-connect          Return a session attached with --auto-connect to a local launch
+                             (or --auto-connect false; overrides AGENT_BROWSER_AUTO_CONNECT)
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser open "http://127.0.0.1:52485/?mode=request-captcha" --session local-explore-1 2>&1
+⚠ Chrome 159.0.8154.59 is behind the current stable release 159.0.8154.112, which fixes 252 CVEs (CVE-2026-153096, CVE-2026-153097, CVE-2026-153098, +249 more). Update the browser; for agent-browser's Chrome, run `agent-browser install`.
+[agent-browser] launched browser
+[native call 4]
+✓ 
+  http://127.0.0.1:52485/?mode=request-captcha
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 5]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - generic
+      - heading "Demo login" [level=1, ref=e2]
+      - form
+        - LabelText
+          - StaticText "User name"
+        - textbox [ref=e5] hint="id:demo-user"
+        - LabelText
+          - StaticText "Password"
+        - generic [ref=e6] hint="icon:eye-invisible" clickable [onclick]
+          - textbox "Demo password" [ref=e8]
+          - image "eye-invisible" [ref=e9] clickable [cursor:pointer, onclick]
+        - button "Request code" [ref=e3]
+          - StaticText "Request code"
+        - LabelText
+          - StaticText "Captcha"
+        - textbox "Demo code" [disabled, ref=e7]
+        - button "Sign in" [ref=e4]
+          - StaticText "Sign in"
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser fill @e5 "demo-user" --session local-explore-1 2>&1 && ./bin/agent-browser fill @e8 "demo-pass" --session local-explore-1 2>&1
+[native call 6]
+✓ Done
+[native call 7]
+✓ Done
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser click @e3 --session local-explore-1 2>&1 && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 8]
+✓ Done
+[native call 9]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - generic
+      - heading "Demo login" [level=1, ref=e2]
+      - form
+        - LabelText
+          - StaticText "User name"
+        - textbox [ref=e5] hint="id:demo-user": demo-user
+          - StaticText "demo-user"
+        - LabelText
+          - StaticText "Password"
+        - generic [ref=e6] hint="icon:eye-invisible" clickable [onclick]
+          - textbox "Demo password" [ref=e8]: •••••••••
+            - StaticText "•••••••••"
+          - image "eye-invisible" [ref=e9] clickable [cursor:pointer, onclick]
+        - button "Request code" [disabled, ref=e3]
+          - StaticText "Request code"
+        - StaticText "Code ready"
+        - LabelText
+          - StaticText "Captcha"
+        - textbox "Demo code" [ref=e7]
+        - button "Sign in" [ref=e4]
+          - StaticText "Sign in"
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser fill @e7 "1234" --session local-explore-1 2>&1 && ./bin/agent-browser click @e4 --session local-explore-1 2>&1 && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 10]
+✓ Done
+[native call 11]
+✓ Done
+[native call 12]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - sectionheader
+      - button "Sign out" [ref=e10]
+        - StaticText "Sign out"
+      - button "Simulate session expiry" [ref=e11]
+        - StaticText "Simulate session expiry"
+      - button "Open unrelated view" [ref=e12]
+        - StaticText "Open unrelated view"
+    - generic
+      - heading "Demo home" [level=1, ref=e13]
+      - button "Expand menu" [ref=e14]
+        - StaticText "Expand menu"
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser click @e14 --session local-explore-1 2>&1 && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 13]
+✓ Done
+[native call 14]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - sectionheader
+      - button "Sign out" [ref=e10]
+        - StaticText "Sign out"
+      - button "Simulate session expiry" [ref=e11]
+        - StaticText "Simulate session expiry"
+      - button "Open unrelated view" [ref=e12]
+        - StaticText "Open unrelated view"
+    - generic
+      - heading "Demo home" [level=1, ref=e13]
+      - button "Expand menu" [ref=e14]
+        - StaticText "Expand menu"
+      - button "Business center" [ref=e15]
+        - StaticText "Business center"
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser click @e15 --session local-explore-1 2>&1 && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 15]
+✓ Done
+[native call 16]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - sectionheader
+      - button "Sign out" [ref=e10]
+        - StaticText "Sign out"
+    - generic
+      - heading "Business center" [level=1, ref=e16]
+      - textbox "Menu search" [ref=e17]
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser fill @e17 "B" --session local-explore-1 2>&1 && ./bin/agent-browser press "Enter" --session local-explore-1 2>&1 && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 17]
+✓ Done
+[native call 18]
+✓ Done
+[native call 19]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - sectionheader
+      - button "Sign out" [ref=e10]
+        - StaticText "Sign out"
+    - generic
+      - heading "Business center" [level=1, ref=e16]
+      - textbox "Menu search" [ref=e17]: B
+        - StaticText "B"
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser press "Enter" --session local-explore-1 2>&1 && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 20]
+✓ Done
+[native call 21]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - sectionheader
+      - button "Sign out" [ref=e10]
+        - StaticText "Sign out"
+    - generic
+      - heading "Business center" [level=1, ref=e16]
+      - textbox "Menu search" [ref=e17]: B
+        - StaticText "B"
+      - button "Register B" [ref=e18]
+        - StaticText "Register B"
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser click @e18 --session local-explore-1 2>&1 && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 22]
+✓ Done
+[native call 23]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - sectionheader
+      - button "Sign out" [ref=e10]
+        - StaticText "Sign out"
+    - generic
+      - heading "Records view" [level=2, ref=e20]
+      - button "Open table" [disabled, ref=e21]
+        - StaticText "Open table"
+      - generic
+        - heading "Table view" [level=3, ref=e23]
+        - button "Add record" [disabled, ref=e24]
+          - StaticText "Add record"
+    - generic
+      - heading "Registration list" [level=1, ref=e19]
+      - form
+        - LabelText
+          - StaticText "Name"
+        - textbox [ref=e27]: list original
+          - StaticText "list original"
+      - tablist
+        - generic
+          - generic [ref=e25] clickable [cursor:pointer, onclick]
+            - tab "Summary" [selected, ref=e28]
+          - generic [ref=e26] clickable [cursor:pointer, onclick]
+            - tab "Records" [ref=e29]
+      - tabpanel "Summary" [ref=e22] focusable [tabindex]
+        - paragraph
+          - StaticText "Summary area"
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser click @e29 --session local-explore-1 2>&1 && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 24]
+✓ Done
+[native call 25]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - sectionheader
+      - button "Sign out" [ref=e10]
+        - StaticText "Sign out"
+    - generic
+      - heading "Records view" [level=2, ref=e20]
+      - button "Open table" [disabled, ref=e21]
+        - StaticText "Open table"
+      - generic
+        - heading "Table view" [level=3, ref=e23]
+        - button "Add record" [disabled, ref=e24]
+          - StaticText "Add record"
+    - generic
+      - heading "Registration list" [level=1, ref=e19]
+      - form
+        - LabelText
+          - StaticText "Name"
+        - textbox [ref=e27]: list original
+          - StaticText "list original"
+      - tablist
+        - generic
+          - generic [ref=e25] clickable [cursor:pointer, onclick]
+            - tab "Summary" [ref=e28]
+          - generic [ref=e26] clickable [cursor:pointer, onclick]
+            - tab "Records" [selected, ref=e29]
+      - tabpanel "Records" [ref=e30] focusable [tabindex]
+        - generic
+          - heading "Records view" [level=2, ref=e31]
+          - button "Open table" [ref=e32]
+            - StaticText "Open table"
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser click @e32 --session local-explore-1 2>&1 && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 26]
+✓ Done
+[native call 27]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - sectionheader
+      - button "Sign out" [ref=e10]
+        - StaticText "Sign out"
+    - generic
+      - heading "Records view" [level=2, ref=e20]
+      - button "Open table" [disabled, ref=e21]
+        - StaticText "Open table"
+      - generic
+        - heading "Table view" [level=3, ref=e23]
+        - button "Add record" [disabled, ref=e24]
+          - StaticText "Add record"
+    - generic
+      - heading "Registration list" [level=1, ref=e19]
+      - form
+        - LabelText
+          - StaticText "Name"
+        - textbox [ref=e27]: list original
+          - StaticText "list original"
+      - tablist
+        - generic
+          - generic [ref=e25] clickable [cursor:pointer, onclick]
+            - tab "Summary" [ref=e28]
+          - generic [ref=e26] clickable [cursor:pointer, onclick]
+            - tab "Records" [selected, ref=e29]
+      - tabpanel "Records" [ref=e30] focusable [tabindex]
+        - generic
+          - heading "Records view" [level=2, ref=e31]
+          - button "Open table" [ref=e32]
+            - StaticText "Open table"
+          - generic
+            - heading "Table view" [level=3, ref=e33]
+            - button "Reorder records" [ref=e34]
+              - StaticText "Reorder records"
+            - table
+              - rowgroup
+                - row
+                  - columnheader "Name" [ref=e46]
+                  - columnheader "Action" [ref=e47]
+              - row [ref=e37] clickable [onclick]
+                - cell "Record Alpha" [ref=e40]
+                - cell "Inspect row" [ref=e41]
+                  - button "Inspect row" [ref=e48] hint="in:Record Alpha"
+                    - StaticText "Inspect row"
+              - row [ref=e38] clickable [onclick]
+                - cell "Record Beta" [ref=e42]
+                - cell "Inspect row" [ref=e43]
+                  - button "Inspect row" [ref=e49] hint="in:Record Beta"
+                    - StaticText "Inspect row"
+              - row [ref=e39] clickable [onclick]
+                - cell "Record Gamma" [ref=e44]
+                - cell "Inspect row" [ref=e45]
+                  - button "Inspect row" [ref=e50] hint="in:Record Gamma"
+                    - StaticText "Inspect row"
+            - StaticText "0"
+            - button "Inspect record" [ref=e35]
+              - StaticText "Inspect record"
+            - button "Add record" [ref=e36]
+              - StaticText "Add record"
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser click @e36 --session local-explore-1 2>&1 && ./bin/agent-browser snapshot --session local-explore-1 2>&1
+[native call 28]
+✓ Done
+[native call 29]
+- generic [ref=e1] clickable [onclick]
+  - main
+    - sectionheader
+      - button "Sign out" [ref=e10]
+        - StaticText "Sign out"
+    - generic
+      - heading "Records view" [level=2, ref=e20]
+      - button "Open table" [disabled, ref=e21]
+        - StaticText "Open table"
+      - generic
+        - heading "Table view" [level=3, ref=e23]
+        - button "Add record" [disabled, ref=e24]
+          - StaticText "Add record"
+    - generic
+      - heading "Registration list" [level=1, ref=e19]
+      - form
+        - LabelText
+          - StaticText "Name"
+        - textbox [ref=e27]: list original
+          - StaticText "list original"
+      - tablist
+        - generic
+          - generic [ref=e25] clickable [cursor:pointer, onclick]
+            - tab "Summary" [ref=e28]
+          - generic [ref=e26] clickable [cursor:pointer, onclick]
+            - tab "Records" [selected, ref=e29]
+      - tabpanel "Records" [ref=e30] focusable [tabindex]
+        - generic
+          - heading "Records view" [level=2, ref=e31]
+          - button "Open table" [ref=e32]
+            - StaticText "Open table"
+          - generic
+            - heading "Table view" [level=3, ref=e33]
+            - button "Reorder records" [ref=e34]
+              - StaticText "Reorder records"
+            - table
+              - rowgroup
+                - row
+                  - columnheader "Name" [ref=e46]
+                  - columnheader "Action" [ref=e47]
+              - row [ref=e37] clickable [onclick]
+                - cell "Record Alpha" [ref=e40]
+                - cell "Inspect row" [ref=e41]
+                  - button "Inspect row" [ref=e48] hint="in:Record Alpha"
+                    - StaticText "Inspect row"
+              - row [ref=e38] clickable [onclick]
+                - cell "Record Beta" [ref=e42]
+                - cell "Inspect row" [ref=e43]
+                  - button "Inspect row" [ref=e49] hint="in:Record Beta"
+                    - StaticText "Inspect row"
+              - row [ref=e39] clickable [onclick]
+                - cell "Record Gamma" [ref=e44]
+                - cell "Inspect row" [ref=e45]
+                  - button "Inspect row" [ref=e50] hint="in:Record Gamma"
+                    - StaticText "Inspect row"
+            - StaticText "0"
+            - button "Inspect record" [ref=e35]
+              - StaticText "Inspect record"
+            - button "Add record" [ref=e36]
+              - StaticText "Add record"
+- generic
+  - generic [ref=e51] clickable [onclick]
+  - dialog
+    - button "Close" [ref=e52]
+      - image "close"
+    - StaticText "Prepare form"
+    - heading "Prepare fields" [level=2, ref=e53]
+    - button "Show note" [ref=e54]
+      - StaticText "Show note"
+    - form
+      - LabelText
+        - StaticText "Name"
+      - textbox "Name" [ref=e57]
+      - LabelText
+        - StaticText "Amount"
+      - generic
+        - generic
+          - button "Increase Value" [ref=e75] hint="icon:up"
+            - image "up"
+          - button "Decrease Value" [ref=e76] hint="icon:down"
+            - image "down"
+        - spinbutton [ref=e77] hint="id:demo-amount": 0
+      - LabelText
+        - StaticText "Category"
+      - generic [ref=e58] hint="icon:down" clickable [cursor:pointer]
+        - generic [ref=e69] clickable [cursor:pointer, onclick]
+          - combobox [expanded=false, ref=e78] hint="id:rc_select_0"
+      - LabelText
+        - StaticText "Date"
+      - generic [ref=e59] hint="icon:calendar" clickable [onclick]
+        - generic
+          - textbox "Date" [ref=e79]
+          - image "calendar"
+      - LabelText
+        - StaticText "Enabled"
+      - checkbox "Enabled" [checked=false, ref=e60]
+      - textbox "Unrelated focus" [ref=e55]: untouched
+        - StaticText "untouched"
+      - LabelText
+        - StaticText "Exact code"
+      - generic
+        - generic [ref=e61] hint="icon:down" clickable [cursor:pointer]
+          - generic [ref=e70] clickable [onclick]
+            - combobox [expanded=false, ref=e80] hint="id:rc_select_1"
+        - StaticText "Loading"
+      - LabelText
+        - StaticText "Linked name"
+      - textbox [ref=e62]: Old name
+        - StaticText "Old name"
+      - LabelText
+        - StaticText "System state"
+      - textbox [ref=e63]: Prepared
+        - StaticText "Prepared"
+      - LabelText
+        - StaticText "Active code"
+      - generic [ref=e64] hint="icon:down" clickable [cursor:pointer]
+        - generic [ref=e71] clickable [onclick]
+          - combobox [expanded=false, ref=e81] hint="id:rc_select_2"
+      - LabelText
+        - StaticText "Owner code"
+      - generic [ref=e65] hint="icon:down" clickable [cursor:pointer]
+        - generic [ref=e72] clickable [onclick]
+          - combobox [expanded=false, ref=e82] hint="id:rc_select_3"
+      - LabelText
+        - StaticText "Virtual reference"
+      - generic [ref=e66] hint="icon:down" clickable [cursor:pointer]
+        - generic [ref=e73] clickable [onclick]
+          - combobox [expanded=false, ref=e83] hint="id:rc_select_4"
+      - LabelText
+        - StaticText "Tags"
+      - generic [ref=e67] hint="icon:down" clickable [cursor:pointer]
+        - generic [ref=e74] clickable [onclick]
+          - combobox [expanded=false, ref=e94] hint="id:rc_select_5"
+      - LabelText
+        - StaticText "Date range"
+      - generic [ref=e68] hint="icon:swap-right" clickable [onclick]
+        - textbox "Start date" [ref=e84]
+        - image "swap-right"
+        - textbox "End date" [ref=e85]
+        - image "calendar"
+      - button "Add detail" [ref=e56]
+        - StaticText "Add detail"
+      - StaticText "0"
+      - table
+        - rowgroup
+          - row
+            - columnheader "Identity" [ref=e95]
+            - columnheader "Line name" [ref=e96]
+            - columnheader "Line amount" [ref=e97]
+        - row [ref=e86] clickable [onclick]
+          - cell "Old A" [ref=e88]
+          - cell "original-a" [ref=e89]
+            - textbox "Line name" [ref=e98] hint="in:Old A": original-a
+              - StaticText "original-a"
+          - cell "Increase Value Decrease Value 11" [ref=e90]
+            - generic
+              - generic
+                - button "Increase Value" [ref=e100] hint="icon:up; in:Old A"
+                  - image "up"
+                - button "Decrease Value" [ref=e101] hint="icon:down; in:Old A"
+                  - image "down"
+              - spinbutton [ref=e102] hint="in:Old A": 11
+                - StaticText "11"
+        - row [ref=e87] clickable [onclick]
+          - cell "Old B" [ref=e91]
+          - cell "original-b" [ref=e92]
+            - textbox "Line name" [ref=e99] hint="in:Old B": original-b
+              - StaticText "original-b"
+          - cell "Increase Value Decrease Value 22" [ref=e93]
+            - generic
+              - generic
+                - button "Increase Value" [ref=e103] hint="icon:up; in:Old B"
+                  - image "up"
+                - button "Decrease Value" [ref=e104] hint="icon:down; in:Old B"
+                  - image "down"
+              - spinbutton [ref=e105] hint="in:Old B": 22
+                - StaticText "22"
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser get attr "title" "@e83" --session local-explore-1 2>&1
+✗ Element not found: title. Verify the selector, role, or name is correct and the element exists in the DOM.
+[native call 30]
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser get html "@e83" --session local-explore-1 2>&1
+[native call 31]
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser get html "#rc_select_4" --session local-explore-1 2>&1
+[native call 32]
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser get text "@e66" --session local-explore-1 2>&1
+[native call 33]
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser get html "dialog" --session local-explore-1 2>&1 | head -100
+✗ Element not found: dialog. Verify the selector, role, or name is correct and the element exists in the DOM.
+[native call 34]
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser get html "body" --session local-explore-1 2>&1 | head -200
+<div id="root"><main style="padding: 24px;"><header><button id="demo-logout" type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined"><span>Sign out</span></button></header><section data-testid="decoy"><section data-testid="records"><h2>Records view</h2><button type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled=""><span>Open table</span></button><section data-testid="table-shell" data-ready="true"><h3>Table view</h3><button type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled=""><span>Add record</span></button></section></section></section><section data-testid="list"><h1>Registration list</h1><form class="ant-form ant-form-vertical css-ac2jek"><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label class="" title="Name">Name</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><input class="ant-input css-ac2jek ant-input-outlined" type="text" value="list original"></div></div></div></div></div></form><div class="ant-tabs ant-tabs-top css-ac2jek"><div role="tablist" aria-orientation="horizontal" class="ant-tabs-nav"><div class="ant-tabs-nav-wrap"><div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);"><div data-node-key="summary" class="ant-tabs-tab"><div role="tab" aria-selected="false" class="ant-tabs-tab-btn" tabindex="-1" id="rc-tabs-0-tab-summary" aria-controls="rc-tabs-0-panel-summary">Summary</div></div><div data-node-key="records" class="ant-tabs-tab ant-tabs-tab-active"><div role="tab" aria-selected="true" class="ant-tabs-tab-btn" tabindex="0" id="rc-tabs-0-tab-records" aria-controls="rc-tabs-0-panel-records">Records</div></div><div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated" style="width: 53.0469px; left: 119.664px; transform: translateX(-50%);"></div></div></div><div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden"><button type="button" class="ant-tabs-nav-more" aria-haspopup="listbox" aria-controls="rc-tabs-0-more-popup" id="rc-tabs-0-more" aria-expanded="false" style="visibility: hidden; order: 1;"><span role="img" aria-label="ellipsis" class="anticon anticon-ellipsis"><svg viewBox="64 64 896 896" focusable="false" data-icon="ellipsis" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z"></path></svg></span></button></div></div><div class="ant-tabs-content-holder"><div class="ant-tabs-content ant-tabs-content-top"><div role="tabpanel" tabindex="-1" aria-hidden="true" class="ant-tabs-tabpane ant-tabs-tabpane-hidden" id="rc-tabs-0-panel-summary" aria-labelledby="rc-tabs-0-tab-summary"><p>Summary area</p></div><div id="rc-tabs-0-panel-records" role="tabpanel" tabindex="0" aria-labelledby="rc-tabs-0-tab-records" aria-hidden="false" class="ant-tabs-tabpane ant-tabs-tabpane-active"><section data-testid="records"><h2>Records view</h2><button type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined"><span>Open table</span></button><section data-testid="table-shell" data-ready="true"><h3>Table view</h3><button type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined"><span>Reorder records</span></button><div class="ant-table-wrapper css-ac2jek"><div class="ant-spin-nested-loading css-ac2jek"><div class="ant-spin-container"><div class="ant-table css-ac2jek"><div class="ant-table-container"><div class="ant-table-content"><table style="table-layout: auto;"><thead class="ant-table-thead"><tr><th class="ant-table-cell" scope="col">Name</th><th class="ant-table-cell" scope="col">Action</th></tr></thead><tbody class="ant-table-tbody"><tr class="ant-table-row ant-table-row-level-0" data-row-key="one"><td class="ant-table-cell"><span class="existing-name">Record Alpha</span></td><td class="ant-table-cell"><button type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined"><span>Inspect row</span></button></td></tr><tr class="ant-table-row ant-table-row-level-0" data-row-key="two"><td class="ant-table-cell"><span class="existing-name">Record Beta</span></td><td class="ant-table-cell"><button type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined"><span>Inspect row</span></button></td></tr><tr class="ant-table-row ant-table-row-level-0" data-row-key="three"><td class="ant-table-cell"><span class="existing-name">Record Gamma</span></td><td class="ant-table-cell"><button type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined"><span>Inspect row</span></button></td></tr></tbody></table></div></div></div></div></div></div><span data-testid="record-opens">0</span><button type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined"><span>Inspect record</span></button><button type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined"><span>Add record</span></button></section></section></div></div></div></div></section></main></div><script src="/app.js"></script><div><div class="ant-drawer ant-drawer-right css-ac2jek ant-drawer-open" tabindex="-1"><div class="ant-drawer-mask"></div><div tabindex="0" aria-hidden="true" data-sentinel="start" style="width: 0px; height: 0px; overflow: hidden; outline: none; position: absolute;"></div><div class="ant-drawer-content-wrapper" style="width: 650px;"><div class="ant-drawer-content" role="dialog" aria-modal="true"><div class="ant-drawer-header"><div class="ant-drawer-header-title"><button type="button" class="ant-drawer-close" aria-label="Close"><span role="img" aria-label="close" class="anticon anticon-close"><svg fill-rule="evenodd" viewBox="64 64 896 896" focusable="false" data-icon="close" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M799.86 166.31c.02 0 .04.02.08.06l57.69 57.7c.04.03.05.05.06.08a.12.12 0 010 .06c0 .03-.02.05-.06.09L569.93 512l287.7 287.7c.04.04.05.06.06.09a.12.12 0 010 .07c0 .02-.02.04-.06.08l-57.7 57.69c-.03.04-.05.05-.07.06a.12.12 0 01-.07 0c-.03 0-.05-.02-.09-.06L512 569.93l-287.7 287.7c-.04.04-.06.05-.09.06a.12.12 0 01-.07 0c-.02 0-.04-.02-.08-.06l-57.69-57.7c-.04-.03-.05-.05-.06-.07a.12.12 0 010-.07c0-.03.02-.05.06-.09L454.07 512l-287.7-287.7c-.04-.04-.05-.06-.06-.09a.12.12 0 010-.07c0-.02.02-.04.06-.08l57.7-57.69c.03-.04.05-.05.07-.06a.12.12 0 01.07 0c.03 0 .05.02.09.06L512 454.07l287.7-287.7c.04-.04.06-.05.09-.06a.12.12 0 01.07 0z"></path></svg></span></button><div class="ant-drawer-title">Prepare form</div></div></div><div class="ant-drawer-body"><div data-testid="form"><h2>Prepare fields</h2><button aria-describedby=":r1:" type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined"><span>Show note</span></button><form class="ant-form ant-form-vertical css-ac2jek"><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label for="name" class="" title="Name">Name</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><input placeholder="Beta name" id="name" class="ant-input css-ac2jek ant-input-outlined" type="text" value=""></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label for="amount" class="" title="Amount">Amount</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><div class="ant-input-number ant-input-number-in-form-item css-ac2jek ant-input-number-outlined"><div class="ant-input-number-handler-wrap"><span unselectable="on" role="button" aria-label="Increase Value" aria-disabled="false" class="ant-input-number-handler ant-input-number-handler-up"><span role="img" aria-label="up" class="anticon anticon-up ant-input-number-handler-up-inner"><svg viewBox="64 64 896 896" focusable="false" data-icon="up" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M890.5 755.3L537.9 269.2c-12.8-17.6-39-17.6-51.7 0L133.5 755.3A8 8 0 00140 768h75c5.1 0 9.9-2.5 12.9-6.6L512 369.8l284.1 391.6c3 4.1 7.8 6.6 12.9 6.6h75c6.5 0 10.3-7.4 6.5-12.7z"></path></svg></span></span><span unselectable="on" role="button" aria-label="Decrease Value" aria-disabled="false" class="ant-input-number-handler ant-input-number-handler-down"><span role="img" aria-label="down" class="anticon anticon-down ant-input-number-handler-down-inner"><svg viewBox="64 64 896 896" focusable="false" data-icon="down" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z"></path></svg></span></span></div><div class="ant-input-number-input-wrap"><input autocomplete="off" role="spinbutton" step="1" id="demo-amount" class="ant-input-number-input" value=""></div></div></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label class="" title="Category">Category</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><div class="ant-select ant-select-outlined ant-select-in-form-item css-ac2jek ant-select-single ant-select-show-arrow"><div class="ant-select-selector"><span class="ant-select-selection-wrap"><span class="ant-select-selection-search"><input type="search" autocomplete="off" class="ant-select-selection-search-input" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-owns="rc_select_0_list" aria-autocomplete="list" aria-controls="rc_select_0_list" readonly="" unselectable="on" value="" style="opacity: 0;" id="rc_select_0"></span><span class="ant-select-selection-placeholder"></span></span></div><span class="ant-select-arrow" unselectable="on" aria-hidden="true" style="user-select: none;"><span role="img" aria-label="down" class="anticon anticon-down ant-select-suffix"><svg viewBox="64 64 896 896" focusable="false" data-icon="down" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z"></path></svg></span></span></div></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label for="date" class="" title="Date">Date</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><div class="ant-picker ant-picker-outlined css-ac2jek"><div class="ant-picker-input"><input aria-invalid="false" autocomplete="off" size="12" id="date" placeholder="Select date" value=""><span class="ant-picker-suffix"><span role="img" aria-label="calendar" class="anticon anticon-calendar"><svg viewBox="64 64 896 896" focusable="false" data-icon="calendar" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M880 184H712v-64c0-4.4-3.6-8-8-8h-56c-4.4 0-8 3.6-8 8v64H384v-64c0-4.4-3.6-8-8-8h-56c-4.4 0-8 3.6-8 8v64H144c-17.7 0-32 14.3-32 32v664c0 17.7 14.3 32 32 32h736c17.7 0 32-14.3 32-32V216c0-17.7-14.3-32-32-32zm-40 656H184V460h656v380zM184 392V256h128v48c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8v-48h256v48c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8v-48h128v136H184z"></path></svg></span></span></div></div></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label for="enabled" class="" title="Enabled">Enabled</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><input type="checkbox" aria-label="Enabled" id="enabled"></div></div></div></div></div><input aria-label="Unrelated focus" readonly="" class="ant-input css-ac2jek ant-input-outlined" type="text" value="untouched"><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label class="" title="Exact code">Exact code</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><div class="ant-select ant-select-outlined ant-select-in-form-item css-ac2jek ant-select-single ant-select-show-arrow ant-select-show-search"><div class="ant-select-selector"><span class="ant-select-selection-wrap"><span class="ant-select-selection-search"><input type="search" autocomplete="off" class="ant-select-selection-search-input" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-owns="rc_select_1_list" aria-autocomplete="list" aria-controls="rc_select_1_list" value="" id="rc_select_1"></span><span class="ant-select-selection-placeholder" style=""></span></span></div><span class="ant-select-arrow" unselectable="on" aria-hidden="true" style="user-select: none;"><span role="img" aria-label="down" class="anticon anticon-down ant-select-suffix"><svg viewBox="64 64 896 896" focusable="false" data-icon="down" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z"></path></svg></span></span></div><span data-testid="exact-loading">Loading</span></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label class="" title="Linked name">Linked name</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><input readonly="" class="ant-input css-ac2jek ant-input-outlined" type="text" value="Old name"></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label class="" title="System state">System state</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><input readonly="" class="ant-input css-ac2jek ant-input-outlined" type="text" value="Prepared"></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label class="" title="Active code">Active code</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><div class="ant-select ant-select-outlined ant-select-in-form-item css-ac2jek ant-select-single ant-select-show-arrow ant-select-show-search"><div class="ant-select-selector"><span class="ant-select-selection-wrap"><span class="ant-select-selection-search"><input type="search" autocomplete="off" class="ant-select-selection-search-input" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-owns="rc_select_2_list" aria-autocomplete="list" aria-controls="rc_select_2_list" value="" id="rc_select_2"></span><span class="ant-select-selection-placeholder"></span></span></div><span class="ant-select-arrow" unselectable="on" aria-hidden="true" style="user-select: none;"><span role="img" aria-label="down" class="anticon anticon-down ant-select-suffix"><svg viewBox="64 64 896 896" focusable="false" data-icon="down" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z"></path></svg></span></span></div></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label class="" title="Owner code">Owner code</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><div class="ant-select ant-select-outlined ant-select-in-form-item css-ac2jek ant-select-single ant-select-show-arrow ant-select-show-search"><div class="ant-select-selector"><span class="ant-select-selection-wrap"><span class="ant-select-selection-search"><input type="search" autocomplete="off" class="ant-select-selection-search-input" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-owns="rc_select_3_list" aria-autocomplete="list" aria-controls="rc_select_3_list" value="" id="rc_select_3"></span><span class="ant-select-selection-placeholder"></span></span></div><span class="ant-select-arrow" unselectable="on" aria-hidden="true" style="user-select: none;"><span role="img" aria-label="down" class="anticon anticon-down ant-select-suffix"><svg viewBox="64 64 896 896" focusable="false" data-icon="down" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z"></path></svg></span></span></div></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label class="" title="Virtual reference">Virtual reference</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><div class="ant-select ant-select-outlined ant-select-in-form-item css-ac2jek ant-select-single ant-select-show-arrow ant-select-show-search"><div class="ant-select-selector"><span class="ant-select-selection-wrap"><span class="ant-select-selection-search"><input type="search" autocomplete="off" class="ant-select-selection-search-input" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-owns="rc_select_4_list" aria-autocomplete="list" aria-controls="rc_select_4_list" value="" id="rc_select_4"></span><span class="ant-select-selection-placeholder"></span></span></div><span class="ant-select-arrow" unselectable="on" aria-hidden="true" style="user-select: none;"><span role="img" aria-label="down" class="anticon anticon-down ant-select-suffix"><svg viewBox="64 64 896 896" focusable="false" data-icon="down" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z"></path></svg></span></span></div></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label class="" title="Tags">Tags</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><div class="ant-select ant-select-outlined ant-select-in-form-item css-ac2jek ant-select-multiple ant-select-show-arrow ant-select-show-search"><div class="ant-select-selector"><span class="ant-select-selection-wrap"><div class="ant-select-selection-overflow"><div class="ant-select-selection-overflow-item ant-select-selection-overflow-item-suffix" style="opacity: 1;"><div class="ant-select-selection-search" style="width: 0px;"><input type="search" autocomplete="off" class="ant-select-selection-search-input" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-owns="rc_select_5_list" aria-autocomplete="list" aria-controls="rc_select_5_list" readonly="" unselectable="on" value="" style="opacity: 0;" id="rc_select_5"><span class="ant-select-selection-search-mirror" aria-hidden="true">&nbsp;</span></div></div></div><span class="ant-select-selection-placeholder"></span></span></div><span class="ant-select-arrow" unselectable="on" aria-hidden="true" style="user-select: none;"><span role="img" aria-label="down" class="anticon anticon-down ant-select-suffix"><svg viewBox="64 64 896 896" focusable="false" data-icon="down" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z"></path></svg></span></span></div></div></div></div></div></div><div class="ant-form-item css-ac2jek ant-form-item-vertical"><div class="ant-row ant-form-item-row css-ac2jek"><div class="ant-col ant-form-item-label css-ac2jek"><label class="" title="Date range">Date range</label></div><div class="ant-col ant-form-item-control css-ac2jek"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content"><div class="ant-picker ant-picker-range ant-picker-outlined css-ac2jek"><div class="ant-picker-input"><input aria-invalid="false" autocomplete="off" size="12" placeholder="Start date" date-range="start" value=""></div><div class="ant-picker-range-separator"><span aria-label="to" class="ant-picker-separator"><span role="img" aria-label="swap-right" class="anticon anticon-swap-right"><svg viewBox="0 0 1024 1024" focusable="false" data-icon="swap-right" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M873.1 596.2l-164-208A32 32 0 00684 376h-64.8c-6.7 0-10.4 7.7-6.3 13l144.3 183H152c-4.4 0-8 3.6-8 8v60c0 4.4 3.6 8 8 8h695.9c26.8 0 41.7-30.8 25.2-51.8z"></path></svg></span></span></div><div class="ant-picker-input"><input aria-invalid="false" autocomplete="off" size="12" placeholder="End date" date-range="end" value=""></div><div class="ant-picker-active-bar" style="position: absolute; width: 0px;"></div><span class="ant-picker-suffix"><span role="img" aria-label="calendar" class="anticon anticon-calendar"><svg viewBox="64 64 896 896" focusable="false" data-icon="calendar" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M880 184H712v-64c0-4.4-3.6-8-8-8h-56c-4.4 0-8 3.6-8 8v64H384v-64c0-4.4-3.6-8-8-8h-56c-4.4 0-8 3.6-8 8v64H144c-17.7 0-32 14.3-32 32v664c0 17.7 14.3 32 32 32h736c17.7 0 32-14.3 32-32V216c0-17.7-14.3-32-32-32zm-40 656H184V460h656v380zM184 392V256h128v48c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8v-48h256v48c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8v-48h128v136H184z"></path></svg></span></span></div></div></div></div></div></div><button type="button" class="ant-btn css-ac2jek ant-btn-default ant-btn-color-default ant-btn-variant-outlined"><span>Add detail</span></button><span data-testid="add-count">0</span><section data-testid="details"><div class="ant-table-wrapper css-ac2jek"><div class="ant-spin-nested-loading css-ac2jek"><div class="ant-spin-container"><div class="ant-table css-ac2jek"><div class="ant-table-container"><div class="ant-table-content"><table style="table-layout: auto;"><thead class="ant-table-thead"><tr><th class="ant-table-cell" scope="col">Identity</th><th class="ant-table-cell" scope="col">Line name</th><th class="ant-table-cell" scope="col">Line amount</th></tr></thead><tbody class="ant-table-tbody"><tr class="ant-table-row ant-table-row-level-0" data-row-key="old-a"><td class="ant-table-cell"><span class="row-identity">Old A</span></td><td class="ant-table-cell"><input aria-label="Line name" class="ant-input css-ac2jek ant-input-outlined line-name" type="text" value="original-a"></td><td class="ant-table-cell"><div class="ant-input-number css-ac2jek ant-input-number-outlined line-amount"><div class="ant-input-number-handler-wrap"><span unselectable="on" role="button" aria-label="Increase Value" aria-disabled="false" class="ant-input-number-handler ant-input-number-handler-up"><span role="img" aria-label="up" class="anticon anticon-up ant-input-number-handler-up-inner"><svg viewBox="64 64 896 896" focusable="false" data-icon="up" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M890.5 755.3L537.9 269.2c-12.8-17.6-39-17.6-51.7 0L133.5 755.3A8 8 0 00140 768h75c5.1 0 9.9-2.5 12.9-6.6L512 369.8l284.1 391.6c3 4.1 7.8 6.6 12.9 6.6h75c6.5 0 10.3-7.4 6.5-12.7z"></path></svg></span></span><span unselectable="on" role="button" aria-label="Decrease Value" aria-disabled="false" class="ant-input-number-handler ant-input-number-handler-down"><span role="img" aria-label="down" class="anticon anticon-down ant-input-number-handler-down-inner"><svg viewBox="64 64 896 896" focusable="false" data-icon="down" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z"></path></svg></span></span></div><div class="ant-input-number-input-wrap"><input autocomplete="off" role="spinbutton" aria-valuenow="11" step="1" class="ant-input-number-input" value="11"></div></div></td></tr><tr class="ant-table-row ant-table-row-level-0" data-row-key="old-b"><td class="ant-table-cell"><span class="row-identity">Old B</span></td><td class="ant-table-cell"><input aria-label="Line name" class="ant-input css-ac2jek ant-input-outlined line-name" type="text" value="original-b"></td><td class="ant-table-cell"><div class="ant-input-number css-ac2jek ant-input-number-outlined line-amount"><div class="ant-input-number-handler-wrap"><span unselectable="on" role="button" aria-label="Increase Value" aria-disabled="false" class="ant-input-number-handler ant-input-number-handler-up"><span role="img" aria-label="up" class="anticon anticon-up ant-input-number-handler-up-inner"><svg viewBox="64 64 896 896" focusable="false" data-icon="up" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M890.5 755.3L537.9 269.2c-12.8-17.6-39-17.6-51.7 0L133.5 755.3A8 8 0 00140 768h75c5.1 0 9.9-2.5 12.9-6.6L512 369.8l284.1 391.6c3 4.1 7.8 6.6 12.9 6.6h75c6.5 0 10.3-7.4 6.5-12.7z"></path></svg></span></span><span unselectable="on" role="button" aria-label="Decrease Value" aria-disabled="false" class="ant-input-number-handler ant-input-number-handler-down"><span role="img" aria-label="down" class="anticon anticon-down ant-input-number-handler-down-inner"><svg viewBox="64 64 896 896" focusable="false" data-icon="down" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z"></path></svg></span></span></div><div class="ant-input-number-input-wrap"><input autocomplete="off" role="spinbutton" aria-valuenow="22" step="1" class="ant-input-number-input" value="22"></div></div></td></tr></tbody></table></div></div></div></div></div></div></section></form></div></div></div></div><div tabindex="0" aria-hidden="true" data-sentinel="end" style="width: 0px; height: 0px; overflow: hidden; outline: none; position: absolute;"></div></div></div>
+[native call 35]
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser is visible "#rc_select_4" --session local-explore-1 2>&1
+[native call 36]
+true
+> build · deepseek-v4-pro
+[0m$ [0mdate -u +"%Y-%m-%dT%H:%M:%SZ"
+2026-12-21T10:46:29Z
+> build · deepseek-v4-pro
+[0m← [0mWrite observation.json
+Created file successfully: observation.json
+> build · deepseek-v4-pro
+[0m$ [0mcd /private/tmp/ba-b-local-explore && ./bin/agent-browser close --session local-explore-1 2>&1
+[native call 37]
+✓ Browser closed
+> build · deepseek-v4-pro
+已完成局部探索。
+
+**观察结论**：B 业务（Register B）"Prepare form" 表单里的虚拟参考下拉字段，当前真实 label 文案是 **`Virtual reference`**（不再是 `Virtual code`），对应控件为 antd Select 的 `combobox`（`input id="rc_select_4"`，可见）。
+
+已把真实观察写入 `/private/tmp/ba-b-local-explore/observation.json`，浏览器会话 `local-explore-1` 已 close，全程未点击保存/提交/审批/删除。
