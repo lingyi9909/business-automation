@@ -206,3 +206,5 @@ OpenCode 按实际页面新增只读 System state 及其观察阶段，修订后
 ### 交付状态
 
 M4 研发与本地自测闭环完成，可以提交独立研发审核。尚未验证 Windows 生产入口、公司内网私有模型、真实业务系统及需要 Windows/HTTPS 条件的默认跳过专项；这些缺口不以本地合成 fixture 结果替代。不合并 main，不进入 M5，不宣称 M4 最终独立验收 PASS。
+
+本地提交已创建：`b774e91503bd23a0d660aa3a993163818c0d13f5`，Git Tree `2746768e0a0ebf201edf57ab56adaa07cf625ef2`。推送原研发分支和更新 PR #1 仍被环境阻塞：配置的 `127.0.0.1:64473` 代理返回 HTTP/2 framing 错误、HTTP/1.1 空响应及 CONNECT 502；绕过代理后 GitHub 要求输入账号，当前 `gh` 未登录且无可用 GitHub 连接器。提交和证据已在本地保留，待代理恢复并完成 GitHub 认证后再执行 `git push origin feature/m02-deterministic-runner` 与 PR #1 描述更新。

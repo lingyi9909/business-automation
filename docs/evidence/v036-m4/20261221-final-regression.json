@@ -109,5 +109,18 @@
     "native historical specials requiring Windows/HTTPS environment remain default-skipped in the full suite",
     "independent M4 review has not been performed"
   ],
-  "result": "M4 development and local self-test complete; pending independent review. No merge to main, no M5, no business save/submit/approval."
+  "delivery": {
+    "localCommit": "b774e91503bd23a0d660aa3a993163818c0d13f5",
+    "localGitTree": "2746768e0a0ebf201edf57ab56adaa07cf625ef2",
+    "pushStatus": "BLOCKED",
+    "pushErrors": [
+      "HTTP/2 framing layer error through configured proxy",
+      "Empty reply from server with HTTP/1.1 through configured proxy",
+      "curl CONNECT tunnel failed with HTTP 502 from proxy 127.0.0.1:64473",
+      "direct connection reached GitHub but no cached credentials were available"
+    ],
+    "prUpdateStatus": "BLOCKED",
+    "prUpdateReason": "PR #1 update requires the pushed commit and authenticated GitHub access; no GitHub connector is bound and gh reports not logged in"
+  },
+  "result": "M4 development and local self-test complete; commit created locally. Remote push and PR update remain blocked by proxy/network and GitHub authentication. No merge to main, no M5, no business save/submit/approval."
 }
