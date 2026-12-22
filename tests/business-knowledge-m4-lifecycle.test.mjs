@@ -7,8 +7,8 @@ import {randomUUID} from 'node:crypto';
 import {mkdtempSync,realpathSync,rmSync,appendFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {initWorkspace,putCandidate,putLocalRecord,readBytes,readCatalog,hash,revisionPath} from '../scripts/business-workspace.mjs';
-import {resolveKnowledge} from '../scripts/business-knowledge.mjs';
+import {initWorkspace,putCandidate,putLocalRecord,readBytes,readCatalog,hash,parseJson,revisionPath} from '../scripts/business-workspace.mjs';
+import {canonicalHash,resolveKnowledge} from '../scripts/business-knowledge.mjs';
 import {compileKnowledge} from '../scripts/business-knowledge-compile.mjs';
 import {example,createKnowledge} from '../fixtures/v033/m3-knowledge.mjs';
 import {requiredCoverage,storeExplorationReport as storeReport,sealExplorationReport as sealReport,inspectCandidate as formalInspectCandidate,loadCandidate as formalLoadCandidate} from '../scripts/business-knowledge-admission.mjs';
@@ -39,12 +39,13 @@ function simulatedExploration(f,biz,id,selection=f.selection,mutate=()=>{}){
  const resolved=resolveKnowledge(f.w,sys,biz,{candidate:true,selection,includeRecords:true});
  const coverage=requiredCoverage(resolved.records,c.knowledgeSources,biz);
  const last=c.stages.at(-1),methods=new Map(last.reads.map(x=>[x.parameter,x.method])),finalStage=c.stageSources[last.id].stage;
+ const stamp=hash(id).slice(0,8),day=String(1+Number.parseInt(stamp.slice(0,2),16)%27).padStart(2,'0');
  const r={systemId:sys,businessId:biz,environment:'test',executionMode:'EXPLORATION',
   status:'FORM_READY',submissionAuthorized:false,cliVersion:'0.45.0',componentVersion:'ant-5',
   addressHash:hash('unit-test-address'),provenance:'PROTOCOL_FIXTURE',evidenceClass:'PROTOCOL_FIXTURE',cliCalls:1,modelCalls:'UNKNOWN',elapsedMs:'UNKNOWN',
-  observedAt:'2026-12-17T00:00:00Z',planDigest:c.planDigest,knowledgeSources:c.knowledgeSources,coverage,
+  observedAt:`2026-12-${day}T00:00:00Z`,planDigest:c.planDigest,knowledgeSources:c.knowledgeSources,coverage,
   fieldResults:coverage.flatMap(x=>x.parts.filter(p=>p.kind==='binding').map(p=>({id:p.id,result:'VERIFIED',method:methods.get(p.id),stage:finalStage,cliCall:1,actualHash:hash(p.id),expectedHash:hash(p.id)}))),
-  stageResults:coverage.flatMap(x=>x.parts.filter(p=>p.kind==='stage').map(p=>({id:p.id,result:'VERIFIED',observation:'simulated unit-test record',firstCliCall:1,lastCliCall:1}))),
+  stageResults:coverage.flatMap(x=>x.parts.filter(p=>p.kind==='stage').map(p=>({id:p.id,result:'VERIFIED',observation:`simulated unit-test record ${id}`,firstCliCall:1,lastCliCall:1}))),
   login:'VERIFIED',originalRowsUnchanged:true,listUnchanged:true,usage:{reused:[],discovered:c.knowledgeSources,updated:[],unresolved:[]}};
  mutate(r);
  storeExplorationReport(f.w,sys,id,bytes(r));
@@ -167,4 +168,42 @@ test('R68 method, final-stage and readback ordinal must match compiled field',t=
  assert.throws(()=>verifyCandidateProof(f.w,sys,A,bad),code('KNOWLEDGE_PROOF_INVALID'));
  const missingRows=simulatedProof(f,a,'unit-missing-rows',r=>{delete r.metrics.originalRowsVerified});
  assert.throws(()=>verifyCandidateProof(f.w,sys,A,missingRows),code('KNOWLEDGE_PROOF_INVALID'));
+});
+test('R69 unchanged knowledge reuses exact historical evidence and admits repeatably',t=>{
+ const f=fixture(t),a=admitted(f,A,'unit-r69-history');
+ const again=inspectCandidate(f.w,sys,A,{selection:f.selection,evidence:a.manifest.explorationEvidence});
+ assert.equal(again.inspection.status,'PROTOCOL_READY');
+ assert.equal(again.manifest.admissionDigest,a.manifest.admissionDigest);
+ assert.equal(again.manifest.explorationEvidence.length,a.manifest.explorationEvidence.length);
+});
+test('R69 rewriting only digest, sources and coverage cannot associate old observations with a revised recipe',t=>{
+ const f=fixture(t),base=simulatedExploration(f,A,'unit-r69-original');
+ const common=f.selection.find(x=>x.kind==='component'&&x.id==='exact');
+ const changed=revised(f,common),selection=f.selection.map(x=>key(x)===key(changed)?changed:x);
+ const c=compileKnowledge(f.w,sys,A,{candidate:true,selection});
+ const resolved=resolveKnowledge(f.w,sys,A,{candidate:true,selection,includeRecords:true});
+ const reassociated={...base.r,planDigest:c.planDigest,knowledgeSources:c.knowledgeSources,coverage:requiredCoverage(resolved.records,c.knowledgeSources,A),usage:{reused:[],discovered:c.knowledgeSources,updated:[],unresolved:[]}};
+ storeExplorationReport(f.w,sys,'unit-r69-reassociated',bytes(reassociated));
+ assert.throws(()=>sealExplorationReport(f.w,sys,'unit-r69-reassociated'),code('KNOWLEDGE_EVIDENCE_REASSOCIATED'));
+});
+test('R69 fresh local observation for a revised shared recipe admits candidate proof',t=>{
+ const f=fixture(t),base=admitted(f,A,'unit-r69-a-base'),b=admitted(f,B,'unit-r69-b-base');
+ assert.equal(promote(f.w,sys,{generation:1,proofs:[simulatedProof(f,base,'unit-r69-promote-a'),simulatedProof(f,b,'unit-r69-promote-b')]}).generation,2);
+ const common=f.selection.find(x=>x.kind==='component'&&x.id==='exact');
+ const changed=revised(f,common),selection=f.selection.map(x=>key(x)===key(changed)?changed:x);
+ assert.deepEqual(new Set(knowledgeImpact(f.w,sys,[changed]).impacted.map(x=>x.businessId)),new Set([A,B]));
+ const freshA=simulatedExploration(f,A,'unit-r69-a-fresh',selection);
+ const freshB=simulatedExploration(f,B,'unit-r69-b-fresh',selection);
+ const a2=inspectCandidate(f.w,sys,A,{selection,evidence:freshA.evidence});
+ const b2=inspectCandidate(f.w,sys,B,{selection,evidence:freshB.evidence});
+ assert.equal(a2.inspection.status,'PROTOCOL_READY');assert.equal(b2.inspection.status,'PROTOCOL_READY');
+ assert.equal(verifyCandidateProof(f.w,sys,A,simulatedProof(f,a2,'unit-r69-proof-a')).report.status,'FORM_READY');
+ assert.equal(verifyCandidateProof(f.w,sys,B,simulatedProof(f,b2,'unit-r69-proof-b')).report.status,'FORM_READY');
+ for(const e of [...freshA.evidence,...freshB.evidence].filter(r=>r.id.startsWith('ev-'))){
+  const d=parseJson(readBytes(revisionPath(f.w,sys,'experience',e.id,e.revision))).data;
+  const report=parseJson(readBytes(join(f.w,'reports',d.reportRef+'.json')));
+  assert.equal(d.observationFingerprint,canonicalHash({systemId:report.systemId,businessId:report.businessId,observedAt:report.observedAt,cliCalls:report.cliCalls,addressHash:report.addressHash,fieldResults:report.fieldResults,stageResults:report.stageResults}));
+ }
+ assert.notDeepEqual(base.manifest.explorationEvidence,a2.manifest.explorationEvidence);
+ assert.notDeepEqual(b.manifest.explorationEvidence,b2.manifest.explorationEvidence);
 });

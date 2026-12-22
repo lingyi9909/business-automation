@@ -1,0 +1,104 @@
+{
+  "verifiedAt": "2026-12-22T02:25:00Z",
+  "scope": "R69 evidence-association remediation and targeted validation",
+  "implementation": {
+    "files": [
+      "scripts/business-knowledge-admission.mjs",
+      "docs/design-v036/knowledge.schema.json",
+      "tests/business-knowledge-m4-lifecycle.test.mjs"
+    ],
+    "summary": "Sealed exploration evidence now carries an observationFingerprint over systemId, businessId, observedAt, cliCalls, addressHash, fieldResults and stageResults. Sealing a report whose observation fingerprint already belongs to a different subject or planDigest is rejected with KNOWLEDGE_EVIDENCE_REASSOCIATED. Validation also rejects a sealed evidence whose fingerprint no longer matches its report. Legacy evidence without the new field is grandfathered so unchanged knowledge can still reuse historical proof.",
+    "protocolTests": "business-knowledge-m4-lifecycle 10/10, including three new R69 tests"
+  },
+  "realLocalEvidence": {
+    "register-b": {
+      "environment": "fault-injection fixture http://127.0.0.1:52499/?mode=request-captcha",
+      "reportId": "ba-b-r69-local-r5",
+      "reportHash": "f518095b0b4987e8a6ca3276c0b865eefb64f5f988815087f4bd1d922538fa3b",
+      "agentSession": "r69-local-b",
+      "cliCalls": 142,
+      "observedLabel": "Virtual reference",
+      "virtualOperation": "focus input V002, Enter, read text V002 - Virtual 002",
+      "fieldResults": 15,
+      "stageResults": 19,
+      "evidenceFile": "docs/evidence/v036-m4/20261222-r69-b-local-exploration.json"
+    },
+    "register-a": {
+      "environment": "original fixture http://127.0.0.1:52485/?mode=request-captcha",
+      "reportId": "ba-a-r69-local-r2",
+      "reportHash": "154efc328cf97afef0df6ef93a4e3ff2ea29a971292b36cd6041db59029e2d6c",
+      "agentSession": "r69-local-a",
+      "cliCalls": 170,
+      "sharedComponent": "code-name-select r2",
+      "visiblePopupCounts": {"closed": 0, "activeOpen": 1, "afterSelect": 0, "ownerOpen": 1},
+      "fieldResults": 11,
+      "stageResults": 15,
+      "evidenceFile": "docs/evidence/v036-m4/20261222-r69-a-local-exploration.json",
+      "note": "First real Agent run with deepseek-v4-pro stopped at Insufficient Balance after 36 CLI calls; failed log preserved. Retry used opencode/deepseek-v4.1-flash-free in a clean workspace and completed 170 CLI calls."
+    }
+  },
+  "formalCandidates": {
+    "register-a": {
+      "admissionDigest": "9b753f24041621b28a2340e4c845d0aec0cf394a17e1abc884e22b0527929aa4",
+      "planDigest": "6fbbd3e15fa367936420347c58d5cf85b11035c443fea78e7434458a68d262b1",
+      "status": "FORM_READY",
+      "admissionStatus": "DETERMINISTIC_VERIFIED",
+      "reportRef": "ba-run-f2b59b16-8a96-4af5-9146-08559a4bea8e",
+      "cliCalls": 1463,
+      "evidenceFile": "docs/evidence/v036-m4/20261222-r69-a-candidate-verified.json"
+    },
+    "register-b": {
+      "admissionDigest": "49c8012f5f115fd88e9913be06cc07fcbd80d11c912aa4b4ec00d761f6b96759",
+      "planDigest": "e6d9ef0d0d9e33f3337425072bd8dacbd20e480ed5ba03f8e66c6f4083b43648",
+      "status": "FORM_READY",
+      "admissionStatus": "DETERMINISTIC_VERIFIED",
+      "reportRef": "ba-run-2146730b-0dba-41d4-b6a2-343e616d40ad",
+      "cliCalls": 1918,
+      "evidenceFile": "docs/evidence/v036-m4/20261222-r69-b-candidate-verified.json"
+    }
+  },
+  "promotion": {
+    "status": "KNOWLEDGE_PROMOTED",
+    "fromGeneration": 5,
+    "toGeneration": 6,
+    "impacted": ["register-b"],
+    "active": {"register-a": "r6", "register-b": "r5"}
+  },
+  "stableRegression": {
+    "register-a": {
+      "reportRef": "ba-run-cd83d37e-9c01-4bad-a4be-048b1c278fcb",
+      "admissionStatus": "STABLE_RUN_VERIFIED",
+      "stages": 20,
+      "fields": 11,
+      "cliCalls": 1463,
+      "evidenceFile": "docs/evidence/v036-m4/20261222-r69-a-stable.json"
+    },
+    "register-b": {
+      "reportRef": "ba-run-5249efa9-a436-49de-b8fc-301c5a46e99d",
+      "admissionStatus": "STABLE_RUN_VERIFIED",
+      "stages": 24,
+      "fields": 15,
+      "cliCalls": 1918,
+      "evidenceFile": "docs/evidence/v036-m4/20261222-r69-b-stable.json"
+    },
+    "common": {"modelCallsFromProgram": 0, "agentCliCalls": 0, "submissionAuthorized": false, "originalRowsVerified": 1}
+  },
+  "negativeChecks": {
+    "reassociatedOldReport": {
+      "status": "REJECTED",
+      "error": "KNOWLEDGE_EVIDENCE_REASSOCIATED",
+      "evidenceFile": "docs/evidence/v036-m4/20261222-r69-negative-reassociation.json"
+    },
+    "r4RollbackRevalidationOnGen6Copy": {
+      "attempts": 2,
+      "status": "STOPPED",
+      "error": "DROPDOWN_FOREIGN_OPEN",
+      "evidenceFiles": [
+        "docs/evidence/v036-m4/20261222-r69-r4-rollback-revalidation-stopped-1.json",
+        "docs/evidence/v036-m4/20261222-r69-r4-rollback-revalidation-stopped-2.json"
+      ],
+      "note": "No new rollback was claimed. The existing real gen4→5 rollback evidence remains archived; rollback/revocation protocol checks continue to pass."
+    }
+  },
+  "result": "R69 completed: revised bindings and shared recipes now have fresh exact local evidence and formal deterministic proof; unchanged knowledge retains historical evidence availability; old-report metadata rewriting is rejected; protocol fixtures remain isolated."
+}

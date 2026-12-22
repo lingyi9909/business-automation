@@ -1,6 +1,7 @@
 // M4 R60 candidate admission: exact immutable configuration closure and evidence.
 // This module does not authorize stable catalog changes or run a browser.
 import {join} from 'node:path';
+import {existsSync,readdirSync,statSync} from 'node:fs';
 import {readBytes,parseJson,readCatalog,revisionPath,hash,putLocalRecord,systemRoot,putCandidate,idOk} from './business-workspace.mjs';
 import {validateStructure,semanticBasics,fail} from './business-knowledge-schema.mjs';
 import {canonicalHash,resolveKnowledge,validateExperience} from './business-knowledge.mjs';
@@ -16,6 +17,33 @@ const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const bytes=x=>Buffer.from(JSON.stringify(x,null,2)+'\n');
 const isObject=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const part=(kind,id)=>id===undefined?{kind}:{kind,id};
+// R69: bind sealed evidence to the exact observation bytes it claims. This
+// prevents rewriting an old exploration report's planDigest, knowledgeSources
+// and coverage so that historical CLI observations appear to verify a new
+// knowledge revision. Unchanged knowledge may still reuse its original report.
+const observationFingerprint=r=>canonicalHash({systemId:r.systemId,businessId:r.businessId,observedAt:r.observedAt,cliCalls:r.cliCalls,addressHash:r.addressHash,fieldResults:r.fieldResults??[],stageResults:r.stageResults??[]});
+function checkObservationReassociation(root,system,r,subject){
+ const expDir=join(systemRoot(root,system),'experience');
+ if(!existsSync(expDir))return;
+ const fp=observationFingerprint(r);
+ for(const id of readdirSync(expDir).sort()){
+  const dir=join(expDir,id);
+  if(!statSync(dir).isDirectory())continue;
+  for(const file of readdirSync(dir).sort()){
+   if(!/^r[1-9][0-9]*\.json$/.test(file))continue;
+   let d;try{d=parseJson(readBytes(join(dir,file))).data}catch{continue}
+   if(!d||d.subject===undefined)continue;
+   let previous=d.observationFingerprint;
+   if(!previous&&d.reportRef&&d.reportHash){
+    try{
+     const raw=readBytes(join(root,'reports',d.reportRef+'.json'));
+     if(hash(raw)===d.reportHash){const old=parseJson(raw);if(old.businessId===r.businessId&&old.systemId===r.systemId)previous=observationFingerprint(old)}
+    }catch{}
+   }
+   if(previous===fp&&(d.planDigest!==r.planDigest||!eq(d.subject,subject)))fail('KNOWLEDGE_EVIDENCE_REASSOCIATED');
+  }
+ }
+}
 // Protocol fixtures use a distinct domain and cannot reach the ordinary
 // candidate or stable execution entry points. No CLI flag selects this domain.
 function checkEvidenceClass(r,protocolOnly){
@@ -138,11 +166,13 @@ export function sealExplorationReport(root,system,reportId,{protocolOnly=false}=
   }
  }
  const groups=business?r.coverage.map(x=>({subject:x.target,coverage:[x]})):[{subject:source.knowledgeSources.find(x=>x.kind==='auth'&&x.id===r.authId),coverage:r.coverage}];
+ const primary=business?r.knowledgeSources.find(x=>x.kind==='business'&&x.id===r.businessId):groups[0].subject;
+ checkObservationReassociation(root,system,r,primary);
  const evidence=[];
  for(const g of groups){
   need(g.subject,'KNOWLEDGE_EVIDENCE_INVALID');
   const id='ev-'+canonicalHash({reportId,subject:g.subject}).slice(0,36);
-  const asset={schemaVersion:2,kind:'experience',systemId:system,id,revision:1,verification:{status:'VERIFIED',gaps:[]},data:{evidenceClass:r.evidenceClass,subject:g.subject,outcome:'SUCCESS',mode:r.executionMode,environment:'test',observations:[protocolOnly?'Protocol fixture only; not actual exploration':'Recorded local Agent observations linked to exact configuration and report bytes'],observedAt:r.observedAt,cliVersion:r.cliVersion,componentVersion:r.componentVersion,reportRef:reportId,reportHash:hash(raw),coverage:g.coverage,planDigest:r.planDigest}};
+  const asset={schemaVersion:2,kind:'experience',systemId:system,id,revision:1,verification:{status:'VERIFIED',gaps:[]},data:{evidenceClass:r.evidenceClass,subject:g.subject,outcome:'SUCCESS',mode:r.executionMode,environment:'test',observations:[protocolOnly?'Protocol fixture only; not actual exploration':'Recorded local Agent observations linked to exact configuration and report bytes'],observedAt:r.observedAt,cliVersion:r.cliVersion,componentVersion:r.componentVersion,reportRef:reportId,reportHash:hash(raw),observationFingerprint:observationFingerprint(r),coverage:g.coverage,planDigest:r.planDigest}};
   const saved=putCandidate(root,system,bytes(asset));evidence.push({kind:'experience',id,revision:1,contentHash:saved.contentHash});
  }
  return {status:protocolOnly?'PROTOCOL_EVIDENCE_RECORDED':'EXPLORATION_EVIDENCE_RECORDED',evidenceClass:r.evidenceClass,systemId:system,reportRef:reportId,reportHash:hash(raw),evidence,executionAuthorized:false};
@@ -166,6 +196,7 @@ function validateExploration(root,system,business,compiled,ref,catalog,sourceCac
  need(r.systemId===system&&r.environment==='test'&&r.executionMode===d.mode&&r.submissionAuthorized===false&&r.cliVersion===d.cliVersion&&hex(r.addressHash),'KNOWLEDGE_EVIDENCE_INVALID');
  need(typeof d.componentVersion==='string'&&d.componentVersion===r.componentVersion,'KNOWLEDGE_EVIDENCE_INVALID');
  checkEvidenceClass(r,protocolOnly);
+ if(d.observationFingerprint!==undefined)need(d.observationFingerprint===observationFingerprint(r),'KNOWLEDGE_EVIDENCE_INVALID');
  validateExplorationReport(r);
  checkCoverage(r.coverage);
  need(Array.isArray(r.knowledgeSources)&&unique(r.knowledgeSources),'KNOWLEDGE_EVIDENCE_INVALID');

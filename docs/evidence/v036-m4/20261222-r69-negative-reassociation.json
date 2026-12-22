@@ -1,0 +1,12 @@
+{
+  "result": {
+    "status": "REJECTED",
+    "error": "KNOWLEDGE_EVIDENCE_REASSOCIATED",
+    "detail": null
+  },
+  "sourceReportId": "ba-b-live-r4.json",
+  "sourceObservedAt": "2026-12-19T03:54:51.000Z",
+  "sourceFieldResultsHash": "22e7eb71df7de91705ff9090da90f2cedd04a6ccba56a8c8eb2b0e8a9a0c56ff",
+  "sourceStageResultsHash": "7039e9a0293522a1b8e3f6b383d368ee35cc05340b04f20608704f7a57777b00",
+  "attemptedPlanDigest": "e6d9ef0d0d9e33f3337425072bd8dacbd20e480ed5ba03f8e66c6f4083b43648"
+}

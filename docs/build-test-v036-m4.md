@@ -208,3 +208,28 @@ OpenCode 按实际页面新增只读 System state 及其观察阶段，修订后
 M4 研发与本地自测闭环完成，可以提交独立研发审核。尚未验证 Windows 生产入口、公司内网私有模型、真实业务系统及需要 Windows/HTTPS 条件的默认跳过专项；这些缺口不以本地合成 fixture 结果替代。不合并 main，不进入 M5，不宣称 M4 最终独立验收 PASS。
 
 本地提交已创建：`b774e91503bd23a0d660aa3a993163818c0d13f5`，Git Tree `2746768e0a0ebf201edf57ab56adaa07cf625ef2`。推送原研发分支和更新 PR #1 仍被环境阻塞：配置的 `127.0.0.1:64473` 代理返回 HTTP/2 framing 错误、HTTP/1.1 空响应及 CONNECT 502；绕过代理后 GitHub 要求输入账号，当前 `gh` 未登录且无可用 GitHub 连接器。提交和证据已在本地保留，待代理恢复并完成 GitHub 认证后再执行 `git push origin feature/m02-deterministic-runner` 与 PR #1 描述更新。
+
+## 2026-12-22 R69/R70 独立审核整改与交付收尾
+
+本节记录独立研发审核 `CONDITIONAL PASS` 后的 R69/R70 定向整改，不覆盖上文历史结果。审核基线为 Commit `9e9cbc8b3855786dd5181dcbb043011caf4688d6`、Git Tree `3903d16925b281382a4db18db96330273f2b93b2`，本地分支仍为 `feature/m02-deterministic-runner`，整改时本地领先远程 10 个 Commit；未以远程旧版本覆盖本地成果。
+
+### R69 探索证据精确关联
+
+- 诊断确认五份历史报告存在“旧观察字节重新关联”问题：`ba-b-live-exploration.json`、`ba-b-live-r5.json`、`ba-b-live-r5fix.json`、`a-select-repair.json`、`a-reverify2.json`。它们在 `planDigest`、`knowledgeSources`、`coverage` 变化后仍复用相同 `observedAt`、`fieldResults`、`stageResults`。该诊断不否定已取得的真实确定性运行结果。
+- `docs/design-v036/knowledge.schema.json` 新增非必需 `observationFingerprint`，覆盖 `systemId`、`businessId`、`observedAt`、`cliCalls`、`addressHash`、`fieldResults`、`stageResults`；旧证据因无该字段继续 grandfathered，未变化知识仍可合法复用。
+- `scripts/business-knowledge-admission.mjs` 新增 `KNOWLEDGE_EVIDENCE_REASSOCIATED`：同一观察指纹不得在封存时改绑不同 `planDigest` 或不同 subject；已封存证据在准入时仍校验指纹与报告字节一致。协议模拟证据 `PROTOCOL_FIXTURE` 仍只在隔离协议测试中使用，不进入正式候选。
+- `tests/business-knowledge-m4-lifecycle.test.mjs` 新增三项 R69 协议验证：未变化知识复用、仅改摘要/引用/覆盖不得准入、变化字段具备新真实局部证据后可正式候选验证。生命周期专项 10/10 通过。
+- B 在故障注入环境 `127.0.0.1:52499` 完成真实 OpenCode 局部探索：142 次原生 CLI，`Virtual reference` 实际定位、操作、填写 `V002 - Virtual 002` 并按编译方法回读；15 个字段、19 个业务阶段，报告 `ba-b-r69-local-r5`。
+- A 在原始环境 `127.0.0.1:52485` 完成共享组件局部验证：170 次原生 CLI，`code-name-select r2` 四状态可见弹层计数 `0/1/0/1`，报告 `ba-a-r69-local-r2`。首次 `deepseek/deepseek-v4-pro` 尝试因 `Insufficient Balance` 在 36 次 CLI 后失败，原失败日志保留，未冒充成功。
+- 新候选 A/B 均取得正式确定性证明；promote 至第 6 代 Catalog，active 为 `register-a r6`、`register-b r5`。第 6 代正式稳定入口 A/B 分别达到 20/20、11/11 与 24/24、15/15。真实工作副本负向重关联被 `KNOWLEDGE_EVIDENCE_REASSOCIATED` 拒绝。
+
+### R70 归档与最终回归
+
+- B 业务完整证据包：`docs/evidence/v036-m4/20261222-b-runtime-evidence.zip`，SHA-256 `449db81b21dca29d5e96c3bc2e6e371ec12e80138ea63078615c69ce75b8aa24`，同目录 `.sha256` 文件保存压缩包摘要。包内 612 项文件校验清单，含 Catalog 第 1 至第 6 代、真实知识资产与候选闭包、原生 CLI ledger 与 raw 输出、脱敏 Agent 日志、usage 记录、确定性 proof/原始报告、三次 B 稳定、故障/诊断/局部修正/共享门禁/回滚证据及最小资产差异。
+- 最终代码确定后重新执行 `npm run build`、`npm run typecheck`、`npm run verify-build`、`npm test`：全部退出码 0，构建产物一致性 20/20；默认全量 508 项，367 通过、0 失败、141 默认跳过。相对审核基线 505/364/0/141 增加的 3 项即 R69 定向协议测试。摘要见 `20261222-r70-final-regression.json`。
+- 受整改影响的真实浏览器专项已沿用 R69 完成后的第 6 代正式稳定入口结果：A `ba-run-cd83d37e-9c01-4bad-a4be-048b1c278fcb`，B `ba-run-5249efa9-a436-49de-b8fc-301c5a46e99d`；均验证内部模型 0、Agent 接管 0、不保存/提交/审批。
+- 保留的负向或不确定证据：A 首次 R69 余额不足失败、`r4` 旧知识在第 6 代隔离副本上两次 `DROPDOWN_FOREIGN_OPEN` 停止。后者不作为新的 gen6 回滚成功证明；此前 gen4→gen5 真实回滚成功证据仍保留。
+
+### 交付状态
+
+R69/R70 研发整改与本地自测完成，可以申请最终独立研发复审。仍未验证 Windows 生产入口、公司内网私有模型、真实业务系统及默认跳过专项；未合并 main，不进入 M5，不宣称最终独立验收 PASS。GitHub 推送与 PR #1 更新需在完成认证和网络恢复后执行；在此之前全部本地提交与证据保留在本地研发分支。

@@ -1,0 +1,60 @@
+{
+  "verifiedAt": "2026-12-22T01:55:00Z",
+  "scope": "R69 root-cause diagnosis of exploration evidence reassociation",
+  "auditBaseline": {
+    "commit": "9e9cbc8b3855786dd5181dcbb043011caf4688d6",
+    "gitTree": "3903d16925b281382a4db18db96330273f2b93b2"
+  },
+  "reports": {
+    "ba-b-live-exploration.json": {
+      "sha256": "493be8b5caf74055720eeb906a0e3eec166e8acc6887cfb15bda058c83ffa1ce",
+      "observedAt": "2026-12-19T03:54:51.000Z",
+      "planDigest": "6b4216e4ccdde380d7f2bf2489ccfcc6eb97b2ed67cc54fb39c56484ee4e6084",
+      "fieldResultsHash": "22e7eb71df7de91705ff9090da90f2cedd04a6ccba56a8c8eb2b0e8a9a0c56ff",
+      "stageResultsHash": "7039e9a0293522a1b8e3f6b383d368ee35cc05340b04f20608704f7a57777b00",
+      "virtualCodeCliCall": 225
+    },
+    "ba-b-live-r5.json": {
+      "sha256": "7eacd1c4bd7f0a9e6da3a309c79e2289a89140e381f4e3bb2dc9a7fd6acb3ed7",
+      "observedAt": "2026-12-19T03:54:51.000Z",
+      "planDigest": "18bebb1d84f3678264e6625bcb2fdb27867c183e544080f7111c445ff2162631",
+      "fieldResultsHash": "22e7eb71df7de91705ff9090da90f2cedd04a6ccba56a8c8eb2b0e8a9a0c56ff",
+      "stageResultsHash": "7039e9a0293522a1b8e3f6b383d368ee35cc05340b04f20608704f7a57777b00",
+      "virtualCodeCliCall": 225
+    },
+    "ba-b-live-r5fix.json": {
+      "sha256": "1876da6e0a2d6ca894eb8f1ab5b171ffa2f16a574534f75a4f221a4ee06fff2f",
+      "observedAt": "2026-12-19T03:54:51.000Z",
+      "planDigest": "e6d9ef0d0d9e33f3337425072bd8dacbd20e480ed5ba03f8e66c6f4083b43648",
+      "fieldResultsHash": "22e7eb71df7de91705ff9090da90f2cedd04a6ccba56a8c8eb2b0e8a9a0c56ff",
+      "stageResultsHash": "7039e9a0293522a1b8e3f6b383d368ee35cc05340b04f20608704f7a57777b00",
+      "virtualCodeCliCall": 225
+    },
+    "a-select-repair.json": {
+      "sha256": "95fea61dd1a24d21386aa189d03477c491869215233e6dce43bf425138ed82d6",
+      "observedAt": "2026-12-18T08:54:18.864Z",
+      "planDigest": "f8a6e1aa94a266507251ad1b996b39bb25b6d8b179f0dc88315d452995e85617",
+      "fieldResultsHash": "1382a66bec7b13707173206de3e9614889073c37cc71633e4c94bb8e5470b929",
+      "stageResultsHash": "81b04b8705aa1aeaf841119988f4714f22503d8f7cd0cc13fe031945789edf2d"
+    },
+    "a-reverify2.json": {
+      "sha256": "803da3b0e5e1980ca6ed209e388f846aab4868ead697aecf3e59309402a4b871",
+      "observedAt": "2026-12-18T08:54:18.864Z",
+      "planDigest": "6fbbd3e15fa367936420347c58d5cf85b11035c443fea78e7434458a68d262b1",
+      "fieldResultsHash": "1382a66bec7b13707173206de3e9614889073c37cc71633e4c94bb8e5470b929",
+      "stageResultsHash": "81b04b8705aa1aeaf841119988f4714f22503d8f7cd0cc13fe031945789edf2d"
+    }
+  },
+  "conclusion": "The five reports reuse identical observedAt, fieldResults and stageResults across different planDigest/knowledgeSources/coverage closures. The previous gate checked planDigest and coverage against the compiled closure, but did not bind sealed evidence to immutable observation bytes; rewriting old report metadata could pass. Historical deterministic runs remain valid, but exploration evidence association for revised knowledge needs fresh local observation.",
+  "sharedComponentApplicability": {
+    "code-name-select": {"revision": 2, "businesses": ["register-a", "register-b"]},
+    "plain-select": {"revision": 3, "businesses": ["register-b"]},
+    "multi-select": {"revision": 2, "businesses": ["register-b"]}
+  },
+  "priorLocalLabelEvidence": {
+    "file": "docs/evidence/v036-m4/20261221-b-fault-local-exploration.json",
+    "observedLabel": "Virtual reference",
+    "cliCallsApprox": 34,
+    "limitation": "Confirmed label and control existence only; did not perform the revised field operation and value readback."
+  }
+}

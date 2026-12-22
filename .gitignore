@@ -8,3 +8,7 @@ reports/
 # Real test-page observations and unpublished business assets are local only.
 /business-assets/local/
 /config/local/
+
+# Local R69/R70 diagnostic workspace copies; canonical evidence is archived under docs/evidence.
+/.b-work/
+/.b-work2/

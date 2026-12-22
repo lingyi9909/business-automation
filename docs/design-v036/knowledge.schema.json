@@ -1991,6 +1991,9 @@
         },
         "reportHash": {
           "$ref": "#/$defs/sha256"
+        },
+        "observationFingerprint": {
+          "$ref": "#/$defs/sha256"
         }
       },
       "required": [
