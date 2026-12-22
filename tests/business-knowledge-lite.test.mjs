@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,realpathSync,rmSync,existsSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {initWorkspace,putCandidate,readCatalog,readLite,hash,parseJson,readBytes,backupWorkspace,restoreWorkspace} from '../scripts/business-workspace.mjs';
+import {execFileSync} from 'node:child_process';
+import {initWorkspace,putCandidate,readCatalog,readLite,updateLite,litePath,hash,parseJson,readBytes,backupWorkspace,restoreWorkspace} from '../scripts/business-workspace.mjs';
 import {liteActivate,liteRun,liteInspect,liteDiscover,liteDiagnose,liteStatus,liteImpact} from '../scripts/business-knowledge-lite.mjs';
 import {minimalAssets,requestFor,fakeBrowser} from './business-lite-fixture.mjs';
 const sys='lite-demo',A='form-a',B='form-b';
@@ -111,4 +112,80 @@ test('V0.3.7-lite: 复用现有备份/恢复能力，轻量状态一并保留',t
  const created=backupWorkspace(f.root,backup);assert.equal(created.status,'BACKUP_CREATED');
  const restored=restoreWorkspace(backup,target);assert.equal(restored.status,'RESTORED');
  assert.equal(hash(readBytes(join(target,'systems',sys,'catalog.json'))),hash(readBytes(join(f.root,'systems',sys,'catalog.json'))));
+});
+test('R71: 首次探索候选验证失败可基于本次实际执行的候选知识精确诊断',async t=>{
+ const f=fixture(t);
+ const fail=await liteActivate(f.root,sys,A,{selection:f.selection,request:requestFor(),options:fakeBrowser({fault:'login-fail'}).options});
+ assert.equal(fail.verified,false);assert.equal(fail.status,'STOPPED');
+ assert.equal(fail.report.failedStep.code,'LOGIN_FAILED');
+ assert.deepEqual(Object.keys(readLite(f.root,sys).businesses),[],'验证失败不产生已生效知识');
+ const diag=liteDiagnose(f.root,sys,fail.reportRef);
+ assert.equal(diag.status,'FAILURE_DIAGNOSED');
+ assert.equal(diag.knowledgeSource,'EXECUTED_CLOSURE');
+ assert.equal(diag.businessId,A);
+ assert.equal(diag.classification,'AUTH_OR_SESSION');
+ assert.equal(diag.failedStep.code,'LOGIN_FAILED');
+ assert.equal(diag.asset.kind,'auth');
+ // 候选业务资产修订仅在 candidates/ 目录，也能定位到具体失败字段
+ const a2=revised(f.root,f.assets,'business',A,a=>{a.data.fields[0].slots.control={role:'textbox',name:'Missing'}});
+ const failField=await liteActivate(f.root,sys,A,{selection:replace(f.selection,a2),request:requestFor(),options:fakeBrowser({fields:['note']}).options});
+ assert.equal(failField.verified,false);
+ const diagField=liteDiagnose(f.root,sys,failField.reportRef);
+ assert.equal(diagField.status,'FAILURE_DIAGNOSED');
+ assert.equal(diagField.knowledgeSource,'EXECUTED_CLOSURE');
+ assert.equal(diagField.classification,'LOCATOR_OR_ROW_KNOWLEDGE');
+ assert.equal(diagField.fieldId,'name');
+ assert.equal(diagField.nextAction,'LOCAL_EXPLORATION_REQUIRED');
+ assert.equal(diagField.suggestedCandidateTarget.kind,'business');
+});
+test('R72: 共享知识仅部分字段验证成功不得提前生效',async t=>{
+ const f=fixture(t);
+ const b=structuredClone(f.assets.find(x=>x.kind==='business'&&x.id===B));b.revision=2;
+ b.data.fields.push({id:'extra',type:'string',mode:'write',required:false,component:{kind:'component',id:'text'},
+  slots:{control:{role:'textbox',name:'Extra'}},dependsOn:[],verification:{gaps:[]}});
+ b.data.stages=[{id:'note',kind:'field',page:{kind:'page',id:'form'},field:'note',dependsOn:[],timeoutMs:15000},
+  {id:'extra',kind:'field',page:{kind:'page',id:'form'},field:'extra',dependsOn:[],timeoutMs:15000},
+  {id:'verify',kind:'final-readback',page:{kind:'page',id:'form'},fields:['note','extra'],dependsOn:['note','extra'],timeoutMs:15000}];
+ const bb=bytes(b);putCandidate(f.root,sys,bb);
+ const selB=replace(f.selection,{kind:'business',id:B,revision:2,contentHash:hash(bb)});
+ const req=(data,field='note')=>({...requestFor('http://127.0.0.1:48765/?mode=request-captcha',field,data[field]),businessData:data});
+ const browserOpts=()=>fakeBrowser({fields:['name','note','extra']}).options;
+ assert.equal((await liteActivate(f.root,sys,B,{selection:selB,request:req({note:'Note-0',extra:'Extra-0'}),options:browserOpts()})).status,'KNOWLEDGE_ACTIVATED');
+ assert.equal((await liteActivate(f.root,sys,A,{selection:f.selection,request:requestFor('http://127.0.0.1:48765/?mode=request-captcha','name','Alpha-0'),options:browserOpts()})).status,'KNOWLEDGE_ACTIVATED');
+ const c2=revised(f.root,f.assets,'component','text',a=>{a.data.slotDefaults={control:{role:'textbox',name:'Name'}}});
+ const actA=await liteActivate(f.root,sys,A,{selection:replace(f.selection,c2),request:requestFor('http://127.0.0.1:48765/?mode=request-captcha','name','Alpha-1'),options:browserOpts()});
+ assert.equal(actA.status,'KNOWLEDGE_ACTIVATED');
+ assert.ok(readLite(f.root,sys).businesses[B].pending,'B 待验证共享组件');
+ const partial=await liteRun(f.root,sys,B,req({note:'Note-1'}),browserOpts());
+ assert.equal(partial.status,'STOPPED','只验证部分字段不得视为共享知识验证成功');
+ assert.equal(partial.autoRevalidationVerified,false);
+ assert.equal(readLite(f.root,sys).businesses[B].pending,true);
+ assert.equal(readLite(f.root,sys).businesses[B].refs.find(x=>x.kind==='component'&&x.id==='text').revision,1,'B 保留原有效共享组件');
+ const full=await liteRun(f.root,sys,B,req({note:'Note-2',extra:'Extra-2'}),browserOpts());
+ assert.equal(full.status,'FORM_READY',JSON.stringify(full.failedStep));
+ assert.equal(full.autoRevalidationVerified,true);
+ assert.equal(readLite(f.root,sys).businesses[B].pending,false);
+ assert.equal(readLite(f.root,sys).businesses[B].refs.find(x=>x.kind==='component'&&x.id==='text').revision,2);
+});
+test('R73: Lite 索引保存失败时回滚 Catalog，保留原有效版本',async t=>{
+ if(process.platform!=='darwin')return t.skip('chflags 仅适用于 macOS');
+ const f=fixture(t);
+ const ok=await liteActivate(f.root,sys,A,{selection:f.selection,request:requestFor(),options:fakeBrowser().options});
+ assert.equal(ok.status,'KNOWLEDGE_ACTIVATED');
+ const p=join(f.root,'systems',sys,'catalog.json'),lp=litePath(f.root,sys);
+ const catBefore=readBytes(p),liteBefore=readBytes(lp),gen=readCatalog(f.root,sys).generation;
+ const a2=revised(f.root,f.assets,'business',A,a=>{a.data.fields[0].slots.control.fallback=[{css:'[data-testid="name-input"]',role:'textbox'}]});
+ execFileSync('chflags',['uchg',lp]);
+ let fault;
+ try{
+  const l=readLite(f.root,sys),next={...l,businesses:{...l.businesses,[A]:{...l.businesses[A],verifiedAt:'fault-injection'}}};
+  updateLite(f.root,sys,{expectedGeneration:gen,lite:next,refs:[a2]});
+ }catch(e){fault=e}
+ finally{execFileSync('chflags',['nouchg',lp])}
+ assert.ok(fault,'预期 Lite 保存失败');
+ assert.deepEqual(readBytes(p),catBefore,'Catalog 回滚到原有效版本');
+ assert.deepEqual(readBytes(lp),liteBefore,'Lite 索引保持原有效版本');
+ assert.equal(readCatalog(f.root,sys).generation,readLite(f.root,sys).generation,'目录与索引代次一致');
+ const act=await liteActivate(f.root,sys,A,{selection:replace(f.selection,a2),request:requestFor(),options:fakeBrowser().options});
+ assert.equal(act.status,'KNOWLEDGE_ACTIVATED','故障解除后可继续正常生效');
 });

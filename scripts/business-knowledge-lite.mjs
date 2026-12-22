@@ -7,7 +7,7 @@
 // 不要求人工确认摘要；程序内部模型调用为 0；不用 Agent 声明代替实际执行结果。
 import {join} from 'node:path';
 import {existsSync} from 'node:fs';
-import {readBytes,parseJson,hash,readCatalog,readLite,updateLite,putLocalRecord,initSystem,idOk,systemRoot,assetDirs} from './business-workspace.mjs';
+import {readBytes,parseJson,hash,readCatalog,readLite,updateLite,putLocalRecord,initSystem,idOk,revisionPath} from './business-workspace.mjs';
 import {canonicalHash,resolveKnowledge} from './business-knowledge.mjs';
 import {compileKnowledge} from './business-knowledge-compile.mjs';
 import {checkDeterministicSuccess} from './business-knowledge-execution.mjs';
@@ -23,6 +23,15 @@ const bytes=o=>Buffer.from(JSON.stringify(o,null,2)+'\n');
 const sorted=rs=>[...rs].sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:a.revision-b.revision);
 const isObject=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const refIndex=rs=>new Map(rs.map(r=>[key(r),r]));
+// 候选知识未生效时只存在于 candidates/ 目录；已生效版本位于稳定目录。
+function readAssetData(root,system,ref){
+ need(ref,'KNOWLEDGE_REFERENCE_MISSING');
+ const candidate=revisionPath(root,system,ref.kind,ref.id,ref.revision,true);
+ const stable=revisionPath(root,system,ref.kind,ref.id,ref.revision,false);
+ const p=existsSync(candidate)?candidate:existsSync(stable)?stable:null;
+ need(p,'KNOWLEDGE_REFERENCE_MISSING');
+ return parseJson(readBytes(p)).data;
+}
 function closureOf(root,system,business,{candidate=false,selection=[]}={}){
  const resolved=resolveKnowledge(root,system,business,{candidate,selection,includeRecords:true});
  const compiled=compileKnowledge(root,system,business,{candidate,selection});
@@ -38,7 +47,11 @@ async function verify(root,system,business,{selection,request,options={}}){
  const raw=await runBusiness(compiled,{...request,confirmDigest:compiled.digest},options);
  const supplied=Object.keys(normalizeInput(compiled,{...request,confirmDigest:compiled.digest}).data);
  const success=checkDeterministicSuccess(compiled,raw,{allFields:true,supplied});
- const report={...raw,evidenceClass:'DETERMINISTIC_RUNTIME',environment:'test',lite:true};
+ // 终态看似成功但完整字段校验未通过时，落盘为可诊断的 STOPPED 报告，
+ // 与 M4 一样不把不完整最终证据当成成功，也不要求已生效知识存在。
+ const report={...raw,evidenceClass:'DETERMINISTIC_RUNTIME',environment:'test',lite:true,
+  ...(!success&&raw.status==='FORM_READY'?{status:'STOPPED',originalStatus:raw.status,error:'KNOWLEDGE_FINAL_EVIDENCE_INCOMPLETE',
+   failedStep:raw.failedStep??{code:'KNOWLEDGE_FINAL_EVIDENCE_INCOMPLETE',phase:raw.phase??'FINAL'}}:{})};
  const reportRef=raw.session;
  let stored;
  try{stored=putLocalRecord(root,system,'report',reportRef,bytes(report))}
@@ -112,16 +125,22 @@ export async function liteRun(root,system,business,request,options={}){
  const refs=autoRevalidated?entry.refs.map(r=>entry.pendingUpgrade[key(r)]??r):entry.refs;
  const {compiled}=closureOf(root,system,business,{candidate:true,selection:refs});
  const raw=await runBusiness(compiled,{...request,confirmDigest:compiled.digest},options);
- const success=checkDeterministicSuccess(compiled,raw,{allFields:false,supplied:Object.keys(request?.businessData??{})});
- if(success&&autoRevalidated){
+ const supplied=Object.keys(normalizeInput(compiled,{...request,confirmDigest:compiled.digest}).data);
+ // 日常执行可按原始输入契约省略可选字段；共享知识复验必须覆盖全部字段，
+ // 不得把部分字段执行成功等同于该业务已完整验证新版本。
+ const success=checkDeterministicSuccess(compiled,raw,{allFields:autoRevalidated,supplied});
+ const required=[...compiled.fields.values(),...(compiled.extraInputs?.values()??[])].filter(f=>f.mode!=='observe').map(f=>f.id);
+ const complete=required.every(id=>supplied.includes(id));
+ const verified=success&&(!autoRevalidated||complete);
+ if(verified&&autoRevalidated){
   const next=structuredClone(l);next.businesses[business]={...entry,refs,planDigest:compiled.planDigest,pending:false,reportRef:raw.session,verifiedAt:new Date().toISOString()};
   updateLite(root,system,{expectedGeneration:c.generation,lite:next,refs});
  }
- const report={...raw,evidenceClass:'DETERMINISTIC_RUNTIME',environment:'test',lite:true,autoRevalidated};
+ const report={...raw,evidenceClass:'DETERMINISTIC_RUNTIME',environment:'test',lite:true,autoRevalidated,autoRevalidationVerified:verified&&autoRevalidated};
  let stored;
  try{stored=putLocalRecord(root,system,'report',raw.session,bytes(report))}
  catch{return {...report,status:'UNKNOWN',persistenceError:'KNOWLEDGE_REPORT_PERSISTENCE_FAILED'}}
- return {...report,status:success?'FORM_READY':'STOPPED',admissionStatus:success?'STABLE_RUN_VERIFIED':'FAILED',reportRef:raw.session,reportHash:stored.contentHash,modelCallsFromProgram:0};
+ return {...report,status:verified?'FORM_READY':'STOPPED',admissionStatus:verified?'STABLE_RUN_VERIFIED':'FAILED',reportRef:raw.session,reportHash:stored.contentHash,modelCallsFromProgram:0};
 }
 export function liteInspect(root,system,business){
  need(idOk(system)&&idOk(business),'INVALID_ASSET_ID');
@@ -141,11 +160,14 @@ export function liteDiagnose(root,system,reportRef){
  const raw=readBytes(join(root,'reports',reportRef+'.json')),r=parseJson(raw);
  need(r.systemId===system&&r.knowledgeVersion===2&&r.status==='STOPPED'&&r.failedStep?.code,'KNOWLEDGE_FAILURE_REPORT_REQUIRED');
  const l=readLite(root,system),entry=l.businesses[r.businessId];
- need(entry&&Array.isArray(entry.refs),'KNOWLEDGE_LITE_NOT_ACTIVATED',r.businessId);
- const refs=refIndex(entry.refs);
+ // 报告里的 knowledgeSources 是本次实际执行的知识闭包：首次探索候选失败时
+ // lite.json 尚无该业务，候选修订也可能尚未生效；诊断必须基于这批真实执行的引用。
+ const executedRefs=Array.isArray(r.knowledgeSources)&&r.knowledgeSources.length?r.knowledgeSources:entry?.refs;
+ need(Array.isArray(executedRefs)&&executedRefs.length,'KNOWLEDGE_LITE_NOT_ACTIVATED',r.businessId);
+ const refs=refIndex(executedRefs);
  const source=r.stageSources?.[r.failedStep.phase];
  const business=refs.get(key({kind:'business',id:r.businessId}));
- const b=parseJson(readBytes(join(systemRoot(root,system),assetDirs[business.kind],business.id,'r'+business.revision+'.json'))).data;
+ const b=readAssetData(root,system,business);
  const fieldId=b.fields.find(f=>f.id===r.failedStep.step||f.id===source?.field)?.id;
  const field=b.fields.find(f=>f.id===fieldId);
  const asset=refs.get(key(source?.asset))??(r.failedStep.phase==='LOGIN'?refs.get(key(b.auth)):business);
@@ -153,6 +175,7 @@ export function liteDiagnose(root,system,reportRef){
  const classification=codeClass(r.failedStep.code);
  const knowledgeRelated=['LOCATOR_OR_ROW_KNOWLEDGE','COMPONENT_OR_BINDING_KNOWLEDGE','BINDING_OR_BUSINESS_RULE'].includes(classification);
  return {status:'FAILURE_DIAGNOSED',lite:true,systemId:system,businessId:r.businessId,reportRef,reportHash:hash(raw),
+  knowledgeSource:Array.isArray(r.knowledgeSources)&&r.knowledgeSources.length?'EXECUTED_CLOSURE':'ACTIVE_CLOSURE',
   classification,failedStep:r.failedStep,source,asset,fieldId,component,fieldScope:field?.fieldScope,
   directDependencies:field?.dependsOn??[],relatedPage:refs.get(key(field?.page??b.preparePage)),
   completedStages:r.completedStages??[],session:r.session,cleanup:r.cleanup,

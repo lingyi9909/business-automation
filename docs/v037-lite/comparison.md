@@ -3,8 +3,8 @@
 ## 0. 数据口径（必须先看）
 
 - **流程步骤数 / 用户命令数**：按两套 SKILL 契约中要求执行的动作逐条计数，是静态可核对的。
-- **CLI/耗时**：来自协议级端到端测试（native-CLI 协议替身驱动生产编译器、生产确定性执行器、生产结果校验器）。**不是真实浏览器或真实内网性能数据**，只用于说明两条路径的执行结构差异，不作为验收指标。
-- 真实 agent-browser 与授权内网测试系统不在本容器内，无法在此产出真实浏览器数据；见 [acceptance.md](acceptance.md)。
+- **CLI/耗时**：第 4 节同时给出「协议级」与「macOS 本地真实浏览器」两组数据。协议级不是真实浏览器性能；真实浏览器数据来自官方 agent-browser 0.45.1 + Chrome + 本地 Ant Design 合成应用，不代表 Windows 内网性能。
+- M4 的真实浏览器性能数据未采集，因此没有可信的加速比；这里只说明 lite 的执行结构与实测规模，见 [acceptance.md](acceptance.md)。
 
 ## 1. 流程步骤数量
 
@@ -37,7 +37,9 @@
 | 首次探索是否生成独立成功证明资产 | 是（experience proof） | 否 |
 | 生效判据 | 完整证据链 + 用户确认 + 确定性验证 | 仅确定性验证成功 |
 
-## 4. 协议级执行结构实测（非真实浏览器）
+## 4. 执行结构实测
+
+### 4.1 协议级（非真实浏览器）
 
 来自 `tests/business-knowledge-lite.test.mjs` 与采集脚本，同一最小 A/B 业务、同一协议替身：
 
@@ -47,7 +49,20 @@
 | 日常 run（A，第三次数据） | FORM_READY | 418 | 3 | 0 | < 0.1s（协议替身） |
 | 局部修正后 activate | KNOWLEDGE_ACTIVATED | 418 | 3 | 0 | < 1s（协议替身） |
 
-说明：CLI 调用数由协议替身的快照策略决定，不代表真实 agent-browser 的调用规模；真实性能须在内网 Windows 用同一 A/B 应用实测。这里的重点是：**日常执行不额外调用任何证据/确认类 CLI，不产生证据文件**。
+### 4.2 macOS 本地真实浏览器（OpenCode Agent + agent-browser 0.45.1）
+
+来自 `ba-real-acceptance/`，同一套生产编译器/执行器/校验器，A/B 为 Ant Design 合成业务：
+
+| 场景 | 状态 | CLI 调用 | 回读 | 程序内部模型调用 | 程序耗时 |
+|------|------|---------:|-----:|------------------|---------:|
+| 首次 activate A | KNOWLEDGE_ACTIVATED | 2,276 | 34 | 0 | 17,792 ms |
+| 首次 activate B | KNOWLEDGE_ACTIVATED | 2,891 | 43 | 0 | 24,063 ms |
+| 日常 run A（三次） | 3× FORM_READY | 2,276–2,281 | 34 | 0 | 17,683–18,472 ms |
+| 日常 run B（三次） | 3× FORM_READY | 2,923 | 43 | 0 | 25,082–25,497 ms |
+| 字段定位修正后 activate A | KNOWLEDGE_ACTIVATED | 2,276 | 34 | 0 | 17,884 ms |
+| 共享组件复验成功 B | FORM_READY | 2,784 | 43 | 0 | 24,991 ms |
+
+真实 CLI 调用规模远大于协议替身，说明代理快照/批次策略的实际开销；但日常执行与首次激活使用同一套无证据链流程，**不额外调用确认/封存/promote 类命令，不产生证据文件**。M4 在同环境未采集可比数据，不给加速比结论。
 
 ## 5. 代码变化量
 
@@ -57,7 +72,8 @@
 | 新增 CLI | `scripts/business-lite.mjs` | +31 行 |
 | 新增 Skill/Command | `business-lite/SKILL.md`、`business-automate.md` | +48 行 |
 | 新增测试 | `business-knowledge-lite.test.mjs`、`business-lite-fixture.mjs` | +213 行 |
-| 修改存量 | `business-workspace.mjs`（+36/-2，抽出共享原子提交 + lite 索引）、`business-run.mjs`（+7，轻量路由）、`business-knowledge-repair.mjs`（+1/-1，导出分类函数）、`business-browser.md`（+4/-2） | +48/-5 |
+| 修改存量 | `business-workspace.mjs`（抽出共享原子提交 + lite 索引 + 保存失败回滚）、`business-run.mjs`（轻量路由）、`business-knowledge-repair.mjs`（导出分类函数）、`business-browser.md`（默认轻量路径） | +48/-5 |
+| 审核整改（R71/R72/R73） | `business-knowledge-lite.mjs`、`business-workspace.mjs`、`business-knowledge-lite.test.mjs` | +128/-13 |
 
 没有删除 M4 核心文件：证据封存、Manifest、promote、Catalog 审批实现全部保留但不再位于新日常路径。
 

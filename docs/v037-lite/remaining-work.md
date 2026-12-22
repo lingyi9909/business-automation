@@ -9,14 +9,16 @@
 - 此前 HTTPS 推送因缺少交互凭证挂起、GitHub 集成 token 无写权限（403）而受阻，现已绕过该通道限制，未合并正式研发分支。
 - 离线补丁 `v037-lite.patch`（位于实验分支工作区根目录外的交付目录）仍作为可选交付物保留，可在干净基线上 `git apply --check` 通过。
 
-## 必须补做的真实验收（本轮无法完成）
+## 真实验收状态
 
-本容器没有 agent-browser、没有授权内网测试系统、没有测试凭证，因此以下验收项**尚未完成**，不能声称通过：
+**macOS 本地真实浏览器验收已完成**（审核允许当前阶段在 macOS 完成），细节见 [acceptance.md](acceptance.md) 第 2 节：真实 OpenCode Agent + 官方 agent-browser 0.45.1 + 本地 Ant Design 合成应用，完成首次探索自动生效、A/B 各三次日常执行、业务字段与共享组件局部修正、R71/R72 真实验证。记录保留在实验工作区 `ba-real-acceptance/`。
 
-1. **真实首次探索**：从无业务知识的 Workspace 开始，由真实 OpenCode Agent + 私有模型 + agent-browser 自主探索 A/B 合成业务，生成知识并经 `business-lite activate` 验证生效。
-2. **真实日常执行**：A/B 各用不同测试数据连续执行至少 3 次，确认全部 FORM_READY、字段与联动准确、原有表格行与无关数据不变、程序内部模型调用 0、不进入 Agent 探索。
-3. **真实局部修正**：分别模拟业务字段定位变化与公共组件变化，验证诊断、局部探索、最小修改、自动生效、失败保留原版本、未验证共享知识不影响其他业务。
-4. **真实性能对比**：在 Windows 内网用同一 A/B 应用实测 M4 与 lite 的耗时、CLI 调用、模型调用次数。
+**Windows 内网真实试用仍未完成**，不能声称通过：
+
+1. 授权内网测试系统、专用测试账号与真实业务数据下的首次探索和日常执行。
+2. 与 M4 在 Windows 内网的真实耗时、CLI 调用、模型调用对比。
+3. 原表格行与无关数据不变的内网业务级校验（本地合成应用中由未改动的 `business-runtime.mjs` 承担，M4 行保护回归保持原状态）。
+4. `agent-browser 0.45.1` 与 M3 合成应用多选/虚拟下拉偶发 `DROPDOWN_FOCUS_LOST` 的稳定性，在 Windows 内网继续观察；失败路径已按 R72 保留旧知识，无需新增治理机制。
 
 补测方法：在有 agent-browser 的 Windows 环境按 [windows-deployment.md](windows-deployment.md) 执行；真实 CLI 测试入口为 `BA_M3_NATIVE_CLI=<agent-browser 绝对路径> npm test`（相关用例在变量缺失时按设计跳过）。
 
@@ -30,7 +32,7 @@
 
 ## 建议的下一步顺序
 
-1. 在 Windows 内网完成上节 1–3 项真实验收，记录真实数据（不是协议替身数据）。
+1. 在 Windows 内网完成上节 1–4 项真实试用，记录真实数据（不是协议替身数据）。
 2. 若验收通过：确定 lite 为默认路径，逐步废弃 M4 复杂治理 Skill 与 CLI 子命令，减少并行入口。
 3. 若验收中发现字段/联动判据不足：优先加强 `checkDeterministicSuccess` 与 `business-runtime.mjs` 的实际回读，不新增证据/防伪框架。
 4. 仅在真实数据证明有必要时，再优化共享知识复验策略；保持"未验证不强制切换"的底线。

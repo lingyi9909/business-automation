@@ -109,6 +109,11 @@ export function readLite(root,system){
  if(!v||typeof v!=='object'||v.schemaVersion!==3||v.systemId!==system||!Number.isSafeInteger(v.generation)||v.generation<1||!v.businesses||typeof v.businesses!=='object'||Array.isArray(v.businesses))fail('KNOWLEDGE_LITE_INVALID');
  return v;
 }
+const writeAtomic=(p,b)=>{const temp=p+'.tmp-'+randomUUID();try{
+ fs.writeFileSync(temp,b,{flag:'wx',mode:0o600});
+ const fd=fs.openSync(temp,'r+');try{fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
+ fs.renameSync(temp,p);
+}finally{if(exists(temp))fs.unlinkSync(temp)}};
 export function updateLite(root,system,{expectedGeneration,lite,refs=[]}){
  return withLock(root,()=>{
   const dir=systemRoot(root,system),p=path.join(dir,'catalog.json'),raw=readBytes(p),current=readCatalog(root,system);
@@ -119,13 +124,23 @@ export function updateLite(root,system,{expectedGeneration,lite,refs=[]}){
   const active=new Map(current.active.map(x=>[x.kind+':'+x.id,x]));
   for(const ref of refs){validateStructure(ref,'contentRef');active.set(ref.kind+':'+ref.id,{kind:ref.kind,id:ref.id,revision:ref.revision})}
   const next={...current,generation:current.generation+1,active:[...active.values()].sort((a,b)=>(a.kind+':'+a.id)<(b.kind+':'+b.id)?-1:1)};
-  const updated=commitCatalogLocked(root,system,{expectedGeneration,expectedHash:hash(raw),next,refs});
-  const nextLite={...lite,generation:updated.generation};
-  const temp=lp+'.tmp-'+randomUUID();try{
+  const nextLite={...lite,generation:current.generation+1};
+  // 先把 Lite 新字节落临时文件，再提交 Catalog；若任一保存环节失败，
+  // 回滚 Catalog 到原有效字节，保证 Catalog 与 Lite 不会处于半生效状态。
+  const temp=lp+'.tmp-'+randomUUID();
+  try{
    fs.writeFileSync(temp,json(nextLite),{flag:'wx',mode:0o600});
    const fd=fs.openSync(temp,'r+');try{fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
+  }catch(e){if(exists(temp))fs.unlinkSync(temp);throw e}
+  let updated;
+  try{
+   updated=commitCatalogLocked(root,system,{expectedGeneration,expectedHash:hash(raw),next,refs});
    if(lraw&&!readBytes(lp).equals(lraw))fail('KNOWLEDGE_LITE_INVALID');
    fs.renameSync(temp,lp);
+  }catch(e){
+   try{if(!readBytes(p).equals(raw))writeAtomic(p,raw)}
+   catch{fail('KNOWLEDGE_LITE_ROLLBACK_FAILED')}
+   throw e;
   }finally{if(exists(temp))fs.unlinkSync(temp)}
   return {catalog:updated,lite:readLite(root,system)};
  })
