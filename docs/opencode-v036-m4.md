@@ -112,7 +112,7 @@ R69 后，探索报告封存新增 `observationFingerprint`。新封存证据把
 
 后续定向修复新增 `observationContentFingerprint`：它不含 `observedAt`，专门用于检测同一批字段/阶段观察是否被改绑到不同 `planDigest` 或 subject；仅修改时间戳无法绕过该检查。原精确指纹和已封存报告的 `observedAt` 一致性仍分别校验。同一 `reportRef/reportHash` 的重复封存现在幂等，业务主体和公共主体证据组不会互相误判为重新关联。
 
-最后一项历史格式兼容修复：旧证据封存于新指纹字段引入之前，重复封存时若重新生成含新字段的字节会写入不可变 revision 1 而失败。现在封存入口在生成新证据前尝试复用已存在且校验有效的历史证据，直接返回原有引用；只校验资产实际具有的指纹字段，不要求旧证据补字段，也不改变历史字节、revision 或 contentHash。该修复不改变第 6 代 Catalog，也不需要重新探索 A/B。
+最后一次定向整改对观察结果做规范化比较：`normalizeResults()` 对每个字段/阶段结果取规范哈希后排序，使数组排列顺序不再影响内容指纹；`observationContentFingerprint` 不再包含 `cliCalls`，仅抬高声明的 CLI 调用总次数不能伪造“新观察”。两类绕过（重排结果、虚增 CLI 次数）均被 `KNOWLEDGE_EVIDENCE_REASSOCIATED` 拒绝，并新增对应两项审核复现测试。含 `observedAt`/`cliCalls` 的精确 `observationFingerprint` 仍用于字节级绑定，历史证据、重复封存幂等、不可变资产和真实新观察准入均不受影响。该修复不改变第 6 代 Catalog，也不需要重新探索 A/B。
 
 第 6 代 Catalog 为当前本地交付版本：
 
@@ -121,6 +121,6 @@ R69 后，探索报告封存新增 `observationFingerprint`。新封存证据把
 - `code-name-select r2`、`plain-select r3`、`multi-select r2`、`option-select r3` 等共享组件的实际适用范围已随 A/B 局部证据重新关联；`code-name-select` 影响两业务，其余本轮变化组件按实际绑定影响 `register-b`。
 - 第 6 代正式稳定入口 A/B 均已通过，见 [20261222-r69-a-stable.json](evidence/v036-m4/20261222-r69-a-stable.json) 与 [20261222-r69-b-stable.json](evidence/v036-m4/20261222-r69-b-stable.json)。
 
-B 业务及 R69/R70 完整归档见 [20261222-b-runtime-evidence.zip](evidence/v036-m4/20261222-b-runtime-evidence.zip)，摘要见同目录 `.sha256` 文件；最终回归摘要见 [20261222-r70-final-regression.json](evidence/v036-m4/20261222-r70-final-regression.json)，R69 后续定向修复见 [20261222-r69-timestamp-reseal-fix.json](evidence/v036-m4/20261222-r69-timestamp-reseal-fix.json)，历史格式重复封存兼容性见 [20261222-r69-legacy-reseal-compatibility.json](evidence/v036-m4/20261222-r69-legacy-reseal-compatibility.json)，最终收尾回归见 [20261222-r70c-final-regression.json](evidence/v036-m4/20261222-r70c-final-regression.json)。失败与负向证据均保留：A 首次 R69 `Insufficient Balance`、B `DROPDOWN_FOREIGN_OPEN` 故障注入、旧报告重新关联拒绝，以及 `r4` 在第 6 代隔离副本上两次回滚重验停止；最后两项不声称回滚成功。
+B 业务及 R69/R70 完整归档见 [20261222-b-runtime-evidence.zip](evidence/v036-m4/20261222-b-runtime-evidence.zip)，摘要见同目录 `.sha256` 文件；最终回归摘要见 [20261222-r70-final-regression.json](evidence/v036-m4/20261222-r70-final-regression.json)，R69 后续定向修复见 [20261222-r69-timestamp-reseal-fix.json](evidence/v036-m4/20261222-r69-timestamp-reseal-fix.json)，历史格式重复封存兼容性见 [20261222-r69-legacy-reseal-compatibility.json](evidence/v036-m4/20261222-r69-legacy-reseal-compatibility.json)，观察规范化最终整改见 [20261222-r69-audit-normalization.json](evidence/v036-m4/20261222-r69-audit-normalization.json)，最终收尾回归见 [20261222-r70d-final-regression.json](evidence/v036-m4/20261222-r70d-final-regression.json)。失败与负向证据均保留：A 首次 R69 `Insufficient Balance`、B `DROPDOWN_FOREIGN_OPEN` 故障注入、旧报告重新关联拒绝，以及 `r4` 在第 6 代隔离副本上两次回滚重验停止；最后两项不声称回滚成功。
 
 日常执行入口和确认要求不变：普通 `inspect/run` 使用稳定版本，候选使用 `--candidate SPEC_FILE`；用户确认摘要、地址和范围后才运行。不得自动重试、接管浏览器、切换 V1 或增加保存/提交/审批能力。

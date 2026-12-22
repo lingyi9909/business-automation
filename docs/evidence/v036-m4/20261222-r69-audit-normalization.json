@@ -1,0 +1,51 @@
+{
+  "verifiedAt": "2026-12-22T04:04:31.803Z",
+  "scope": "R69 final audit fix: normalized observation comparison",
+  "reviewCommit": "70b451a8a0d90cecd1e1bb2642f059c62c2083ce",
+  "vulnerabilities": [
+    "canonicalHash sorted() did not sort array elements, so reordering fieldResults/stageResults changed the content fingerprint and could rebind old observations to a revised recipe.",
+    "cliCalls was part of observationContentFingerprint, so inflating the declared CLI-call total alone manufactured a false \"new observation\" and bypassed reassociation detection."
+  ],
+  "fix": {
+    "files": [
+      "scripts/business-knowledge-admission.mjs",
+      "tests/business-knowledge-m4-lifecycle.test.mjs"
+    ],
+    "summary": "Added normalizeResults(): each result entry is canonical-hashed and the hashes are sorted, so array order is presentation only. observationContentFingerprint now excludes cliCalls and uses normalized results. The exact observationFingerprint (with observedAt/cliCalls) remains for byte-level binding.",
+    "preserves": [
+      "historical evidence compatibility",
+      "reseal idempotency",
+      "immutable assets / original bytes",
+      "real new observation admission",
+      "legal historical knowledge reuse"
+    ],
+    "catalogImpact": "none; generation 6 unchanged"
+  },
+  "targetedTests": {
+    "command": "node --test --test-name-pattern='R69' ...",
+    "total": 8,
+    "pass": 8,
+    "fail": 0,
+    "skipped": 0,
+    "added": [
+      "R69 audit: reordering field/stage results cannot reassociate old observations",
+      "R69 audit: changing only cliCalls total cannot reassociate old observations"
+    ],
+    "bothRejectedWith": "KNOWLEDGE_EVIDENCE_REASSOCIATED"
+  },
+  "isolationChecks": {
+    "workspace": "/private/tmp/ba-b-work (generation 6), isolated copy /private/tmp/ba-b-r69-audit-reseal",
+    "historicalReseal": {
+      "ba_a_r69_local_r2": "14 refs OK",
+      "ba_b_r69_local_r5": "17 refs OK",
+      "assetsChecked": 31,
+      "changed": 0,
+      "missing": 0
+    },
+    "mutationGuard": "editing the same reportId bytes (reorder/cliCalls) is additionally rejected by KNOWLEDGE_REVISION_IMMUTABLE",
+    "legacyContentFingerprintCount": 0
+  },
+  "noBrowserReExploration": true,
+  "noExecutorChange": true,
+  "noFullLifecycleReRun": true
+}

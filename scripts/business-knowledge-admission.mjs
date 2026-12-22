@@ -24,7 +24,12 @@ const part=(kind,id)=>id===undefined?{kind}:{kind,id};
 const observationFingerprint=r=>canonicalHash({systemId:r.systemId,businessId:r.businessId,observedAt:r.observedAt,cliCalls:r.cliCalls,addressHash:r.addressHash,fieldResults:r.fieldResults??[],stageResults:r.stageResults??[]});
 // observedAt is metadata, not an observation. A timestamp-only rewrite must
 // not hide the fact that the same field/stage bytes are being rebound.
-const observationContentFingerprint=r=>canonicalHash({systemId:r.systemId,businessId:r.businessId,cliCalls:r.cliCalls,addressHash:r.addressHash,fieldResults:r.fieldResults??[],stageResults:r.stageResults??[]});
+// Results are observation sets: their array order is presentation, not content,
+// and the declared CLI-call total is metadata rather than an observation. Both
+// are normalized so reordering results or inflating cliCalls cannot manufacture
+// a "new" observation and rebind historical evidence to a revised recipe.
+const normalizeResults=xs=>[...(xs??[])].map(x=>canonicalHash(x)).sort();
+const observationContentFingerprint=r=>canonicalHash({systemId:r.systemId,businessId:r.businessId,addressHash:r.addressHash,fieldResults:normalizeResults(r.fieldResults),stageResults:normalizeResults(r.stageResults)});
 function checkObservationReassociation(root,system,r,subject,reportId,reportHash){
  const expDir=join(systemRoot(root,system),'experience');
  if(!existsSync(expDir))return;

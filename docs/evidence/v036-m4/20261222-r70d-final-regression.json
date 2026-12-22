@@ -1,0 +1,36 @@
+{
+  "verifiedAt": "2026-12-22T04:06:07.783Z",
+  "scope": "R70 final regression after R69 normalized observation comparison",
+  "reviewCommit": "70b451a8a0d90cecd1e1bb2642f059c62c2083ce",
+  "commands": [
+    "npm run build",
+    "npm run typecheck",
+    "npm run verify-build",
+    "npm test"
+  ],
+  "environment": {
+    "node": "v22.23.4",
+    "platform": "darwin",
+    "arch": "arm64",
+    "baWorkspaceUnset": true
+  },
+  "exitCode": 0,
+  "build": {
+    "verifyBuild": "Build consistency: 20/20 files match; 0 differences"
+  },
+  "tests": {
+    "total": 513,
+    "pass": 372,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 141,
+    "todo": 0,
+    "durationMs": 78531.274666
+  },
+  "r69TargetedTestsInFullRun": 8,
+  "logSha256": "80cb9d788b0a5314a11e8306d65849777e7c3e7c93021319c60ec13a2ab5213b",
+  "noBrowserReExploration": true,
+  "noExecutorChange": true,
+  "noFullLifecycleReRun": true,
+  "deltaFromPrevious": "513/372/0/141 vs 511/370/0/141: +2 R69 audit reproduction tests"
+}

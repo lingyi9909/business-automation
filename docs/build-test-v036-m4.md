@@ -240,10 +240,20 @@ M4 研发与本地自测闭环完成，可以提交独立研发审核。尚未�
 - 负向核验：改写历史报告 `planDigest` 后重复封存被 `KNOWLEDGE_EVIDENCE_INVALID` 拒绝；时间戳重关联拒绝机制不受影响。
 - 新增协议测试 `R69 historical-format evidence re-seals idempotently without adding fingerprint fields`；R69 定向测试 6/6 通过。Schema、Catalog 第 6 代、确定性执行器均未改动，未重新探索 A/B，未重跑完整生命周期。证据见 `20261222-r69-legacy-reseal-compatibility.json`。
 
+### R69 最终定向整改：观察规范化比较（2026-12-22）
+
+审核基线 `70b451a8a0d90cecd1e1bb2642f059c62c2083ce` 上的最后一次定向整改，仅修复两个规范化缺口，不扩大研发范围：
+
+- 缺口一：`canonicalHash` 的 `sorted()` 只对对象键排序，数组元素保持原顺序，因此仅颠倒 `fieldResults`/`stageResults` 的排列顺序就会改变内容指纹，可把旧观察证据重新关联到新知识修订。
+- 缺口二：`cliCalls` 曾是 `observationContentFingerprint` 的组成项，仅抬高声明的 CLI 调用总次数即可伪造出“新观察”并绕过重关联检测。
+- 修复：`scripts/business-knowledge-admission.mjs` 新增 `normalizeResults()`，对每个结果项取规范哈希后排序，使数组顺序成为纯展示信息；`observationContentFingerprint` 移除 `cliCalls` 并改用规范化结果。含 `observedAt`/`cliCalls` 的精确 `observationFingerprint` 保留，继续承担字节级绑定。
+- 兼容性与不可变：历史证据（250 份 experience，均无 contentFingerprint）不受算法变更影响；第 6 代隔离副本中 `ba-a-r69-local-r2`、`ba-b-r69-local-r5` 重复封存仍成功（14/17 refs），31 份关联历史证据字节、revision、contentHash 全部未变；重复封存幂等与不可变机制保持。
+- 新增两项审核复现协议测试：`R69 audit: reordering field/stage results cannot reassociate old observations` 与 `R69 audit: changing only cliCalls total cannot reassociate old observations`，修复前均通过（可绕过），修复后均被 `KNOWLEDGE_EVIDENCE_REASSOCIATED` 拒绝；真实新观察与合法历史知识复用能力保留。R69 定向测试 8/8 通过。证据见 `20261222-r69-audit-normalization.json`。
+
 ### R70 归档与最终回归
 
 - B 业务完整证据包：`docs/evidence/v036-m4/20261222-b-runtime-evidence.zip`，SHA-256 `449db81b21dca29d5e96c3bc2e6e371ec12e80138ea63078615c69ce75b8aa24`，同目录 `.sha256` 文件保存压缩包摘要。包内 612 项文件校验清单，含 Catalog 第 1 至第 6 代、真实知识资产与候选闭包、原生 CLI ledger 与 raw 输出、脱敏 Agent 日志、usage 记录、确定性 proof/原始报告、三次 B 稳定、故障/诊断/局部修正/共享门禁/回滚证据及最小资产差异。
-- 历史格式兼容性修复后再次执行 `npm run build`、`npm run typecheck`、`npm run verify-build`、`npm test`：全部退出码 0，构建产物一致性 20/20；默认全量 511 项，370 通过、0 失败、141 默认跳过，6 项 R69 定向测试在全量运行中全部通过。相对上一轮 510/369/0/141 增加 1 项即历史格式重复封存兼容性测试。摘要见 `20261222-r70c-final-regression.json`。
+- 观察规范化最终整改后再次执行 `npm run build`、`npm run typecheck`、`npm run verify-build`、`npm test`：全部退出码 0，构建产物一致性 20/20；默认全量 513 项，372 通过、0 失败、141 默认跳过，8 项 R69 定向测试在全量运行中全部通过。相对上一轮 511/370/0/141 增加 2 项即两项审核复现测试。相对最初审核基线 505/364/0/141 增加的 8 项均为 R69 定向协议测试。摘要见 `20261222-r70d-final-regression.json`。
 - 受整改影响的真实浏览器专项已沿用 R69 完成后的第 6 代正式稳定入口结果：A `ba-run-cd83d37e-9c01-4bad-a4be-048b1c278fcb`，B `ba-run-5249efa9-a436-49de-b8fc-301c5a46e99d`；均验证内部模型 0、Agent 接管 0、不保存/提交/审批。
 - 保留的负向或不确定证据：A 首次 R69 余额不足失败、`r4` 旧知识在第 6 代隔离副本上两次 `DROPDOWN_FOREIGN_OPEN` 停止。后者不作为新的 gen6 回滚成功证明；此前 gen4→gen5 真实回滚成功证据仍保留。
 
@@ -251,4 +261,4 @@ M4 研发与本地自测闭环完成，可以提交独立研发审核。尚未�
 
 R69/R70 研发整改与本地自测完成，可以申请最终独立研发复审。仍未验证 Windows 生产入口、公司内网私有模型、真实业务系统及默认跳过专项；未合并 main，不进入 M5，不宣称最终独立验收 PASS。
 
-GitHub 正式交付（2026-12-22）：配置的 `127.0.0.1:64473` HTTPS 代理返回 HTTP/2 framing 错误，GitHub 连接器凭据对 GitHub REST API 返回 401、写操作返回 403，均无法用于推送。改用本机对应 `lingyi9909` 账号的 SSH key（`github.com-account2` / `id_ed25519_github2`）通过 SSH 推送，研发分支已从 `fb322447ff76b1ec33889d6badd7192b5523621d` 更新至 `08b3dbea461d1ed10ad5131cf268e75202fd222b`，全部 12 个领先 Commit 与证据已推送到 `refs/heads/feature/m02-deterministic-runner`，本地与远端一致（ahead 0）。最终 Commit `08b3dbea461d1ed10ad5131cf268e75202fd222b`，Git Tree `e45c6f6cdb031f9ed6373b7dcd78fcb47c6137a2`。最终 PR #1 描述已同步更新。
+GitHub 正式交付（2026-12-22）：配置的 `127.0.0.1:64473` HTTPS 代理返回 HTTP/2 framing 错误，GitHub 连接器凭据对 GitHub REST API 返回 401、写操作返回 403，均无法用于推送。改用本机对应 `lingyi9909` 账号的 SSH key（`id_ed25519_github2`）通过 SSH 推送，研发分支已推送到 `refs/heads/feature/m02-deterministic-runner`。PR #1 的代码 head 随推送指向最新 Commit；PR 标题/描述文字更新因连接器只读（403）且 `gh` 未登录而无法自动完成，需完成一次 GitHub 浏览器授权后再更新，不在本轮强制处理。

@@ -225,6 +225,33 @@ test('R69 changing only observedAt cannot reassociate old observations to a revi
  storeExplorationReport(f.w,sys,'unit-r69-timestamp-reassociated',bytes(reassociated));
  assert.throws(()=>sealExplorationReport(f.w,sys,'unit-r69-timestamp-reassociated'),code('KNOWLEDGE_EVIDENCE_REASSOCIATED'));
 });
+test('R69 audit: reordering field/stage results cannot reassociate old observations',t=>{
+ const f=fixture(t),base=simulatedExploration(f,A,'unit-r69-audit-order-original');
+ const common=f.selection.find(x=>x.kind==='component'&&x.id==='exact');
+ const changed=revised(f,common),selection=f.selection.map(x=>key(x)===key(changed)?changed:x);
+ const c=compileKnowledge(f.w,sys,A,{candidate:true,selection});
+ const resolved=resolveKnowledge(f.w,sys,A,{candidate:true,selection,includeRecords:true});
+ const reordered={...base.r,
+  fieldResults:[...base.r.fieldResults].reverse(),
+  stageResults:[...base.r.stageResults].reverse(),
+  planDigest:c.planDigest,knowledgeSources:c.knowledgeSources,coverage:requiredCoverage(resolved.records,c.knowledgeSources,A),
+  usage:{reused:[],discovered:c.knowledgeSources,updated:[],unresolved:[]}};
+ assert.ok(base.r.fieldResults.length>1&&base.r.stageResults.length>1,'fixture needs multiple results to reorder');
+ storeExplorationReport(f.w,sys,'unit-r69-audit-order',bytes(reordered));
+ assert.throws(()=>sealExplorationReport(f.w,sys,'unit-r69-audit-order'),code('KNOWLEDGE_EVIDENCE_REASSOCIATED'));
+});
+test('R69 audit: changing only cliCalls total cannot reassociate old observations',t=>{
+ const f=fixture(t),base=simulatedExploration(f,A,'unit-r69-audit-cli-original');
+ const common=f.selection.find(x=>x.kind==='component'&&x.id==='exact');
+ const changed=revised(f,common),selection=f.selection.map(x=>key(x)===key(changed)?changed:x);
+ const c=compileKnowledge(f.w,sys,A,{candidate:true,selection});
+ const resolved=resolveKnowledge(f.w,sys,A,{candidate:true,selection,includeRecords:true});
+ const inflated={...base.r,cliCalls:base.r.cliCalls+1000,
+  planDigest:c.planDigest,knowledgeSources:c.knowledgeSources,coverage:requiredCoverage(resolved.records,c.knowledgeSources,A),
+  usage:{reused:[],discovered:c.knowledgeSources,updated:[],unresolved:[]}};
+ storeExplorationReport(f.w,sys,'unit-r69-audit-cli',bytes(inflated));
+ assert.throws(()=>sealExplorationReport(f.w,sys,'unit-r69-audit-cli'),code('KNOWLEDGE_EVIDENCE_REASSOCIATED'));
+});
 test('R69 historical-format evidence re-seals idempotently without adding fingerprint fields',t=>{
  const f=fixture(t),first=simulatedExploration(f,A,'unit-r69-legacy-format');
  // Simulate pre-R69 evidence: drop the newer fingerprint field from the sealed
