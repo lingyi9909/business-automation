@@ -223,10 +223,18 @@ M4 研发与本地自测闭环完成，可以提交独立研发审核。尚未�
 - A 在原始环境 `127.0.0.1:52485` 完成共享组件局部验证：170 次原生 CLI，`code-name-select r2` 四状态可见弹层计数 `0/1/0/1`，报告 `ba-a-r69-local-r2`。首次 `deepseek/deepseek-v4-pro` 尝试因 `Insufficient Balance` 在 36 次 CLI 后失败，原失败日志保留，未冒充成功。
 - 新候选 A/B 均取得正式确定性证明；promote 至第 6 代 Catalog，active 为 `register-a r6`、`register-b r5`。第 6 代正式稳定入口 A/B 分别达到 20/20、11/11 与 24/24、15/15。真实工作副本负向重关联被 `KNOWLEDGE_EVIDENCE_REASSOCIATED` 拒绝。
 
+### R69 后续定向修复（2026-12-22）
+
+独立复审指出两个仍可绕过的边界，已在最小范围内修复并通过定向复测：
+
+- 仅修改 `observedAt` 后，原包含时间戳的指纹会变化，旧观察字节可能被改绑到新修订。新增 `observationContentFingerprint`，对 `systemId`、`businessId`、原生 CLI 次数、地址摘要、字段结果和阶段结果生成不含时间戳的指纹；重关联检测改用该内容指纹。原精确指纹与 `d.observedAt === r.observedAt` 校验仍保留，时间戳改动仍会导致证据字节不匹配。
+- 同一报告首次封存会生成业务主体和公共主体证据组；重复封存时，公共主体证据被误判为跨 subject 重关联。现在按精确 `reportRef/reportHash` 跳过同一报告的已封存证据，重复封存幂等，返回相同 evidence refs。
+- 新增两项协议测试后，R69 定向测试 5/5 通过。Schema 将 `observationContentFingerprint` 作为可选 sha256 字段，避免旧证据失效；Catalog 仍为第 6 代，未重新探索 A/B，未重跑完整生命周期。证据见 `20261222-r69-timestamp-reseal-fix.json`。
+
 ### R70 归档与最终回归
 
 - B 业务完整证据包：`docs/evidence/v036-m4/20261222-b-runtime-evidence.zip`，SHA-256 `449db81b21dca29d5e96c3bc2e6e371ec12e80138ea63078615c69ce75b8aa24`，同目录 `.sha256` 文件保存压缩包摘要。包内 612 项文件校验清单，含 Catalog 第 1 至第 6 代、真实知识资产与候选闭包、原生 CLI ledger 与 raw 输出、脱敏 Agent 日志、usage 记录、确定性 proof/原始报告、三次 B 稳定、故障/诊断/局部修正/共享门禁/回滚证据及最小资产差异。
-- 最终代码确定后重新执行 `npm run build`、`npm run typecheck`、`npm run verify-build`、`npm test`：全部退出码 0，构建产物一致性 20/20；默认全量 508 项，367 通过、0 失败、141 默认跳过。相对审核基线 505/364/0/141 增加的 3 项即 R69 定向协议测试。摘要见 `20261222-r70-final-regression.json`。
+- 最终代码确定后重新执行 `npm run build`、`npm run typecheck`、`npm run verify-build`、`npm test`：全部退出码 0，构建产物一致性 20/20；默认全量 510 项，369 通过、0 失败、141 默认跳过。相对审核基线 505/364/0/141 增加的 5 项即 R69 定向协议测试（含时间戳与重复封存两项后续修复）。摘要见 `20261222-r70-final-regression.json` 与 `20261222-r69-timestamp-reseal-fix.json`。
 - 受整改影响的真实浏览器专项已沿用 R69 完成后的第 6 代正式稳定入口结果：A `ba-run-cd83d37e-9c01-4bad-a4be-048b1c278fcb`，B `ba-run-5249efa9-a436-49de-b8fc-301c5a46e99d`；均验证内部模型 0、Agent 接管 0、不保存/提交/审批。
 - 保留的负向或不确定证据：A 首次 R69 余额不足失败、`r4` 旧知识在第 6 代隔离副本上两次 `DROPDOWN_FOREIGN_OPEN` 停止。后者不作为新的 gen6 回滚成功证明；此前 gen4→gen5 真实回滚成功证据仍保留。
 

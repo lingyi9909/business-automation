@@ -1994,6 +1994,9 @@
         },
         "observationFingerprint": {
           "$ref": "#/$defs/sha256"
+        },
+        "observationContentFingerprint": {
+          "$ref": "#/$defs/sha256"
         }
       },
       "required": [

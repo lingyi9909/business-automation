@@ -110,6 +110,8 @@ macOS 本机沙箱为 Chrome CDP 启动需要 `AGENT_BROWSER_ARGS=--no-sandbox`�
 
 R69 后，探索报告封存新增 `observationFingerprint`。新封存证据把 `systemId`、`businessId`、`observedAt`、原生 CLI 次数、地址摘要、字段结果和阶段结果绑定为规范哈希；同一观察不得改绑到不同 `planDigest` 或不同 subject，否则返回 `KNOWLEDGE_EVIDENCE_REASSOCIATED`。旧证据没有该字段，继续按历史有效证据 grandfathered 复用；因此未变化知识不需要重新探索，而变化字段必须具备新的真实局部操作与回读证据。协议模拟证据仍不能通过正式候选、稳定、promote 或 rollback 入口。
 
+后续定向修复新增 `observationContentFingerprint`：它不含 `observedAt`，专门用于检测同一批字段/阶段观察是否被改绑到不同 `planDigest` 或 subject；仅修改时间戳无法绕过该检查。原精确指纹和已封存报告的 `observedAt` 一致性仍分别校验。同一 `reportRef/reportHash` 的重复封存现在幂等，业务主体和公共主体证据组不会互相误判为重新关联。该修复不改变第 6 代 Catalog，也不需要重新探索 A/B。
+
 第 6 代 Catalog 为当前本地交付版本：
 
 - `register-a r6`，admissionDigest `9b753f24041621b28a2340e4c845d0aec0cf394a17e1abc884e22b0527929aa4`。
@@ -117,6 +119,6 @@ R69 后，探索报告封存新增 `observationFingerprint`。新封存证据把
 - `code-name-select r2`、`plain-select r3`、`multi-select r2`、`option-select r3` 等共享组件的实际适用范围已随 A/B 局部证据重新关联；`code-name-select` 影响两业务，其余本轮变化组件按实际绑定影响 `register-b`。
 - 第 6 代正式稳定入口 A/B 均已通过，见 [20261222-r69-a-stable.json](evidence/v036-m4/20261222-r69-a-stable.json) 与 [20261222-r69-b-stable.json](evidence/v036-m4/20261222-r69-b-stable.json)。
 
-B 业务及 R69/R70 完整归档见 [20261222-b-runtime-evidence.zip](evidence/v036-m4/20261222-b-runtime-evidence.zip)，摘要见同目录 `.sha256` 文件；最终回归摘要见 [20261222-r70-final-regression.json](evidence/v036-m4/20261222-r70-final-regression.json)。失败与负向证据均保留：A 首次 R69 `Insufficient Balance`、B `DROPDOWN_FOREIGN_OPEN` 故障注入、旧报告重新关联拒绝，以及 `r4` 在第 6 代隔离副本上两次回滚重验停止；最后两项不声称回滚成功。
+B 业务及 R69/R70 完整归档见 [20261222-b-runtime-evidence.zip](evidence/v036-m4/20261222-b-runtime-evidence.zip)，摘要见同目录 `.sha256` 文件；最终回归摘要见 [20261222-r70-final-regression.json](evidence/v036-m4/20261222-r70-final-regression.json)，R69 后续定向修复见 [20261222-r69-timestamp-reseal-fix.json](evidence/v036-m4/20261222-r69-timestamp-reseal-fix.json)。失败与负向证据均保留：A 首次 R69 `Insufficient Balance`、B `DROPDOWN_FOREIGN_OPEN` 故障注入、旧报告重新关联拒绝，以及 `r4` 在第 6 代隔离副本上两次回滚重验停止；最后两项不声称回滚成功。
 
 日常执行入口和确认要求不变：普通 `inspect/run` 使用稳定版本，候选使用 `--candidate SPEC_FILE`；用户确认摘要、地址和范围后才运行。不得自动重试、接管浏览器、切换 V1 或增加保存/提交/审批能力。

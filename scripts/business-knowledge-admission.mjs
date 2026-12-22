@@ -22,10 +22,13 @@ const part=(kind,id)=>id===undefined?{kind}:{kind,id};
 // and coverage so that historical CLI observations appear to verify a new
 // knowledge revision. Unchanged knowledge may still reuse its original report.
 const observationFingerprint=r=>canonicalHash({systemId:r.systemId,businessId:r.businessId,observedAt:r.observedAt,cliCalls:r.cliCalls,addressHash:r.addressHash,fieldResults:r.fieldResults??[],stageResults:r.stageResults??[]});
-function checkObservationReassociation(root,system,r,subject){
+// observedAt is metadata, not an observation. A timestamp-only rewrite must
+// not hide the fact that the same field/stage bytes are being rebound.
+const observationContentFingerprint=r=>canonicalHash({systemId:r.systemId,businessId:r.businessId,cliCalls:r.cliCalls,addressHash:r.addressHash,fieldResults:r.fieldResults??[],stageResults:r.stageResults??[]});
+function checkObservationReassociation(root,system,r,subject,reportId,reportHash){
  const expDir=join(systemRoot(root,system),'experience');
  if(!existsSync(expDir))return;
- const fp=observationFingerprint(r);
+ const fp=observationContentFingerprint(r);
  for(const id of readdirSync(expDir).sort()){
   const dir=join(expDir,id);
   if(!statSync(dir).isDirectory())continue;
@@ -33,11 +36,14 @@ function checkObservationReassociation(root,system,r,subject){
    if(!/^r[1-9][0-9]*\.json$/.test(file))continue;
    let d;try{d=parseJson(readBytes(join(dir,file))).data}catch{continue}
    if(!d||d.subject===undefined)continue;
-   let previous=d.observationFingerprint;
+   // Re-sealing the exact same stored report is idempotent. Its public-subject
+   // evidence groups must not be mistaken for a cross-subject reassociation.
+   if(d.reportRef===reportId&&d.reportHash===reportHash)continue;
+   let previous=d.observationContentFingerprint;
    if(!previous&&d.reportRef&&d.reportHash){
     try{
      const raw=readBytes(join(root,'reports',d.reportRef+'.json'));
-     if(hash(raw)===d.reportHash){const old=parseJson(raw);if(old.businessId===r.businessId&&old.systemId===r.systemId)previous=observationFingerprint(old)}
+     if(hash(raw)===d.reportHash){const old=parseJson(raw);if(old.businessId===r.businessId&&old.systemId===r.systemId)previous=observationContentFingerprint(old)}
     }catch{}
    }
    if(previous===fp&&(d.planDigest!==r.planDigest||!eq(d.subject,subject)))fail('KNOWLEDGE_EVIDENCE_REASSOCIATED');
@@ -167,12 +173,12 @@ export function sealExplorationReport(root,system,reportId,{protocolOnly=false}=
  }
  const groups=business?r.coverage.map(x=>({subject:x.target,coverage:[x]})):[{subject:source.knowledgeSources.find(x=>x.kind==='auth'&&x.id===r.authId),coverage:r.coverage}];
  const primary=business?r.knowledgeSources.find(x=>x.kind==='business'&&x.id===r.businessId):groups[0].subject;
- checkObservationReassociation(root,system,r,primary);
+ checkObservationReassociation(root,system,r,primary,reportId,hash(raw));
  const evidence=[];
  for(const g of groups){
   need(g.subject,'KNOWLEDGE_EVIDENCE_INVALID');
   const id='ev-'+canonicalHash({reportId,subject:g.subject}).slice(0,36);
-  const asset={schemaVersion:2,kind:'experience',systemId:system,id,revision:1,verification:{status:'VERIFIED',gaps:[]},data:{evidenceClass:r.evidenceClass,subject:g.subject,outcome:'SUCCESS',mode:r.executionMode,environment:'test',observations:[protocolOnly?'Protocol fixture only; not actual exploration':'Recorded local Agent observations linked to exact configuration and report bytes'],observedAt:r.observedAt,cliVersion:r.cliVersion,componentVersion:r.componentVersion,reportRef:reportId,reportHash:hash(raw),observationFingerprint:observationFingerprint(r),coverage:g.coverage,planDigest:r.planDigest}};
+  const asset={schemaVersion:2,kind:'experience',systemId:system,id,revision:1,verification:{status:'VERIFIED',gaps:[]},data:{evidenceClass:r.evidenceClass,subject:g.subject,outcome:'SUCCESS',mode:r.executionMode,environment:'test',observations:[protocolOnly?'Protocol fixture only; not actual exploration':'Recorded local Agent observations linked to exact configuration and report bytes'],observedAt:r.observedAt,cliVersion:r.cliVersion,componentVersion:r.componentVersion,reportRef:reportId,reportHash:hash(raw),observationFingerprint:observationFingerprint(r),observationContentFingerprint:observationContentFingerprint(r),coverage:g.coverage,planDigest:r.planDigest}};
   const saved=putCandidate(root,system,bytes(asset));evidence.push({kind:'experience',id,revision:1,contentHash:saved.contentHash});
  }
  return {status:protocolOnly?'PROTOCOL_EVIDENCE_RECORDED':'EXPLORATION_EVIDENCE_RECORDED',evidenceClass:r.evidenceClass,systemId:system,reportRef:reportId,reportHash:hash(raw),evidence,executionAuthorized:false};
@@ -197,6 +203,7 @@ function validateExploration(root,system,business,compiled,ref,catalog,sourceCac
  need(typeof d.componentVersion==='string'&&d.componentVersion===r.componentVersion,'KNOWLEDGE_EVIDENCE_INVALID');
  checkEvidenceClass(r,protocolOnly);
  if(d.observationFingerprint!==undefined)need(d.observationFingerprint===observationFingerprint(r),'KNOWLEDGE_EVIDENCE_INVALID');
+ if(d.observationContentFingerprint!==undefined)need(d.observationContentFingerprint===observationContentFingerprint(r),'KNOWLEDGE_EVIDENCE_INVALID');
  validateExplorationReport(r);
  checkCoverage(r.coverage);
  need(Array.isArray(r.knowledgeSources)&&unique(r.knowledgeSources),'KNOWLEDGE_EVIDENCE_INVALID');

@@ -207,3 +207,21 @@ test('R69 fresh local observation for a revised shared recipe admits candidate p
  assert.notDeepEqual(base.manifest.explorationEvidence,a2.manifest.explorationEvidence);
  assert.notDeepEqual(b.manifest.explorationEvidence,b2.manifest.explorationEvidence);
 });
+test('R69 sealing the same report repeatedly is idempotent across public evidence groups',t=>{
+ const f=fixture(t),first=simulatedExploration(f,A,'unit-r69-reseal');
+ const second=sealExplorationReport(f.w,sys,'unit-r69-reseal');
+ assert.deepEqual(second.evidence,first.evidence);
+ assert.equal(second.reportHash,hash(readBytes(join(f.w,'reports','unit-r69-reseal.json'))));
+ const a=inspectCandidate(f.w,sys,A,{selection:f.selection,evidence:second.evidence});
+ assert.equal(a.inspection.status,'PROTOCOL_READY');
+});
+test('R69 changing only observedAt cannot reassociate old observations to a revised recipe',t=>{
+ const f=fixture(t),base=simulatedExploration(f,A,'unit-r69-timestamp-original');
+ const common=f.selection.find(x=>x.kind==='component'&&x.id==='exact');
+ const changed=revised(f,common),selection=f.selection.map(x=>key(x)===key(changed)?changed:x);
+ const c=compileKnowledge(f.w,sys,A,{candidate:true,selection});
+ const resolved=resolveKnowledge(f.w,sys,A,{candidate:true,selection,includeRecords:true});
+ const reassociated={...base.r,observedAt:'2027-01-01T00:00:00Z',planDigest:c.planDigest,knowledgeSources:c.knowledgeSources,coverage:requiredCoverage(resolved.records,c.knowledgeSources,A),usage:{reused:[],discovered:c.knowledgeSources,updated:[],unresolved:[]}};
+ storeExplorationReport(f.w,sys,'unit-r69-timestamp-reassociated',bytes(reassociated));
+ assert.throws(()=>sealExplorationReport(f.w,sys,'unit-r69-timestamp-reassociated'),code('KNOWLEDGE_EVIDENCE_REASSOCIATED'));
+});

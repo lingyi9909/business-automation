@@ -1,0 +1,51 @@
+{
+  "verifiedAt": "2026-12-22T03:05:00.575Z",
+  "scope": "R69 follow-up: timestamp-evasion and repeated-seal idempotency",
+  "rootCauses": [
+    "The reassociation fingerprint included observedAt, so a timestamp-only rewrite changed the fingerprint and could hide reuse of the same field/stage observations.",
+    "Re-sealing one report created business and public-subject evidence groups; the public groups were compared against the business primary subject and rejected as reassociation."
+  ],
+  "fix": {
+    "files": [
+      "docs/design-v036/knowledge.schema.json",
+      "scripts/business-knowledge-admission.mjs",
+      "tests/business-knowledge-m4-lifecycle.test.mjs"
+    ],
+    "summary": "Added observationContentFingerprint without observedAt for reassociation detection; kept exact observationFingerprint and d.observedAt checks for byte-level binding; skipped evidence from the exact same reportRef/reportHash during re-seal; stored and validated the new content fingerprint when present.",
+    "errorCode": "KNOWLEDGE_EVIDENCE_REASSOCIATED",
+    "catalogImpact": "none; generation 6 active knowledge unchanged"
+  },
+  "targetedTests": {
+    "command": "node --test --test-name-pattern='R69' tests/business-knowledge-m4-lifecycle.test.mjs",
+    "total": 5,
+    "pass": 5,
+    "fail": 0,
+    "skipped": 0,
+    "added": [
+      "R69 sealing the same report repeatedly is idempotent across public evidence groups",
+      "R69 changing only observedAt cannot reassociate old observations to a revised recipe"
+    ]
+  },
+  "fullRegression": {
+    "commands": [
+      "npm run build",
+      "npm run typecheck",
+      "npm run verify-build",
+      "npm test"
+    ],
+    "exitCode": 0,
+    "buildConsistency": "20/20 files match; 0 differences",
+    "tests": {
+      "total": 510,
+      "pass": 369,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 141,
+      "todo": 0,
+      "durationMs": 274917.048
+    },
+    "logSha256": "0c2bd7372841d454950be2793986324b9263dec1652e974831f09781b340aca9"
+  },
+  "noBrowserReExploration": true,
+  "note": "No A/B business re-exploration or full lifecycle re-run was performed; only admission/seal regression tests and the full test suite were run."
+}
