@@ -115,32 +115,45 @@ export function liteDiscover(root,system,business,selection=[]){
   modelCallsFromProgram:0,executionAuthorized:false};
 }
 // 日常执行：仅加载已验证闭包，编译并确定性执行；无证据、无确认、无模型调用。
+// 业务执行结果与共享知识复验结果严格分离：
+//   - 用户合法省略可选字段时，始终使用原有效知识执行业务，成功即 FORM_READY；
+//     待验证的新知识继续保持 pending，不被部分执行误判为已验证或业务失败。
+//   - 仅当本次输入覆盖待验证闭包全部非观察字段时，才用新闭包做完整复验；
+//     复验成功清除 pending 并切换闭包，失败保留旧闭包与 pending。
 export async function liteRun(root,system,business,request,options={}){
  need(idOk(system)&&idOk(business),'INVALID_ASSET_ID');
  const c=readCatalog(root,system),l=readLite(root,system),entry=l.businesses[business];
  need(entry&&Array.isArray(entry.refs),'KNOWLEDGE_LITE_NOT_ACTIVATED',business);
- // 下次执行即复验：直接用待验证的新共享版本跑本次业务，不再额外跑一遍验证。
- // 成功则清除 pending 并切换到新闭包；失败则保持旧闭包与 pending，不强制切换。
- const autoRevalidated=!!(entry.pending&&entry.pendingUpgrade);
- const refs=autoRevalidated?entry.refs.map(r=>entry.pendingUpgrade[key(r)]??r):entry.refs;
+ const hasUpgrade=!!(entry.pending&&entry.pendingUpgrade);
+ const upgradedRefs=hasUpgrade?entry.refs.map(r=>entry.pendingUpgrade[key(r)]??r):null;
+ let revalidationEligible=false;
+ if(hasUpgrade){
+  try{
+   const {compiled:next}=closureOf(root,system,business,{candidate:true,selection:upgradedRefs});
+   const nextSupplied=Object.keys(normalizeInput(next,{...request,confirmDigest:next.digest}).data);
+   const nextRequired=[...next.fields.values(),...(next.extraInputs?.values()??[])].filter(f=>f.mode!=='observe').map(f=>f.id);
+   revalidationEligible=nextRequired.every(id=>nextSupplied.includes(id));
+  }catch{revalidationEligible=false}
+ }
+ const autoRevalidated=revalidationEligible;
+ const refs=autoRevalidated?upgradedRefs:entry.refs;
  const {compiled}=closureOf(root,system,business,{candidate:true,selection:refs});
  const raw=await runBusiness(compiled,{...request,confirmDigest:compiled.digest},options);
  const supplied=Object.keys(normalizeInput(compiled,{...request,confirmDigest:compiled.digest}).data);
- // 日常执行可按原始输入契约省略可选字段；共享知识复验必须覆盖全部字段，
- // 不得把部分字段执行成功等同于该业务已完整验证新版本。
+ // 日常执行按原始输入契约校验；共享知识复验因已覆盖全部非观察字段，使用完整校验。
  const success=checkDeterministicSuccess(compiled,raw,{allFields:autoRevalidated,supplied});
- const required=[...compiled.fields.values(),...(compiled.extraInputs?.values()??[])].filter(f=>f.mode!=='observe').map(f=>f.id);
- const complete=required.every(id=>supplied.includes(id));
- const verified=success&&(!autoRevalidated||complete);
- if(verified&&autoRevalidated){
+ if(success&&autoRevalidated){
   const next=structuredClone(l);next.businesses[business]={...entry,refs,planDigest:compiled.planDigest,pending:false,reportRef:raw.session,verifiedAt:new Date().toISOString()};
   updateLite(root,system,{expectedGeneration:c.generation,lite:next,refs});
  }
- const report={...raw,evidenceClass:'DETERMINISTIC_RUNTIME',environment:'test',lite:true,autoRevalidated,autoRevalidationVerified:verified&&autoRevalidated};
+ const report={...raw,evidenceClass:'DETERMINISTIC_RUNTIME',environment:'test',lite:true,
+  autoRevalidated,autoRevalidationVerified:success&&autoRevalidated,
+  revalidationStatus:hasUpgrade?(autoRevalidated?(success?'VERIFIED':'FAILED'):'PENDING_COMPLETE_INPUT'):'NOT_REQUIRED',
+  ...(hasUpgrade&&!autoRevalidated?{revalidationDeferredReason:'OPTIONAL_FIELDS_OMITTED'}:{})};
  let stored;
  try{stored=putLocalRecord(root,system,'report',raw.session,bytes(report))}
  catch{return {...report,status:'UNKNOWN',persistenceError:'KNOWLEDGE_REPORT_PERSISTENCE_FAILED'}}
- return {...report,status:verified?'FORM_READY':'STOPPED',admissionStatus:verified?'STABLE_RUN_VERIFIED':'FAILED',reportRef:raw.session,reportHash:stored.contentHash,modelCallsFromProgram:0};
+ return {...report,status:success?'FORM_READY':'STOPPED',admissionStatus:success?'STABLE_RUN_VERIFIED':'FAILED',reportRef:raw.session,reportHash:stored.contentHash,modelCallsFromProgram:0};
 }
 export function liteInspect(root,system,business){
  need(idOk(system)&&idOk(business),'INVALID_ASSET_ID');

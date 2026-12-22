@@ -13,6 +13,12 @@
 
 **macOS 本地真实浏览器验收已完成**（审核允许当前阶段在 macOS 完成），细节见 [acceptance.md](acceptance.md) 第 2 节：真实 OpenCode Agent + 官方 agent-browser 0.45.1 + 本地 Ant Design 合成应用，完成首次探索自动生效、A/B 各三次日常执行、业务字段与共享组件局部修正、R71/R72 真实验证。记录保留在实验工作区 `ba-real-acceptance/`。
 
+**CONDITIONAL PASS 后补充结果**：
+
+1. R72 剩余易用性问题已修复：业务执行结果与共享知识复验结果分离；合法省略可选字段时用原有效知识执行并返回 `FORM_READY`，新知识继续 `pending`。定向测试已通过。
+2. 真正 Agent 自主探索已完成：空白 Workspace、仅提供测试地址/账号/业务需求/测试数据，未预导入 M3 资产或固定候选脚本；真实 OpenCode Agent 自主生成 A 的 12 项知识并 `KNOWLEDGE_ACTIVATED`，B 复用 A 的 10 项公共知识、仅新增 2 项并 `KNOWLEDGE_ACTIVATED`。记录在 `ba-agent-explore/agent-ab-result.md`。
+3. **页面变化局部修正尚未执行**：OpenCode 免费模型额度耗尽（`Free usage limit reached`）且 DeepSeek 余额不足，无法继续由真实 Agent 执行。请恢复模型额度后按 [acceptance.md](acceptance.md) 第 2.7 节的页面变化方案补做，再申请最终验收。不得用固定候选脚本代替真实 Agent。
+
 **Windows 内网真实试用仍未完成**，不能声称通过：
 
 1. 授权内网测试系统、专用测试账号与真实业务数据下的首次探索和日常执行。
@@ -32,7 +38,8 @@
 
 ## 建议的下一步顺序
 
-1. 在 Windows 内网完成上节 1–4 项真实试用，记录真实数据（不是协议替身数据）。
+1. 恢复 OpenCode 模型额度后，按 [acceptance.md](acceptance.md) 第 2.7 节补做页面变化局部修正，并顺带验证 R72 省略可选字段的真实浏览器行为。
+2. 在 Windows 内网完成上节 1–4 项真实试用，记录真实数据（不是协议替身数据）。
 2. 若验收通过：确定 lite 为默认路径，逐步废弃 M4 复杂治理 Skill 与 CLI 子命令，减少并行入口。
 3. 若验收中发现字段/联动判据不足：优先加强 `checkDeterministicSuccess` 与 `business-runtime.mjs` 的实际回读，不新增证据/防伪框架。
 4. 仅在真实数据证明有必要时，再优化共享知识复验策略；保持"未验证不强制切换"的底线。
