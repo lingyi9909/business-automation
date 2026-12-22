@@ -231,10 +231,19 @@ M4 研发与本地自测闭环完成，可以提交独立研发审核。尚未�
 - 同一报告首次封存会生成业务主体和公共主体证据组；重复封存时，公共主体证据被误判为跨 subject 重关联。现在按精确 `reportRef/reportHash` 跳过同一报告的已封存证据，重复封存幂等，返回相同 evidence refs。
 - 新增两项协议测试后，R69 定向测试 5/5 通过。Schema 将 `observationContentFingerprint` 作为可选 sha256 字段，避免旧证据失效；Catalog 仍为第 6 代，未重新探索 A/B，未重跑完整生命周期。证据见 `20261222-r69-timestamp-reseal-fix.json`。
 
+### R69 历史证据重复封存兼容性（最终收尾，2026-12-22）
+
+审核基线 `ae44133eb3482193d945189e26bd1e74e72183e5` 上的定向复现：在第 6 代 Workspace `/private/tmp/ba-b-work` 的隔离副本中，重复封存旧格式历史报告 `ba-a-r69-local-r2` 与 `ba-b-r69-local-r5`，均返回 `KNOWLEDGE_REVISION_IMMUTABLE`。根因是历史证据封存于 `observationContentFingerprint` 引入之前，重复封存会生成含新字段的不同字节并试图写入不可变的 revision 1。
+
+- `scripts/business-knowledge-admission.mjs` 新增 `reuseExistingEvidence()`：相同 `reportRef/reportHash` 与 subject 的历史证据已存在且 `VERIFIED` 时，直接返回原有 `{kind,id,revision,contentHash}` 引用；只校验资产实际具有的指纹字段，不要求新字段、不重写历史字节。
+- 隔离副本定向复测：两份报告分别返回 `EXPLORATION_EVIDENCE_RECORDED`（14 与 17 个 evidence refs）；关联的 31 份历史证据字节、revision、contentHash 全部未变（changed=0、missing=0）。
+- 负向核验：改写历史报告 `planDigest` 后重复封存被 `KNOWLEDGE_EVIDENCE_INVALID` 拒绝；时间戳重关联拒绝机制不受影响。
+- 新增协议测试 `R69 historical-format evidence re-seals idempotently without adding fingerprint fields`；R69 定向测试 6/6 通过。Schema、Catalog 第 6 代、确定性执行器均未改动，未重新探索 A/B，未重跑完整生命周期。证据见 `20261222-r69-legacy-reseal-compatibility.json`。
+
 ### R70 归档与最终回归
 
 - B 业务完整证据包：`docs/evidence/v036-m4/20261222-b-runtime-evidence.zip`，SHA-256 `449db81b21dca29d5e96c3bc2e6e371ec12e80138ea63078615c69ce75b8aa24`，同目录 `.sha256` 文件保存压缩包摘要。包内 612 项文件校验清单，含 Catalog 第 1 至第 6 代、真实知识资产与候选闭包、原生 CLI ledger 与 raw 输出、脱敏 Agent 日志、usage 记录、确定性 proof/原始报告、三次 B 稳定、故障/诊断/局部修正/共享门禁/回滚证据及最小资产差异。
-- 最终代码确定后重新执行 `npm run build`、`npm run typecheck`、`npm run verify-build`、`npm test`：全部退出码 0，构建产物一致性 20/20；默认全量 510 项，369 通过、0 失败、141 默认跳过。相对审核基线 505/364/0/141 增加的 5 项即 R69 定向协议测试（含时间戳与重复封存两项后续修复）。摘要见 `20261222-r70-final-regression.json` 与 `20261222-r69-timestamp-reseal-fix.json`。
+- 历史格式兼容性修复后再次执行 `npm run build`、`npm run typecheck`、`npm run verify-build`、`npm test`：全部退出码 0，构建产物一致性 20/20；默认全量 511 项，370 通过、0 失败、141 默认跳过，6 项 R69 定向测试在全量运行中全部通过。相对上一轮 510/369/0/141 增加 1 项即历史格式重复封存兼容性测试。摘要见 `20261222-r70c-final-regression.json`。
 - 受整改影响的真实浏览器专项已沿用 R69 完成后的第 6 代正式稳定入口结果：A `ba-run-cd83d37e-9c01-4bad-a4be-048b1c278fcb`，B `ba-run-5249efa9-a436-49de-b8fc-301c5a46e99d`；均验证内部模型 0、Agent 接管 0、不保存/提交/审批。
 - 保留的负向或不确定证据：A 首次 R69 余额不足失败、`r4` 旧知识在第 6 代隔离副本上两次 `DROPDOWN_FOREIGN_OPEN` 停止。后者不作为新的 gen6 回滚成功证明；此前 gen4→gen5 真实回滚成功证据仍保留。
 

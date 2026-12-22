@@ -150,6 +150,23 @@ export function storeExplorationReport(root,system,id,raw,{protocolOnly=false}={
  const result=putLocalRecord(root,system,'report',id,raw);
  return {status:protocolOnly?'PROTOCOL_REPORT_STORED':'EXPLORATION_REPORT_STORED',evidenceClass:report.evidenceClass,reportRef:id,reportHash:result.contentHash,executionAuthorized:false}
 }
+// Historical evidence was sealed before observationContentFingerprint existed.
+// Re-sealing the same report and subject must return the original immutable
+// reference instead of trying to write a new byte layout into revision 1.
+function reuseExistingEvidence(root,system,id,reportId,r,raw,g){
+ const p=revisionPath(root,system,'experience',id,1);
+ let b;try{b=readBytes(p)}catch(e){if(e.code==='ENOENT')return null;throw e}
+ const a=parseJson(b);
+ if(a.kind!=='experience'||a.systemId!==system||a.revision!==1)return null;
+ if(a.verification?.status!=='VERIFIED'||a.verification?.gaps?.length!==0||a.data?.outcome!=='SUCCESS')return null;
+ const d=a.data;
+ if(d.reportRef!==reportId||d.reportHash!==hash(raw)||!eq(d.subject,g.subject))return null;
+ // Validate any fingerprint the historical asset actually has; do not require
+ // the newer field, and do not rewrite the historical bytes.
+ if(d.observationFingerprint!==undefined&&d.observationFingerprint!==observationFingerprint(r))return null;
+ if(d.observationContentFingerprint!==undefined&&d.observationContentFingerprint!==observationContentFingerprint(r))return null;
+ return {kind:'experience',id,revision:1,contentHash:hash(b)};
+}
 // Create exact evidence references from an already stored local Agent report.
 // This checks the recorded observations and closure, not model authorship.
 export function sealExplorationReport(root,system,reportId,{protocolOnly=false}={}){
@@ -178,6 +195,8 @@ export function sealExplorationReport(root,system,reportId,{protocolOnly=false}=
  for(const g of groups){
   need(g.subject,'KNOWLEDGE_EVIDENCE_INVALID');
   const id='ev-'+canonicalHash({reportId,subject:g.subject}).slice(0,36);
+  const reused=reuseExistingEvidence(root,system,id,reportId,r,raw,g);
+  if(reused){evidence.push(reused);continue}
   const asset={schemaVersion:2,kind:'experience',systemId:system,id,revision:1,verification:{status:'VERIFIED',gaps:[]},data:{evidenceClass:r.evidenceClass,subject:g.subject,outcome:'SUCCESS',mode:r.executionMode,environment:'test',observations:[protocolOnly?'Protocol fixture only; not actual exploration':'Recorded local Agent observations linked to exact configuration and report bytes'],observedAt:r.observedAt,cliVersion:r.cliVersion,componentVersion:r.componentVersion,reportRef:reportId,reportHash:hash(raw),observationFingerprint:observationFingerprint(r),observationContentFingerprint:observationContentFingerprint(r),coverage:g.coverage,planDigest:r.planDigest}};
   const saved=putCandidate(root,system,bytes(asset));evidence.push({kind:'experience',id,revision:1,contentHash:saved.contentHash});
  }

@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {mkdtempSync,realpathSync,rmSync,appendFileSync} from 'node:fs';
+import {mkdtempSync,realpathSync,rmSync,appendFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {initWorkspace,putCandidate,putLocalRecord,readBytes,readCatalog,hash,parseJson,revisionPath} from '../scripts/business-workspace.mjs';
@@ -224,4 +224,26 @@ test('R69 changing only observedAt cannot reassociate old observations to a revi
  const reassociated={...base.r,observedAt:'2027-01-01T00:00:00Z',planDigest:c.planDigest,knowledgeSources:c.knowledgeSources,coverage:requiredCoverage(resolved.records,c.knowledgeSources,A),usage:{reused:[],discovered:c.knowledgeSources,updated:[],unresolved:[]}};
  storeExplorationReport(f.w,sys,'unit-r69-timestamp-reassociated',bytes(reassociated));
  assert.throws(()=>sealExplorationReport(f.w,sys,'unit-r69-timestamp-reassociated'),code('KNOWLEDGE_EVIDENCE_REASSOCIATED'));
+});
+test('R69 historical-format evidence re-seals idempotently without adding fingerprint fields',t=>{
+ const f=fixture(t),first=simulatedExploration(f,A,'unit-r69-legacy-format');
+ // Simulate pre-R69 evidence: drop the newer fingerprint field from the sealed
+ // assets while keeping the original bytes, revision and contentHash stable.
+ const before=new Map();
+ for(const ref of first.evidence){
+  const p=revisionPath(f.w,sys,'experience',ref.id,ref.revision);
+  const a=parseJson(readBytes(p));
+  delete a.data.observationContentFingerprint;
+  const legacy=bytes(a);writeFileSync(p,legacy);
+  before.set(ref.id,{p,bytes:legacy,contentHash:hash(legacy)});
+ }
+ const second=sealExplorationReport(f.w,sys,'unit-r69-legacy-format');
+ assert.equal(second.evidence.length,first.evidence.length);
+ for(const ref of second.evidence){
+  const old=before.get(ref.id);assert.ok(old,'unexpected evidence id');
+  assert.equal(ref.contentHash,old.contentHash);
+  assert.deepEqual(readBytes(old.p),old.bytes);
+ }
+ const a=inspectCandidate(f.w,sys,A,{selection:f.selection,evidence:second.evidence});
+ assert.equal(a.inspection.status,'PROTOCOL_READY');
 });
