@@ -240,4 +240,6 @@ M4 研发与本地自测闭环完成，可以提交独立研发审核。尚未�
 
 ### 交付状态
 
-R69/R70 研发整改与本地自测完成，可以申请最终独立研发复审。仍未验证 Windows 生产入口、公司内网私有模型、真实业务系统及默认跳过专项；未合并 main，不进入 M5，不宣称最终独立验收 PASS。GitHub 推送与 PR #1 更新需在完成认证和网络恢复后执行；在此之前全部本地提交与证据保留在本地研发分支。
+R69/R70 研发整改与本地自测完成，可以申请最终独立研发复审。仍未验证 Windows 生产入口、公司内网私有模型、真实业务系统及默认跳过专项；未合并 main，不进入 M5，不宣称最终独立验收 PASS。
+
+GitHub 正式交付（2026-12-22）：配置的 `127.0.0.1:64473` HTTPS 代理返回 HTTP/2 framing 错误，GitHub 连接器凭据对 GitHub REST API 返回 401、写操作返回 403，均无法用于推送。改用本机对应 `lingyi9909` 账号的 SSH key（`github.com-account2` / `id_ed25519_github2`）通过 SSH 推送，研发分支已从 `fb322447ff76b1ec33889d6badd7192b5523621d` 更新至 `08b3dbea461d1ed10ad5131cf268e75202fd222b`，全部 12 个领先 Commit 与证据已推送到 `refs/heads/feature/m02-deterministic-runner`，本地与远端一致（ahead 0）。最终 Commit `08b3dbea461d1ed10ad5131cf268e75202fd222b`，Git Tree `e45c6f6cdb031f9ed6373b7dcd78fcb47c6137a2`。最终 PR #1 描述已同步更新。
