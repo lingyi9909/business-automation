@@ -1,3 +1,7 @@
+> **实验分支 `experiment/knowledge-lifecycle-lite`（V0.3.7-lite）**：本分支对知识生命周期做轻量化改造，以「确定性验证成功即自动生效」取代 M4 的证据封存/双摘要/人工确认/Catalog 联合生效；编译器、确定性执行器与回读校验不变。用户只需提供业务、需求、数据、登录信息。入口：`node scripts/business-lite.mjs`（`/business-automate`）。设计、对比、验收与部署见 [docs/v037-lite/README.md](docs/v037-lite/README.md)。本分支不合并正式研发分支，不进入 M5。
+
+---
+
 # Business Automation V0.3.5 — 真实业务确定性表单准备
 
 保留 /business-explore 智能探索；新增 /business-execute 测试表单准备，Agent 匹配本地业务资产和本次对话参数，用户确认已验证配置后由确定性执行器完成登录、导航、分阶段写入与回读，终点 FORM_READY。正常程序路径内部零模型调用。凭证和地址仅通过本次 stdin，不新增本地凭证配置。真实提交、审批和正式执行仍禁用。

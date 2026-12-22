@@ -8,6 +8,8 @@ import {knowledgeList} from './business-knowledge-cli.mjs';
 import {inspectCandidate,loadCandidate} from './business-knowledge-admission.mjs';
 import {inspectStable,executeStable} from './business-knowledge-stability.mjs';
 import {runCandidate,logoutAdmitted} from './business-knowledge-execution.mjs';
+import {liteInspect,liteRun} from './business-knowledge-lite.mjs';
+import {readLite} from './business-workspace.mjs';
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {runBusiness,logoutBusiness} from './business-runtime.mjs';
@@ -36,6 +38,11 @@ async function main(){
  if(!['inspect','run','logout'].includes(op)||!s||!b||extra.length)fail('INVALID_ARGUMENTS');
  if(!/^[a-z][a-z0-9-]{0,47}$/.test(s)||!/^[a-z][a-z0-9-]{0,47}$/.test(b))fail('INVALID_ASSET_ID');
  if(w&&existsSync(join(w,'systems',s,'catalog.json'))&&readCatalog(w,s).active.some(x=>x.kind==='business'&&x.id===b)){
+  const lite=readLite(w,s);
+  if(lite.businesses[b]){
+   if(op==='inspect')return liteInspect(w,s,b);
+   if(op==='run')return liteRun(w,s,b,await stdinJson());
+  }
   if(op==='inspect')return inspectStable(w,s,b).inspection;
   if(op==='run')return executeStable(w,s,b,await stdinJson());
   if(op==='logout')return logoutAdmitted(w,inspectStable(w,s,b),await stdinJson());

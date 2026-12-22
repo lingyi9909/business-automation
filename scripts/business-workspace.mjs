@@ -68,8 +68,7 @@ export function putLocalRecord(root,system,kind,id,bytes,{exclusive=false}={}){
 
 // Atomically replace the active pointer only after all immutable bytes exist.
 // Failed writes may leave unreferenced history, never a partially active Catalog.
-export function updateCatalog(root,system,{expectedGeneration,expectedHash,next,refs=[]}){
- return withLock(root,()=>{
+function commitCatalogLocked(root,system,{expectedGeneration,expectedHash,next,refs=[]}){
   const dir=systemRoot(root,system),p=path.join(dir,'catalog.json'),raw=readBytes(p),current=readCatalog(root,system);
   if(current.generation!==expectedGeneration||hash(raw)!==expectedHash)fail('KNOWLEDGE_CATALOG_CHANGED');
   validateStructure(next,'catalog');
@@ -96,6 +95,39 @@ export function updateCatalog(root,system,{expectedGeneration,expectedHash,next,
    fs.renameSync(temp,p);
   }finally{if(exists(temp))fs.unlinkSync(temp)}
   return readCatalog(root,system);
+}
+export function updateCatalog(root,system,spec){return withLock(root,()=>commitCatalogLocked(root,system,spec))}
+
+// V0.3.7-lite: minimal per-business verified closure index. Unlike M4's
+// manifest/proof/experience chain, this holds only exact contentRefs that have
+// already passed deterministic execution, plus a pending flag for shared reuse.
+export function litePath(root,system){return path.join(systemRoot(root,system),'lite.json')}
+export function readLite(root,system){
+ const p=litePath(root,system);
+ if(!exists(p))return {schemaVersion:3,systemId:system,generation:1,businesses:{}};
+ const v=parseJson(readBytes(p));
+ if(!v||typeof v!=='object'||v.schemaVersion!==3||v.systemId!==system||!Number.isSafeInteger(v.generation)||v.generation<1||!v.businesses||typeof v.businesses!=='object'||Array.isArray(v.businesses))fail('KNOWLEDGE_LITE_INVALID');
+ return v;
+}
+export function updateLite(root,system,{expectedGeneration,lite,refs=[]}){
+ return withLock(root,()=>{
+  const dir=systemRoot(root,system),p=path.join(dir,'catalog.json'),raw=readBytes(p),current=readCatalog(root,system);
+  const lp=litePath(root,system),lraw=exists(lp)?readBytes(lp):null,stored=lraw?parseJson(lraw):null;
+  if(current.generation!==expectedGeneration)fail('KNOWLEDGE_CATALOG_CHANGED');
+  if(lite.systemId!==system||lite.schemaVersion!==3)fail('KNOWLEDGE_LITE_INVALID');
+  if(stored&&stored.generation!==expectedGeneration)fail('KNOWLEDGE_LITE_INVALID');
+  const active=new Map(current.active.map(x=>[x.kind+':'+x.id,x]));
+  for(const ref of refs){validateStructure(ref,'contentRef');active.set(ref.kind+':'+ref.id,{kind:ref.kind,id:ref.id,revision:ref.revision})}
+  const next={...current,generation:current.generation+1,active:[...active.values()].sort((a,b)=>(a.kind+':'+a.id)<(b.kind+':'+b.id)?-1:1)};
+  const updated=commitCatalogLocked(root,system,{expectedGeneration,expectedHash:hash(raw),next,refs});
+  const nextLite={...lite,generation:updated.generation};
+  const temp=lp+'.tmp-'+randomUUID();try{
+   fs.writeFileSync(temp,json(nextLite),{flag:'wx',mode:0o600});
+   const fd=fs.openSync(temp,'r+');try{fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
+   if(lraw&&!readBytes(lp).equals(lraw))fail('KNOWLEDGE_LITE_INVALID');
+   fs.renameSync(temp,lp);
+  }finally{if(exists(temp))fs.unlinkSync(temp)}
+  return {catalog:updated,lite:readLite(root,system)};
  })
 }
 export function readHistoricalCatalog(root,system,generation){

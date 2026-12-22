@@ -8,7 +8,7 @@ import {validateStructure,fail} from './business-knowledge-schema.mjs';
 import {knowledgeDetail} from './business-knowledge-discovery.mjs';
 const need=(x,c='KNOWLEDGE_DIAGNOSIS_INVALID')=>{if(!x)fail(c)};
 const eq=(a,b)=>canonicalHash(a)===canonicalHash(b);
-const codeClass=c=>{
+export const codeClass=c=>{
  if(/^HTTPS_|^AUTH_CLI_|^KNOWLEDGE_CLI_VERSION_|^NATIVE_|^CLI_(TIMEOUT|FAILED|REJECTED|OUTPUT|NOT_FOUND)|^BATCH_RESULT_|^BROWSER_/.test(c))return 'ENVIRONMENT_OR_CLI';
  if(/^INPUT_|^CONFIRMATION_REQUIRED/.test(c))return 'USER_INPUT_OR_CONFIRMATION';
  if(/^SESSION_|^LOGIN_|^CAPTCHA_|^AUTH_/.test(c))return 'AUTH_OR_SESSION';
