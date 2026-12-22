@@ -17,7 +17,7 @@
 | 项 | 内容 | 状态 |
 |---|---|---|
 | R72 剩余易用性 | 分离业务执行结果与共享知识复验结果；合法省略可选字段时用原有效知识执行并返回 `FORM_READY`，新知识保持待验证 | 已完成（代码 + 定向测试），见第 2.4、3 节 |
-| 真正 Agent 自主探索与局部修正 | 使用 `business-lite` Skill、空白 Workspace、仅给地址/账号/需求/数据，禁止预导入 M3 资产或固定候选脚本；A 自主生效、B 复用 A 公共知识并自主生效；模拟页面变化由 Agent 局部探索修正并自动生效 | A/B 自主探索与生效**已完成**；页面变化局部修正**因 OpenCode 免费额度耗尽未执行**，如实见第 2.7 节 |
+| 真正 Agent 自主探索与局部修正 | 使用 `business-lite` Skill、空白 Workspace、仅给地址/账号/需求/数据，禁止预导入 M3 资产或固定候选脚本；A 自主生效、B 复用 A 公共知识并自主生效；模拟页面变化由 Agent 局部探索修正并自动生效 | **全部已完成**，见第 2.6、2.7 节 |
 
 ## 1. 环境与真实运行边界
 
@@ -85,11 +85,23 @@
 
 两次 `activate` 内部真实确定性执行均为 `FORM_READY`、`login:VERIFIED`、`navigation:VERIFIED`、`name` 字段最终回读 `VERIFIED`，`modelCallsFromProgram:0`、`submissionAuthorized:false`。`discover agent-explore register-b` 列出 A 已生效的 11 项 `reusablePublic`；B 最终闭包复用其中 10 项公共资产，公共资产 revision/contentHash 与 A 完全一致，B 生效后 A 未标 `pending`。凭证仅经 stdin 传入，知识资产中仅含 `input#demo-user` 等定位选择器，无凭证值。
 
-### 2.7 页面变化局部修正（未执行，阻塞如实记录）
+### 2.7 页面变化局部修正（CONDITIONAL PASS 后补做，已通过）
 
-计划模拟的页面变化：把 `fixtures/v033/m3-app.jsx` 中名称字段的 `label="Name" name="name"` 改为 `label="Full name" name="full-name"`，使 A/B 自生成知识中的 `input#name` 定位真实失效；然后由真实 OpenCode Agent 按 `business-lite` Skill 执行 `diagnose` → 真实浏览器局部探索 → 最小知识修正 → `activate` 自动生效，并验证失败时保留原有效知识。
+模拟页面变化：在仓库外副本 `ba-agent-explore/fixture-changed/m3-app.jsx` 中把名称字段 `label="Name" name="name"` 改为 `label="Full name" name="full-name"`，以 `BA_ANT_PORT=55336` 启动变化后的合成应用（`http://127.0.0.1:55336/?mode=request-captcha`）；原 `input#name` 定位失效（`get count = 0`），新定位 `input#full-name`（`get count = 1`）。仓库工作树未被页面变化污染。
 
-**本项未执行**：完成 A/B 自主探索后，OpenCode 免费模型额度耗尽（`Free usage limit reached`），已配置的 DeepSeek 账户返回 `Insufficient Balance`，无法再启动真实 OpenCode Agent。按审核要求“不得以模拟记录代替真实 Agent 探索或浏览器运行”，此处不伪造局部修正结果；待模型额度恢复后按上述变化补做并更新本节。
+执行目录与原始记录：`ba-agent-explore/`，`agent-fix-result.md`、`agent-fix-run.log`、`fix-*` 系列 JSON。模型额度恢复后，使用真实 OpenCode Agent（`deepseek/deepseek-v4-pro`）按 `business-lite` Skill 与真实 `agent-browser 0.45.1` 原生 CLI 完成 8 步：
+
+| 步骤 | 结果 | 关键数据 |
+|---|---|---|
+| 1 复现失败 `run` | `STOPPED` | `ba-run-d554141d-b86c-4f4c-9445-117665c5cbfc`；`failedStep={phase:m2-010,step:binding-9,code:LOCATOR_NOT_FOUND}`；login/navigation `VERIFIED`；5,609 ms / 285 CLI |
+| 2 精确诊断 `diagnose` | `FAILURE_DIAGNOSED` | `classification:LOCATOR_OR_ROW_KNOWLEDGE`、`fieldId:name`、`asset:business:register-a@1`、`nextAction:LOCAL_EXPLORATION_REQUIRED` |
+| 3 原知识未覆盖 | `generation=3` | A/B 均 `verified:true, pending:false`，`inspect register-a` 仍 `KNOWLEDGE_LITE_READY` / `02a7227d…` |
+| 4 真实浏览器局部探索 | 定位确认 | 仅登录、导航到 A 表单抽屉并查看 DOM；未重新探索登录/导航/整业务；`fix-snapshot.json` |
+| 5 最小知识修改 | `CANDIDATE_STORED` | 仅 `business:register-a` revision 1→2，`data.fields[0].slots.input.css` `input#name`→`input#full-name`，其余 11 个公共引用全部复用 |
+| 6 `activate` 确定性验证 | `KNOWLEDGE_ACTIVATED` / `AUTO_ACTIVATED` | `ba-run-24992548-3165-4ff4-9509-cc44ddf494fb`；新 digest `4d913e7f…`；5,736 ms / 326 CLI / 3 回读；一次通过；`pendingBusinesses:[]` |
+| 7 复跑 `run` | `FORM_READY` | `ba-run-97e9efe8-7ab3-4d1b-b095-1942ec49daaf`；`name` 最终回读 `VERIFIED`；6,024 ms / 326 CLI / 3 回读；`modelCallsFromProgram:0`；未保存/提交/审批 |
+
+最终 `generation=4`：A 已切换到 revision 2 新闭包；B 保持 revision 1 原闭包与 `verifiedAt`，未被强制切换，`pendingBusinesses:[]`。全程仅用 agent-browser 原生 CLI，凭证仅经 stdin，未改仓库代码、配置或知识契约，未读取被禁的 M3 资产或固定候选脚本。
 
 ## 3. 协议级回归（仍保留）
 
@@ -107,8 +119,7 @@
 
 ## 5. 未满足的验收项（如实声明）
 
-1. **页面变化局部修正（CONDITIONAL PASS 要求）未执行**：OpenCode 免费模型额度耗尽且 DeepSeek 余额不足，无法由真实 OpenCode Agent 执行；见第 2.7 节，待额度恢复后补做。
-2. R72 剩余易用性修复已由定向测试验证；省略可选字段时的真实浏览器复验待页面变化局部修正一并补做。
-3. Windows 内网真实业务试用（授权系统、专用账号、真实内网数据）尚未执行；本轮仅在 macOS 本地 Ant Design 合成应用完成真实验收。
-4. 与 M4 在 Windows 内网的真实耗时/CLI/模型调用对比尚未取得；本地真实数据见 [comparison.md](comparison.md)。
-5. 业务执行终点仍为 `FORM_READY`，未扩展保存、提交、审批。
+1. Windows 内网真实业务试用（授权系统、专用账号、真实内网数据）尚未执行；本轮仅在 macOS 本地 Ant Design 合成应用完成真实验收。
+2. 与 M4 在 Windows 内网的真实耗时/CLI/模型调用对比尚未取得；本地真实数据见 [comparison.md](comparison.md)。
+3. R72 剩余易用性修复已由定向测试覆盖；真实 Agent 自生成的 A/B 业务均只有一个必填名称字段，没有可合法省略的可选字段，因此该项的浏览器场景未额外构造（避免扩大本轮范围）。
+4. 业务执行终点仍为 `FORM_READY`，未扩展保存、提交、审批。
