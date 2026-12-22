@@ -1,0 +1,14 @@
+{
+  "exploredAt": "2026-12-21T10:46:29Z",
+  "session": "local-explore-1",
+  "navigationVerified": true,
+  "drawerOpened": true,
+  "virtualField": {
+    "observedLabel": "Virtual reference",
+    "role": "combobox",
+    "locatorHint": ".ant-form-item:has(label[title='Virtual reference']) .ant-select .ant-select-selection-search-input[role=combobox] (input id=rc_select_4, aria-controls=rc_select_4_list)",
+    "visible": true
+  },
+  "cliCallsApprox": 34,
+  "notes": "登录 demo-user/demo-pass → Request code → 验证码 1234 → Sign in 进入 Demo home。展开菜单 → Business center → Menu search 输入 B 并 Enter → Register B → Records tab → Open table → Add record 打开 'Prepare form' drawer。在 drawer 中 snapshot 及 body HTML 均确认该虚拟参考字段的 label 文案为 'Virtual reference'（label title='Virtual reference'），对应 combobox 为 input role=combobox id=rc_select_4（antd Select），且 is visible 返回 true。此前稳定知识中的 'Virtual code' 文案已不存在，已改为 'Virtual reference'。未点击保存/提交/审批/删除，未填写业务数据。"
+}

@@ -1,0 +1,149 @@
+{
+  "scope": "Historical synthetic A UI observations, excluded from clean-start candidate acceptance",
+  "source": "OpenCode persisted session tool results",
+  "session": "ses_d7cc76175ffeXeJHiz18RHRprx",
+  "date": "2026-12-17",
+  "nativeVersion": "0.45.0",
+  "sourceTree": "609084eb184a47cc88248ed99a3ecef59d0df29c",
+  "capture": "UTF-8 SHA256 of each trimmed CLI result; batch positions are one-based",
+  "originalWorkspaceAvailable": false,
+  "exampleFileShellReadsAfterBrowserExploration": 5,
+  "checks": [
+    {
+      "id": "name",
+      "call": 147,
+      "position": 1,
+      "actualSha256": "070893ce432d240322a62fd1d013baa466b373f1aaf4c914181f42880ce16e47",
+      "expectedSha256": "070893ce432d240322a62fd1d013baa466b373f1aaf4c914181f42880ce16e47",
+      "matches": true
+    },
+    {
+      "id": "amount",
+      "call": 147,
+      "position": 2,
+      "actualSha256": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
+      "expectedSha256": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
+      "matches": true
+    },
+    {
+      "id": "date",
+      "call": 147,
+      "position": 3,
+      "actualSha256": "56bb7ffbcf7166a971665f1e429da08dc802e469ea42971499c7702a53ca285e",
+      "expectedSha256": "56bb7ffbcf7166a971665f1e429da08dc802e469ea42971499c7702a53ca285e",
+      "matches": true
+    },
+    {
+      "id": "linked-name",
+      "call": 147,
+      "position": 4,
+      "actualSha256": "1bfc56a939894e294bf9a933d0e7522ccb240cd371f0a4003a879cde123a39d7",
+      "expectedSha256": "1bfc56a939894e294bf9a933d0e7522ccb240cd371f0a4003a879cde123a39d7",
+      "matches": true
+    },
+    {
+      "id": "system-state",
+      "call": 147,
+      "position": 5,
+      "actualSha256": "37932e60421e3a9bd6469ab243536a06c3408ad26cb9389c4a31cc93f541ae4a",
+      "expectedSha256": "37932e60421e3a9bd6469ab243536a06c3408ad26cb9389c4a31cc93f541ae4a",
+      "matches": true
+    },
+    {
+      "id": "exact-code",
+      "call": 147,
+      "position": 6,
+      "actualSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "matches": true
+    },
+    {
+      "id": "active-code",
+      "call": 147,
+      "position": 7,
+      "actualSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "matches": true
+    },
+    {
+      "id": "owner-code",
+      "call": 147,
+      "position": 8,
+      "actualSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "matches": true
+    },
+    {
+      "id": "line-name",
+      "call": 147,
+      "position": 9,
+      "actualSha256": "f903679bba6ec594ec610daea3878ae272710962dad94bd9c10d637d89f60782",
+      "expectedSha256": "f903679bba6ec594ec610daea3878ae272710962dad94bd9c10d637d89f60782",
+      "matches": true
+    },
+    {
+      "id": "line-amount",
+      "call": 147,
+      "position": 10,
+      "actualSha256": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+      "expectedSha256": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+      "matches": true
+    },
+    {
+      "id": "original-a-name",
+      "call": 147,
+      "position": 11,
+      "actualSha256": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+      "expectedSha256": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+      "matches": true
+    },
+    {
+      "id": "original-a-amount",
+      "call": 147,
+      "position": 12,
+      "actualSha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+      "expectedSha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+      "matches": true
+    },
+    {
+      "id": "original-b-name",
+      "call": 147,
+      "position": 13,
+      "actualSha256": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+      "expectedSha256": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+      "matches": true
+    },
+    {
+      "id": "original-b-amount",
+      "call": 147,
+      "position": 14,
+      "actualSha256": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+      "expectedSha256": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+      "matches": true
+    },
+    {
+      "id": "list-before-after",
+      "call": 147,
+      "position": 15,
+      "actualSha256": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+      "expectedSha256": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+      "matches": true
+    },
+    {
+      "id": "unrelated-focus",
+      "call": 147,
+      "position": 16,
+      "actualSha256": "d59c2a5f721ce135ce54628b1ad8ad8b8eb26c8bbe2e2abe1cdca97e2d6ab446",
+      "expectedSha256": "d59c2a5f721ce135ce54628b1ad8ad8b8eb26c8bbe2e2abe1cdca97e2d6ab446",
+      "matches": true
+    },
+    {
+      "id": "enabled",
+      "call": 148,
+      "position": 1,
+      "actualSha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "expectedSha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "matches": true
+    }
+  ]
+}

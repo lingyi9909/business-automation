@@ -1,0 +1,25 @@
+[
+  {
+    "role": "heading",
+    "name": "新增商户"
+  },
+  {
+    "role": "textbox",
+    "name": "商户编号",
+    "value": ""
+  },
+  {
+    "role": "textbox",
+    "name": "商户名称",
+    "value": ""
+  },
+  {
+    "role": "combobox",
+    "name": "商户类型",
+    "value": ""
+  },
+  {
+    "role": "button",
+    "name": "返回商户管理"
+  }
+]

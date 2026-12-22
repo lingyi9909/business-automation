@@ -1,0 +1,126 @@
+{
+  "systemId": "lab",
+  "businessId": "register-a",
+  "attempts": [
+    {
+      "admissionDigest": "a0fcd23d913d3a7dc8d43d7aedc8f8d093c060410188e17eb3c7f3946d427429",
+      "error": "KNOWLEDGE_EVIDENCE_ADDRESS_MISMATCH",
+      "startedBrowser": false,
+      "evidenceAddressHash": "6e37f327f66849a17988f6e8fae77f934de1469c2f77bd3d4bf05df59073e733"
+    },
+    {
+      "status": "STOPPED",
+      "admissionStatus": "FAILED",
+      "reportRef": "ba-run-2fc120e7-0550-4678-b1bd-aeb3031b9d87",
+      "reportHash": "6773265ccba67cd7272dbaabfa5ff432fbfdcac3e1c91d092ddeba9ccde6823e",
+      "proof": {
+        "kind": "experience",
+        "id": "ba-run-2fc120e7-0550-4678-b1bd-aeb3031b9d87",
+        "revision": 1,
+        "contentHash": "ae31e45611cc0b0ec37f767a30603130312ccdd116bf9e9500f139a44d6a95a1"
+      },
+      "admissionDigest": "8f9b65803bd25c21317797b0019779773834cb2ce6ad27b8bf4226a22517ae20",
+      "planDigest": "d1baffc22ee0057c24d9eda27ff89538ee24240133948516a1bcde326c56c61d",
+      "failedStep": {
+        "phase": "m2-023",
+        "step": "wait",
+        "code": "LOCATOR_AMBIGUOUS"
+      },
+      "modelCallsFromProgram": 0,
+      "agentCliCalls": 0,
+      "submissionAuthorized": false,
+      "session": "ba-run-2fc120e7-0550-4678-b1bd-aeb3031b9d87",
+      "cli": 168,
+      "stages": 5,
+      "fields": 0,
+      "programElapsedMs": 6059,
+      "completedStages": [
+        "m2-001",
+        "m2-002",
+        "m2-003",
+        "m2-004",
+        "m2-005"
+      ],
+      "login": "VERIFIED",
+      "cleanup": "CLOSED",
+      "source": {
+        "asset": {
+          "kind": "business",
+          "id": "register-a"
+        },
+        "stage": "click-records-tab"
+      },
+      "evidenceReportRef": "reg-a-address-3",
+      "evidenceAddressHash": "cd4594fd7af9901b54f7ce9ab6dcbd1e6dce2b50e58298063286f794461fe452"
+    },
+    {
+      "status": "STOPPED",
+      "admissionStatus": "FAILED",
+      "reportRef": "ba-run-d8f55adc-b4e1-44da-a8c0-7c78ce848397",
+      "reportHash": "7461d00d773bc8f7a9cc827cdce11ffc3407aae3c11832824f2da3d65eac62ae",
+      "proof": {
+        "kind": "experience",
+        "id": "ba-run-d8f55adc-b4e1-44da-a8c0-7c78ce848397",
+        "revision": 1,
+        "contentHash": "982d32e21e4e58c52b2b97c245825727a61d2d2a718e170f00bf6f4b553ae35d"
+      },
+      "admissionDigest": "d30b7746ee866aa651aaae7b8d4d33fdfded5d628dd13c067a18421ecca740ab",
+      "planDigest": "0d77f81647debad8e0fa8d13682e9fad2d3ee89075bdac6620d237392c7f8b8f",
+      "failedStep": {
+        "phase": "m2-032",
+        "step": "actions",
+        "code": "DROPDOWN_FOREIGN_OPEN"
+      },
+      "modelCallsFromProgram": 0,
+      "agentCliCalls": 0,
+      "submissionAuthorized": false,
+      "session": "ba-run-d8f55adc-b4e1-44da-a8c0-7c78ce848397",
+      "cli": 691,
+      "stages": 14,
+      "fields": 0,
+      "programElapsedMs": 12534,
+      "completedStages": [
+        "m2-001",
+        "m2-002",
+        "m2-003",
+        "m2-004",
+        "m2-005",
+        "m2-023",
+        "m2-024",
+        "m2-025",
+        "m2-026",
+        "m2-027",
+        "m2-028",
+        "m2-029",
+        "m2-030",
+        "m2-031"
+      ],
+      "source": {
+        "asset": {
+          "kind": "business",
+          "id": "register-a"
+        },
+        "stage": "fill-owner-code",
+        "field": "owner-code"
+      },
+      "cleanup": "CLOSED",
+      "login": "VERIFIED",
+      "explorationReport": "reg-a-expl-3",
+      "explorationSha256": "df68579f1c77fb3dd68231deebb3937b297ce5a224e3bdc5adf0269883af29c7",
+      "pageDiff": [
+        {
+          "path": "/data/locators/add-record/scope",
+          "change": "ADDED"
+        },
+        {
+          "path": "/data/locators/open-table/scope",
+          "change": "ADDED"
+        },
+        {
+          "path": "/revision",
+          "change": "CHANGED"
+        }
+      ]
+    }
+  ]
+}

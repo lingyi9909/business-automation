@@ -1,0 +1,35 @@
+{
+  "verifiedAt": "2026-12-22T03:40:38.766Z",
+  "scope": "R70 final regression after R69 historical-format reseal compatibility fix",
+  "reviewCommit": "ae44133eb3482193d945189e26bd1e74e72183e5",
+  "commands": [
+    "npm run build",
+    "npm run typecheck",
+    "npm run verify-build",
+    "npm test"
+  ],
+  "environment": {
+    "node": "v22.23.4",
+    "platform": "darwin",
+    "arch": "arm64",
+    "baWorkspaceUnset": true
+  },
+  "exitCode": 0,
+  "build": {
+    "verifyBuild": "Build consistency: 20/20 files match; 0 differences"
+  },
+  "tests": {
+    "total": 511,
+    "pass": 370,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 141,
+    "todo": 0,
+    "durationMs": 70234.729209
+  },
+  "r69TargetedTestsInFullRun": 6,
+  "logSha256": "bf5a8fb9dd9fa6dddd60d350ef50ee1c0a45b82f2e7df925db882058849dec1c",
+  "noBrowserReExploration": true,
+  "noFullLifecycleReRun": true,
+  "deltaFromPrevious": "511/370/0/141 vs 510/369/0/141: +1 R69 historical-format reseal compatibility test"
+}

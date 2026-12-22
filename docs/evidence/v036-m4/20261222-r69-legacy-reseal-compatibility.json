@@ -1,0 +1,47 @@
+{
+  "verifiedAt": "2026-12-22T03:39:11.882Z",
+  "scope": "R69 historical-format reseal compatibility",
+  "reviewCommit": "ae44133eb3482193d945189e26bd1e74e72183e5",
+  "reproduced": {
+    "workspace": "/private/tmp/ba-b-work (generation 6)",
+    "isolatedCopy": "/private/tmp/ba-b-r69-legacy-reseal",
+    "beforeFix": "ba-a-r69-local-r2 and ba-b-r69-local-r5 both returned KNOWLEDGE_REVISION_IMMUTABLE",
+    "afterFix": "both returned EXPLORATION_EVIDENCE_RECORDED with 14 and 17 evidence refs respectively"
+  },
+  "rootCause": "Historical evidence was sealed before observationContentFingerprint existed. Re-sealing generated a new byte layout with the extra field and attempted to write it into immutable revision 1.",
+  "fix": {
+    "files": [
+      "scripts/business-knowledge-admission.mjs",
+      "tests/business-knowledge-m4-lifecycle.test.mjs"
+    ],
+    "summary": "Added reuseExistingEvidence(): when the same reportRef/reportHash and subject already has a verified revision-1 experience, return its original reference. Validates any fingerprint fields that actually exist but never requires the newer field and never rewrites historical bytes.",
+    "preserves": [
+      "historical bytes",
+      "revision",
+      "contentHash",
+      "timestamp-reassociation rejection"
+    ],
+    "catalogImpact": "none; generation 6 unchanged"
+  },
+  "byteCheck": {
+    "historicalEvidenceAssets": 31,
+    "changed": 0,
+    "missing": 0,
+    "detail": "All 31 experience assets linked to the two reports kept identical bytes, revision and contentHash after re-sealing."
+  },
+  "negativeCheck": {
+    "scenario": "rewrite planDigest of an existing historical report and re-seal",
+    "result": "KNOWLEDGE_EVIDENCE_INVALID",
+    "sourceReportSha256": "154efc328cf97afef0df6ef93a4e3ff2ea29a971292b36cd6041db59029e2d6c"
+  },
+  "targetedTests": {
+    "command": "node --test --test-name-pattern='R69' tests/business-knowledge-m4-lifecycle.test.mjs",
+    "total": 6,
+    "pass": 6,
+    "fail": 0,
+    "skipped": 0,
+    "added": "R69 historical-format evidence re-seals idempotently without adding fingerprint fields"
+  },
+  "noBrowserReExploration": true,
+  "noFullLifecycleReRun": true
+}

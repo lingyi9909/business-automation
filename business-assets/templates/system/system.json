@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "systemId": "example-system",
+  "version": "0.1.0",
+  "status": "DRAFT",
+  "environment": "test",
+  "originRef": "test-origin",
+  "credentialRef": "test-account",
+  "sessionPolicy": "TASK_SYSTEM_ENV_USER_BOUND",
+  "loginPlan": "login-plan.json",
+  "logoutPlan": "logout-plan.json"
+}

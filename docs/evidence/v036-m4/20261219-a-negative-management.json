@@ -1,0 +1,102 @@
+{
+  "promotionRejected": {
+    "workspace": "isolated byte copy of the actual generation-2 lab workspace",
+    "generation": 2,
+    "failedRuntimeReport": "ba-run-41b7391e-781f-4d9c-85a2-61364f8aa5f8",
+    "failedRuntimeSha256": "8b23abf41a7236df7dac2afa048dba1d594d606830d4a646f112c72f995a739a",
+    "proof": {
+      "kind": "experience",
+      "id": "ba-run-41b7391e-781f-4d9c-85a2-61364f8aa5f8",
+      "revision": 1,
+      "contentHash": "4785ae76aebd6fe4b284a52320b14f59fc2d2ce709dec52774113bdde92ebdbe"
+    },
+    "response": {
+      "error": "KNOWLEDGE_PROOF_INVALID",
+      "executionAuthorized": false
+    },
+    "catalogBefore": "1777e1194cd8d7359b76d2b05369950855e45129769e53638a0945eed2a1fbe0",
+    "catalogAfter": "1777e1194cd8d7359b76d2b05369950855e45129769e53638a0945eed2a1fbe0"
+  },
+  "revocation": {
+    "scope": "isolated local snapshot of actual synthetic A Catalog",
+    "priorGeneration": 2,
+    "response": {
+      "status": "EVIDENCE_REVOKED",
+      "generation": 3,
+      "evidence": {
+        "kind": "experience",
+        "id": "ev-b4225c86de27969bd4d4dfa2eef1eef24b9e",
+        "revision": 1,
+        "contentHash": "8a7f8aabf774bd45d1fe5b0b6c3334c46dc015caac416279d86685377b28199f"
+      },
+      "executionAuthorized": false
+    },
+    "inspectionsAndRuns": {
+      "stableInspect": {
+        "status": "STOPPED",
+        "phase": "PRECHECK",
+        "executionMode": "NOT_APPLICABLE",
+        "deterministicStatus": "NOT_RUN",
+        "finalBusinessStatus": "STOPPED",
+        "deterministicCliCalls": 0,
+        "agentCliCalls": 0,
+        "agentStatus": "NOT_RUN",
+        "totalModelCalls": "UNKNOWN",
+        "totalElapsedMs": "UNKNOWN",
+        "error": "KNOWLEDGE_EVIDENCE_REVOKED",
+        "modelCallsFromProgram": 0,
+        "submissionAuthorized": false
+      },
+      "candidateInspect": {
+        "status": "STOPPED",
+        "phase": "PRECHECK",
+        "executionMode": "NOT_APPLICABLE",
+        "deterministicStatus": "NOT_RUN",
+        "finalBusinessStatus": "STOPPED",
+        "deterministicCliCalls": 0,
+        "agentCliCalls": 0,
+        "agentStatus": "NOT_RUN",
+        "totalModelCalls": "UNKNOWN",
+        "totalElapsedMs": "UNKNOWN",
+        "error": "KNOWLEDGE_EVIDENCE_REVOKED",
+        "modelCallsFromProgram": 0,
+        "submissionAuthorized": false
+      },
+      "stableRun": {
+        "status": "STOPPED",
+        "phase": "PRECHECK",
+        "executionMode": "DETERMINISTIC",
+        "deterministicStatus": "STOPPED",
+        "finalBusinessStatus": "STOPPED",
+        "deterministicCliCalls": 0,
+        "agentCliCalls": 0,
+        "agentStatus": "NOT_RUN",
+        "totalModelCalls": "UNKNOWN",
+        "totalElapsedMs": "UNKNOWN",
+        "error": "KNOWLEDGE_EVIDENCE_REVOKED",
+        "modelCallsFromProgram": 0,
+        "submissionAuthorized": false
+      },
+      "candidateRun": {
+        "status": "STOPPED",
+        "phase": "PRECHECK",
+        "executionMode": "DETERMINISTIC",
+        "deterministicStatus": "STOPPED",
+        "finalBusinessStatus": "STOPPED",
+        "deterministicCliCalls": 0,
+        "agentCliCalls": 0,
+        "agentStatus": "NOT_RUN",
+        "totalModelCalls": "UNKNOWN",
+        "totalElapsedMs": "UNKNOWN",
+        "error": "KNOWLEDGE_EVIDENCE_REVOKED",
+        "modelCallsFromProgram": 0,
+        "submissionAuthorized": false
+      }
+    },
+    "reportRef": "a-select-repair",
+    "originalReportHash": "95fea61dd1a24d21386aa189d03477c491869215233e6dce43bf425138ed82d6",
+    "retainedReportHash": "95fea61dd1a24d21386aa189d03477c491869215233e6dce43bf425138ed82d6",
+    "retainedEvidenceHash": "8a7f8aabf774bd45d1fe5b0b6c3334c46dc015caac416279d86685377b28199f",
+    "reportCountBeforeAndAfter": 15
+  }
+}

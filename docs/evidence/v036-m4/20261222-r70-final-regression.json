@@ -1,0 +1,62 @@
+{
+  "verifiedAt": "2026-12-22T02:30:29.418Z",
+  "scope": "R70 final regression after R69 evidence-association remediation",
+  "commands": [
+    "npm run build",
+    "npm run typecheck",
+    "npm run verify-build",
+    "npm test"
+  ],
+  "environment": {
+    "node": "v22.23.4",
+    "platform": "darwin",
+    "arch": "arm64",
+    "baWorkspaceUnset": true
+  },
+  "exitCode": 0,
+  "build": {
+    "verifyBuild": "Build consistency: 20/20 files match; 0 differences"
+  },
+  "tests": {
+    "total": 508,
+    "pass": 367,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 141,
+    "todo": 0,
+    "durationMs": 187102.431
+  },
+  "log": {
+    "path": "/tmp/ba-m4-final/r70-regression.log",
+    "lines": 3100,
+    "sha256": "3497bdda9aa37496d096fbda5d71203efbbea2b450e41e42566711ba48195b41"
+  },
+  "evidencePackage": {
+    "path": "docs/evidence/v036-m4/20261222-b-runtime-evidence.zip",
+    "sha256": "449db81b21dca29d5e96c3bc2e6e371ec12e80138ea63078615c69ce75b8aa24",
+    "stagedFiles": 612,
+    "catalogGenerations": 6
+  },
+  "targetedBrowserRegression": {
+    "result": "already completed after R69 implementation and before final npm regression",
+    "generation": 6,
+    "registerA": {
+      "admissionDigest": "9b753f24041621b28a2340e4c845d0aec0cf394a17e1abc884e22b0527929aa4",
+      "reportId": "ba-run-cd83d37e-9c01-4bad-a4be-048b1c278fcb",
+      "stages": "20/20",
+      "fields": "11/11",
+      "evidence": "docs/evidence/v036-m4/20261222-r69-a-stable.json"
+    },
+    "registerB": {
+      "admissionDigest": "49c8012f5f115fd88e9913be06cc07fcbd80d11c912aa4b4ec00d761f6b96759",
+      "reportId": "ba-run-5249efa9-a436-49de-b8fc-301c5a46e99d",
+      "stages": "24/24",
+      "fields": "15/15",
+      "evidence": "docs/evidence/v036-m4/20261222-r69-b-stable.json"
+    }
+  },
+  "retainedNegativeFindings": [
+    "A first R69 attempt failed with Insufficient Balance after 36 native CLI calls; retained in evidence package.",
+    "r4 rollback revalidation in generation 6 stopped twice with DROPDOWN_FOREIGN_OPEN; retained as inconclusive/negative, not claimed as a successful rollback."
+  ]
+}

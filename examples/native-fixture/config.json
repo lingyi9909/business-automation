@@ -1,0 +1,7 @@
+{
+  "businessType":"synthetic-fixture", "version":"0.1.4", "environment":"test", "stage":"prepare-create",
+  "pageFeatures":["heading","marker"],
+  "fields":{"code":{"required":true,"maxLength":40,"target":"code"},"name":{"required":true,"maxLength":80,"target":"name"},"category":{"required":true,"maxLength":20,"target":"category","enum":["enterprise","individual"]}},
+  "locators":{"heading":{"role":"heading","name":"合成业务表单","match":"exact","requiredMatches":1},"marker":{"role":"heading","name":"测试区域 A","match":"exact","requiredMatches":1},"code":{"role":"textbox","name":"业务编号","match":"exact","requiredMatches":1},"name":{"role":"textbox","name":"业务名称","match":"exact","requiredMatches":1},"category":{"role":"combobox","name":"业务类型","match":"exact","requiredMatches":1}},
+  "steps":[{"action":"fill","target":"code","value":"${businessData.code}"},{"action":"fill","target":"name","value":"${businessData.name}"},{"action":"select","target":"category","value":"${businessData.category}"}]
+}

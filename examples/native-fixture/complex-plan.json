@@ -1,0 +1,501 @@
+{
+  "schemaVersion": 1,
+  "fixtureOnly": true,
+  "data": {
+    "name": "合成复杂字段",
+    "type": "b",
+    "radio": true,
+    "toggle": true,
+    "extra": "联动值",
+    "date": "2026-12-10",
+    "time": "09:30"
+  },
+  "stages": [
+    {
+      "id": "menu",
+      "page": "complex-menu",
+      "dependsOn": [],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "合成业务菜单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "menu": {
+          "role": "link",
+          "name": "进入复杂测试表单"
+        }
+      },
+      "mode": "single",
+      "actions": [
+        {
+          "kind": "click",
+          "target": "menu"
+        }
+      ],
+      "reads": [],
+      "nextPage": "complex-form",
+      "timeoutMs": 60000,
+      "afterState": {
+        "target": "complex-form",
+        "expected": "page",
+        "timeoutMs": 10000
+      }
+    },
+    {
+      "id": "stable-fields",
+      "page": "complex-form",
+      "dependsOn": [
+        "menu"
+      ],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "复杂测试表单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "name": {
+          "role": "textbox",
+          "name": "合成名称"
+        },
+        "type": {
+          "role": "combobox",
+          "name": "合成类型"
+        }
+      },
+      "mode": "batch",
+      "actions": [
+        {
+          "kind": "fill",
+          "target": "name",
+          "parameter": "name"
+        },
+        {
+          "kind": "select",
+          "target": "type",
+          "parameter": "type"
+        }
+      ],
+      "reads": [],
+      "timeoutMs": 60000,
+      "waitState": {
+        "target": "#fixture-form-heading",
+        "expected": "visible",
+        "timeoutMs": 10000
+      }
+    },
+    {
+      "id": "radio",
+      "page": "complex-form",
+      "dependsOn": [
+        "stable-fields"
+      ],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "复杂测试表单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "radio": {
+          "role": "radio",
+          "name": "合成选项 B"
+        }
+      },
+      "mode": "single",
+      "actions": [
+        {
+          "kind": "check",
+          "target": "radio",
+          "parameter": "radio"
+        }
+      ],
+      "reads": [],
+      "timeoutMs": 60000
+    },
+    {
+      "id": "reveal",
+      "page": "complex-form",
+      "dependsOn": [
+        "radio"
+      ],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "复杂测试表单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "toggle": {
+          "role": "checkbox",
+          "name": "显示联动字段"
+        }
+      },
+      "mode": "single",
+      "actions": [
+        {
+          "kind": "check",
+          "target": "toggle",
+          "parameter": "toggle"
+        }
+      ],
+      "reads": [],
+      "timeoutMs": 60000
+    },
+    {
+      "id": "dependent-field",
+      "page": "complex-form",
+      "dependsOn": [
+        "reveal"
+      ],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "复杂测试表单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "extra": {
+          "role": "textbox",
+          "name": "合成补充"
+        },
+        "linked": {
+          "role": "heading",
+          "name": "联动区域已显示"
+        }
+      },
+      "mode": "single",
+      "actions": [
+        {
+          "kind": "fill",
+          "target": "extra",
+          "parameter": "extra"
+        }
+      ],
+      "reads": [],
+      "timeoutMs": 60000,
+      "waitState": {
+        "target": "#fixture-extra",
+        "expected": "visible",
+        "timeoutMs": 10000
+      }
+    },
+    {
+      "id": "date",
+      "page": "complex-form",
+      "dependsOn": [
+        "dependent-field"
+      ],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "复杂测试表单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "date": {
+          "selector": "#fixture-date"
+        }
+      },
+      "mode": "single",
+      "actions": [
+        {
+          "kind": "fill",
+          "target": "date",
+          "parameter": "date"
+        }
+      ],
+      "reads": [],
+      "timeoutMs": 60000
+    },
+    {
+      "id": "time",
+      "page": "complex-form",
+      "dependsOn": [
+        "date"
+      ],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "复杂测试表单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "time": {
+          "selector": "#fixture-time"
+        }
+      },
+      "mode": "single",
+      "actions": [
+        {
+          "kind": "fill",
+          "target": "time",
+          "parameter": "time"
+        }
+      ],
+      "reads": [],
+      "timeoutMs": 60000
+    },
+    {
+      "id": "open-popup",
+      "page": "complex-form",
+      "dependsOn": [
+        "time"
+      ],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "复杂测试表单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "open": {
+          "role": "button",
+          "name": "打开本地确认框"
+        }
+      },
+      "mode": "single",
+      "actions": [
+        {
+          "kind": "click",
+          "target": "open"
+        }
+      ],
+      "reads": [],
+      "timeoutMs": 60000
+    },
+    {
+      "id": "confirm-popup",
+      "page": "complex-form",
+      "dependsOn": [
+        "open-popup"
+      ],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "复杂测试表单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "confirm": {
+          "role": "checkbox",
+          "name": "确认仅为测试"
+        },
+        "popup": {
+          "role": "heading",
+          "name": "合成确认框"
+        }
+      },
+      "mode": "single",
+      "actions": [
+        {
+          "kind": "check",
+          "target": "confirm"
+        }
+      ],
+      "reads": [],
+      "timeoutMs": 60000,
+      "waitState": {
+        "target": "#fixture-popup-heading",
+        "expected": "visible",
+        "timeoutMs": 10000
+      }
+    },
+    {
+      "id": "close-popup",
+      "page": "complex-form",
+      "dependsOn": [
+        "confirm-popup"
+      ],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "复杂测试表单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "close": {
+          "role": "button",
+          "name": "关闭确认框"
+        },
+        "confirmation": {
+          "role": "heading",
+          "name": "合成确认框"
+        }
+      },
+      "mode": "single",
+      "actions": [
+        {
+          "kind": "click",
+          "target": "close"
+        }
+      ],
+      "reads": [],
+      "timeoutMs": 60000,
+      "waitState": {
+        "target": "#fixture-confirmed",
+        "expected": "visible",
+        "timeoutMs": 10000
+      },
+      "afterState": {
+        "target": "#fixture-popup",
+        "expected": "hidden",
+        "timeoutMs": 10000
+      }
+    },
+    {
+      "id": "verify",
+      "page": "complex-form",
+      "dependsOn": [
+        "close-popup"
+      ],
+      "features": [
+        "title",
+        "marker"
+      ],
+      "locators": {
+        "title": {
+          "role": "heading",
+          "name": "复杂测试表单"
+        },
+        "marker": {
+          "role": "heading",
+          "name": "隔离复杂测试区"
+        },
+        "name": {
+          "role": "textbox",
+          "name": "合成名称"
+        },
+        "type": {
+          "role": "combobox",
+          "name": "合成类型"
+        },
+        "radio": {
+          "role": "radio",
+          "name": "合成选项 B"
+        },
+        "toggle": {
+          "role": "checkbox",
+          "name": "显示联动字段"
+        },
+        "extra": {
+          "role": "textbox",
+          "name": "合成补充"
+        },
+        "date": {
+          "selector": "#fixture-date"
+        },
+        "time": {
+          "selector": "#fixture-time"
+        }
+      },
+      "mode": "verify",
+      "actions": [],
+      "reads": [
+        {
+          "kind": "value",
+          "target": "name",
+          "parameter": "name"
+        },
+        {
+          "kind": "value",
+          "target": "type",
+          "parameter": "type"
+        },
+        {
+          "kind": "checked",
+          "target": "radio",
+          "parameter": "radio"
+        },
+        {
+          "kind": "checked",
+          "target": "toggle",
+          "parameter": "toggle"
+        },
+        {
+          "kind": "value",
+          "target": "extra",
+          "parameter": "extra"
+        },
+        {
+          "kind": "value",
+          "target": "date",
+          "parameter": "date"
+        },
+        {
+          "kind": "value",
+          "target": "time",
+          "parameter": "time"
+        }
+      ],
+      "timeoutMs": 60000,
+      "waitState": {
+        "target": "#fixture-popup",
+        "expected": "hidden",
+        "timeoutMs": 10000
+      }
+    }
+  ]
+}

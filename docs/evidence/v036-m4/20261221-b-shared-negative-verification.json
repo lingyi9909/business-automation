@@ -1,0 +1,26 @@
+{
+  "verifiedAt": "2026-12-21T10:52:00Z",
+  "scope": "isolated byte copies of actual generation-2/4 lab workspace",
+  "checks": [
+    {
+      "name": "missing-impacted-business-proof",
+      "setup": "g2 catalog (shared code-name-select r1, register-a r6)",
+      "replacements": "selection-r5 (code-name-select r2, business-center-page r2, register-b r4)",
+      "impact": ["register-a"],
+      "promoteProofs": ["register-b only"],
+      "response": { "error": "KNOWLEDGE_IMPACT_VERIFICATION_REQUIRED", "detail": "register-a" },
+      "catalogBefore": "1777e1194cd8d7359b76d2b05369950855e45129769e53638a0945eed2a1fbe0",
+      "catalogAfter": "1777e1194cd8d7359b76d2b05369950855e45129769e53638a0945eed2a1fbe0",
+      "result": "PASS"
+    },
+    {
+      "name": "invalid-proof-rollback-catalog-immutable",
+      "setup": "isolated copy of generation-4 catalog",
+      "action": "rollback with tampered proof contentHash",
+      "response": { "error": "KNOWLEDGE_HASH_MISMATCH" },
+      "catalogBefore": "00f39e8abca21c1a82395190369de5b6403c0982d18cea8d553714b8cad78bc0",
+      "catalogAfter": "00f39e8abca21c1a82395190369de5b6403c0982d18cea8d553714b8cad78bc0",
+      "result": "PASS"
+    }
+  ]
+}

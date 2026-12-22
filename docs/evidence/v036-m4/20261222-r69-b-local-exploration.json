@@ -1,0 +1,870 @@
+{
+  "systemId": "lab",
+  "businessId": "register-b",
+  "environment": "test",
+  "executionMode": "AGENT",
+  "status": "FORM_READY",
+  "submissionAuthorized": false,
+  "cliVersion": "0.45.0",
+  "componentVersion": "0.3.6-dev.m4",
+  "addressHash": "d34d1f859ee52802f2ad7f759d47701fa2c5d53cd1cc99d10be9c9a18f7d34f8",
+  "provenance": "OPENCODE_AGENT",
+  "evidenceClass": "AGENT_OBSERVATION",
+  "cliCalls": 142,
+  "modelCalls": "UNKNOWN",
+  "elapsedMs": "UNKNOWN",
+  "observedAt": "2026-12-22T02:07:57Z",
+  "planDigest": "e6d9ef0d0d9e33f3337425072bd8dacbd20e480ed5ba03f8e66c6f4083b43648",
+  "knowledgeSources": [
+    {
+      "kind": "auth",
+      "id": "lab-login",
+      "revision": 1,
+      "contentHash": "222700215975608c72fa1fb867203d57cb6ba631e608372183a7f0397c970c55"
+    },
+    {
+      "kind": "business",
+      "id": "register-b",
+      "revision": 5,
+      "contentHash": "aa8321b4129d0bec9baa679866912cf6835fa8be56734f53ccfdfdba24a0db26"
+    },
+    {
+      "kind": "component",
+      "id": "checkbox-toggle",
+      "revision": 1,
+      "contentHash": "271d3b4ff9e27e619f6adcd43b11c2ae9009beaa114b15ceff84945c529618cb"
+    },
+    {
+      "kind": "component",
+      "id": "code-name-select",
+      "revision": 2,
+      "contentHash": "a1e6f5e3ca177b874f292e86774b2043efd5999b70b7658501be300d17419eff"
+    },
+    {
+      "kind": "component",
+      "id": "date-picker-input",
+      "revision": 1,
+      "contentHash": "4ad6fdb3dfb64bad72db9b82f29e774209223de680328a3151e96038828ace65"
+    },
+    {
+      "kind": "component",
+      "id": "multi-select",
+      "revision": 2,
+      "contentHash": "1b9fd29ec9a44c21d9cbffd783dd07f52161960baf39ce59eb9ee4594bc5d74f"
+    },
+    {
+      "kind": "component",
+      "id": "number-input",
+      "revision": 1,
+      "contentHash": "b9fe243fea46695947a1197157aa5d5bf641a9bfe7b15888433b5910e28a875b"
+    },
+    {
+      "kind": "component",
+      "id": "option-select",
+      "revision": 3,
+      "contentHash": "1c50474b1c322eb1f8dea01e3189b3c2e614d772955a081c439832e3cea67845"
+    },
+    {
+      "kind": "component",
+      "id": "plain-select",
+      "revision": 3,
+      "contentHash": "79bbff6d24f9c78b166e59abac99c3c5847e6f78e2a9fa14c21fff69140cb820"
+    },
+    {
+      "kind": "component",
+      "id": "range-picker",
+      "revision": 1,
+      "contentHash": "1af24fe9f88b0378732924f38df629e36a7d1011e13b72eeb57f40912ef72e4f"
+    },
+    {
+      "kind": "component",
+      "id": "text-input",
+      "revision": 1,
+      "contentHash": "afd25bc32548c9bf4dddc24fa456ed246a1e4a88d5a68cc4e9042dbcf699b357"
+    },
+    {
+      "kind": "navigation",
+      "id": "lab-nav-register-b",
+      "revision": 1,
+      "contentHash": "63e5f07bee5bed21e09355594a9cab50ba064ed01c3df275e897ab300422ea0c"
+    },
+    {
+      "kind": "page",
+      "id": "business-center-page",
+      "revision": 2,
+      "contentHash": "e5132d9bb7560fcb84f2acc93259637a0916d101f572734ae973ceb1d0a7e623"
+    },
+    {
+      "kind": "page",
+      "id": "home-page",
+      "revision": 1,
+      "contentHash": "0997aadf7f3991ee6ea169339db0ceba0ea6fef234c2deec3ec8f77256eb3b9a"
+    },
+    {
+      "kind": "page",
+      "id": "login-page",
+      "revision": 1,
+      "contentHash": "e112a4617eafb2398f2f78af33ef53c2aa8e66920c9d1d57378a77c9a3dfce60"
+    },
+    {
+      "kind": "page",
+      "id": "prepare-form-page",
+      "revision": 1,
+      "contentHash": "e80ed0c10cec0777ace3b1c50cfbea9053f4b7365c2ec3ed9ac969b8fabc7f3d"
+    },
+    {
+      "kind": "page",
+      "id": "registration-list-page",
+      "revision": 2,
+      "contentHash": "28c08d65a1de00442719c859e3fd5cb6465f26cd3a6840c8e56604db18ac35cc"
+    }
+  ],
+  "coverage": [
+    {
+      "target": {
+        "kind": "auth",
+        "id": "lab-login",
+        "revision": 1,
+        "contentHash": "222700215975608c72fa1fb867203d57cb6ba631e608372183a7f0397c970c55"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "business",
+        "id": "register-b",
+        "revision": 5,
+        "contentHash": "aa8321b4129d0bec9baa679866912cf6835fa8be56734f53ccfdfdba24a0db26"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        },
+        {
+          "kind": "binding",
+          "id": "name"
+        },
+        {
+          "kind": "binding",
+          "id": "amount"
+        },
+        {
+          "kind": "binding",
+          "id": "category"
+        },
+        {
+          "kind": "binding",
+          "id": "date"
+        },
+        {
+          "kind": "binding",
+          "id": "enabled"
+        },
+        {
+          "kind": "binding",
+          "id": "exact-code"
+        },
+        {
+          "kind": "binding",
+          "id": "linked-name"
+        },
+        {
+          "kind": "binding",
+          "id": "system-state"
+        },
+        {
+          "kind": "binding",
+          "id": "active-code"
+        },
+        {
+          "kind": "binding",
+          "id": "owner-code"
+        },
+        {
+          "kind": "binding",
+          "id": "virtual-code"
+        },
+        {
+          "kind": "binding",
+          "id": "tags"
+        },
+        {
+          "kind": "binding",
+          "id": "date-range"
+        },
+        {
+          "kind": "binding",
+          "id": "line-name"
+        },
+        {
+          "kind": "binding",
+          "id": "line-amount"
+        },
+        {
+          "kind": "stage",
+          "id": "click-records-tab"
+        },
+        {
+          "kind": "stage",
+          "id": "click-open-table"
+        },
+        {
+          "kind": "stage",
+          "id": "click-add-record"
+        },
+        {
+          "kind": "stage",
+          "id": "fill-basic"
+        },
+        {
+          "kind": "stage",
+          "id": "fill-category"
+        },
+        {
+          "kind": "stage",
+          "id": "fill-date"
+        },
+        {
+          "kind": "stage",
+          "id": "fill-exact-code"
+        },
+        {
+          "kind": "stage",
+          "id": "observe-linked-name"
+        },
+        {
+          "kind": "stage",
+          "id": "observe-system-state"
+        },
+        {
+          "kind": "stage",
+          "id": "fill-active-code"
+        },
+        {
+          "kind": "stage",
+          "id": "fill-owner-code"
+        },
+        {
+          "kind": "stage",
+          "id": "fill-virtual-code"
+        },
+        {
+          "kind": "stage",
+          "id": "fill-tags"
+        },
+        {
+          "kind": "stage",
+          "id": "fill-date-range"
+        },
+        {
+          "kind": "stage",
+          "id": "check-enabled"
+        },
+        {
+          "kind": "stage",
+          "id": "add-row"
+        },
+        {
+          "kind": "stage",
+          "id": "wait-row"
+        },
+        {
+          "kind": "stage",
+          "id": "fill-row"
+        },
+        {
+          "kind": "stage",
+          "id": "final-readback"
+        },
+        {
+          "kind": "happy-path"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "component",
+        "id": "checkbox-toggle",
+        "revision": 1,
+        "contentHash": "271d3b4ff9e27e619f6adcd43b11c2ae9009beaa114b15ceff84945c529618cb"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "component",
+        "id": "code-name-select",
+        "revision": 2,
+        "contentHash": "a1e6f5e3ca177b874f292e86774b2043efd5999b70b7658501be300d17419eff"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "component",
+        "id": "date-picker-input",
+        "revision": 1,
+        "contentHash": "4ad6fdb3dfb64bad72db9b82f29e774209223de680328a3151e96038828ace65"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "component",
+        "id": "multi-select",
+        "revision": 2,
+        "contentHash": "1b9fd29ec9a44c21d9cbffd783dd07f52161960baf39ce59eb9ee4594bc5d74f"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "component",
+        "id": "number-input",
+        "revision": 1,
+        "contentHash": "b9fe243fea46695947a1197157aa5d5bf641a9bfe7b15888433b5910e28a875b"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "component",
+        "id": "option-select",
+        "revision": 3,
+        "contentHash": "1c50474b1c322eb1f8dea01e3189b3c2e614d772955a081c439832e3cea67845"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "component",
+        "id": "plain-select",
+        "revision": 3,
+        "contentHash": "79bbff6d24f9c78b166e59abac99c3c5847e6f78e2a9fa14c21fff69140cb820"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "component",
+        "id": "range-picker",
+        "revision": 1,
+        "contentHash": "1af24fe9f88b0378732924f38df629e36a7d1011e13b72eeb57f40912ef72e4f"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "component",
+        "id": "text-input",
+        "revision": 1,
+        "contentHash": "afd25bc32548c9bf4dddc24fa456ed246a1e4a88d5a68cc4e9042dbcf699b357"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "navigation",
+        "id": "lab-nav-register-b",
+        "revision": 1,
+        "contentHash": "63e5f07bee5bed21e09355594a9cab50ba064ed01c3df275e897ab300422ea0c"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "page",
+        "id": "business-center-page",
+        "revision": 2,
+        "contentHash": "e5132d9bb7560fcb84f2acc93259637a0916d101f572734ae973ceb1d0a7e623"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "page",
+        "id": "home-page",
+        "revision": 1,
+        "contentHash": "0997aadf7f3991ee6ea169339db0ceba0ea6fef234c2deec3ec8f77256eb3b9a"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "page",
+        "id": "login-page",
+        "revision": 1,
+        "contentHash": "e112a4617eafb2398f2f78af33ef53c2aa8e66920c9d1d57378a77c9a3dfce60"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "page",
+        "id": "prepare-form-page",
+        "revision": 1,
+        "contentHash": "e80ed0c10cec0777ace3b1c50cfbea9053f4b7365c2ec3ed9ac969b8fabc7f3d"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    },
+    {
+      "target": {
+        "kind": "page",
+        "id": "registration-list-page",
+        "revision": 2,
+        "contentHash": "28c08d65a1de00442719c859e3fd5cb6465f26cd3a6840c8e56604db18ac35cc"
+      },
+      "parts": [
+        {
+          "kind": "asset"
+        }
+      ]
+    }
+  ],
+  "fieldResults": [
+    {
+      "id": "name",
+      "result": "VERIFIED",
+      "method": "value",
+      "stage": "final-readback",
+      "cliCall": 117,
+      "actualHash": "ca82f7c80da1f91269bb75c6ec06d13380d02723e697d31f4addf3934b7da7d0",
+      "expectedHash": "ca82f7c80da1f91269bb75c6ec06d13380d02723e697d31f4addf3934b7da7d0"
+    },
+    {
+      "id": "amount",
+      "result": "VERIFIED",
+      "method": "value",
+      "stage": "final-readback",
+      "cliCall": 118,
+      "actualHash": "27d21c33459f579829660c31f4410eb4d937dabb5a4fbed4c1d7be08968e5a34",
+      "expectedHash": "27d21c33459f579829660c31f4410eb4d937dabb5a4fbed4c1d7be08968e5a34"
+    },
+    {
+      "id": "category",
+      "result": "VERIFIED",
+      "method": "text",
+      "stage": "final-readback",
+      "cliCall": 124,
+      "actualHash": "45dcef5400c6fdc5c19dcaf29496b5f4f483e374206036ac489a2cdaaf2f4312",
+      "expectedHash": "45dcef5400c6fdc5c19dcaf29496b5f4f483e374206036ac489a2cdaaf2f4312"
+    },
+    {
+      "id": "date",
+      "result": "VERIFIED",
+      "method": "value",
+      "stage": "final-readback",
+      "cliCall": 119,
+      "actualHash": "1e9a7d4934f45286455cecbe42c2ef50ae66cecc10667e9f2cd9a022b7262d71",
+      "expectedHash": "1e9a7d4934f45286455cecbe42c2ef50ae66cecc10667e9f2cd9a022b7262d71"
+    },
+    {
+      "id": "enabled",
+      "result": "VERIFIED",
+      "method": "checked",
+      "stage": "final-readback",
+      "cliCall": 129,
+      "actualHash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "expectedHash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "id": "exact-code",
+      "result": "VERIFIED",
+      "method": "text",
+      "stage": "final-readback",
+      "cliCall": 125,
+      "actualHash": "4f1cd46e4fdbc8841e46fe65a104306ae811b6b6f5370511772a449a874e1f41",
+      "expectedHash": "4f1cd46e4fdbc8841e46fe65a104306ae811b6b6f5370511772a449a874e1f41"
+    },
+    {
+      "id": "linked-name",
+      "result": "VERIFIED",
+      "method": "value",
+      "stage": "final-readback",
+      "cliCall": 120,
+      "actualHash": "7b467b7f304ce872f02b905f2daa994cec247f4c6c65bb4c4c1bc2ab1f47ab94",
+      "expectedHash": "7b467b7f304ce872f02b905f2daa994cec247f4c6c65bb4c4c1bc2ab1f47ab94"
+    },
+    {
+      "id": "system-state",
+      "result": "VERIFIED",
+      "method": "value",
+      "stage": "final-readback",
+      "cliCall": 121,
+      "actualHash": "61d50d98eb04876fb0d8530c7600bfd8f1c6c8d72b2dd09b408f0ab34dae21a0",
+      "expectedHash": "61d50d98eb04876fb0d8530c7600bfd8f1c6c8d72b2dd09b408f0ab34dae21a0"
+    },
+    {
+      "id": "active-code",
+      "result": "VERIFIED",
+      "method": "text",
+      "stage": "final-readback",
+      "cliCall": 126,
+      "actualHash": "3cffdc9b86f4e942b890a5893ef04971ffdc8ca7bf6375f8424ec6ac93f706c9",
+      "expectedHash": "3cffdc9b86f4e942b890a5893ef04971ffdc8ca7bf6375f8424ec6ac93f706c9"
+    },
+    {
+      "id": "owner-code",
+      "result": "VERIFIED",
+      "method": "text",
+      "stage": "final-readback",
+      "cliCall": 127,
+      "actualHash": "46f38395a39e971f4a570e9a08a6adcadb2113abd0c5096e51d7f336efec6dab",
+      "expectedHash": "46f38395a39e971f4a570e9a08a6adcadb2113abd0c5096e51d7f336efec6dab"
+    },
+    {
+      "id": "virtual-code",
+      "result": "VERIFIED",
+      "method": "text",
+      "stage": "final-readback",
+      "cliCall": 128,
+      "actualHash": "7ae978e674073b7c75f67fdd5fc5ea26959672688a0526ccc3965acada38782c",
+      "expectedHash": "7ae978e674073b7c75f67fdd5fc5ea26959672688a0526ccc3965acada38782c"
+    },
+    {
+      "id": "tags",
+      "result": "VERIFIED",
+      "method": "titles",
+      "stage": "final-readback",
+      "cliCall": 130,
+      "actualHash": "2822f144b4d69d3b54f96b369c4246842c36588db2975c7873fca9bdc0620ef2",
+      "expectedHash": "2822f144b4d69d3b54f96b369c4246842c36588db2975c7873fca9bdc0620ef2"
+    },
+    {
+      "id": "date-range",
+      "result": "VERIFIED",
+      "method": "range",
+      "stage": "final-readback",
+      "cliCall": 133,
+      "actualHash": "4a1de92cac5fff2b6e5b7ae9128df043ef704c78fed311c2b711b5641b1c0365",
+      "expectedHash": "4a1de92cac5fff2b6e5b7ae9128df043ef704c78fed311c2b711b5641b1c0365"
+    },
+    {
+      "id": "line-name",
+      "result": "VERIFIED",
+      "method": "value",
+      "stage": "final-readback",
+      "cliCall": 122,
+      "actualHash": "80c7ec41ad4ba0030347a363a69d9370e5253bb683f95afb717edb3d46d63fad",
+      "expectedHash": "80c7ec41ad4ba0030347a363a69d9370e5253bb683f95afb717edb3d46d63fad"
+    },
+    {
+      "id": "line-amount",
+      "result": "VERIFIED",
+      "method": "value",
+      "stage": "final-readback",
+      "cliCall": 123,
+      "actualHash": "d9013b3ac73b75f465113bd31318fcc1e6cdc69f4e5f09ac7c178700b6df7fd4",
+      "expectedHash": "d9013b3ac73b75f465113bd31318fcc1e6cdc69f4e5f09ac7c178700b6df7fd4"
+    }
+  ],
+  "stageResults": [
+    {
+      "id": "click-records-tab",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification click-records-tab calls 26-27",
+      "firstCliCall": 26,
+      "lastCliCall": 27
+    },
+    {
+      "id": "click-open-table",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification click-open-table calls 29-30",
+      "firstCliCall": 29,
+      "lastCliCall": 30
+    },
+    {
+      "id": "click-add-record",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification click-add-record calls 32-33",
+      "firstCliCall": 32,
+      "lastCliCall": 33
+    },
+    {
+      "id": "fill-basic",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification fill-basic calls 35-36",
+      "firstCliCall": 35,
+      "lastCliCall": 36
+    },
+    {
+      "id": "fill-category",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification fill-category calls 37-52",
+      "firstCliCall": 37,
+      "lastCliCall": 52
+    },
+    {
+      "id": "fill-date",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification fill-date calls 53-55",
+      "firstCliCall": 53,
+      "lastCliCall": 55
+    },
+    {
+      "id": "fill-exact-code",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification fill-exact-code calls 56-62",
+      "firstCliCall": 56,
+      "lastCliCall": 62
+    },
+    {
+      "id": "observe-linked-name",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification observe-linked-name calls 63-63",
+      "firstCliCall": 63,
+      "lastCliCall": 63
+    },
+    {
+      "id": "observe-system-state",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification observe-system-state calls 64-64",
+      "firstCliCall": 64,
+      "lastCliCall": 64
+    },
+    {
+      "id": "fill-active-code",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification fill-active-code calls 65-67",
+      "firstCliCall": 65,
+      "lastCliCall": 67
+    },
+    {
+      "id": "fill-owner-code",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification fill-owner-code calls 68-70",
+      "firstCliCall": 68,
+      "lastCliCall": 70
+    },
+    {
+      "id": "fill-virtual-code",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification fill-virtual-code calls 71-77",
+      "firstCliCall": 71,
+      "lastCliCall": 77
+    },
+    {
+      "id": "fill-tags",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification fill-tags calls 78-102",
+      "firstCliCall": 78,
+      "lastCliCall": 102
+    },
+    {
+      "id": "fill-date-range",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification fill-date-range calls 103-108",
+      "firstCliCall": 103,
+      "lastCliCall": 108
+    },
+    {
+      "id": "check-enabled",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification check-enabled calls 109-109",
+      "firstCliCall": 109,
+      "lastCliCall": 109
+    },
+    {
+      "id": "add-row",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification add-row calls 110-110",
+      "firstCliCall": 110,
+      "lastCliCall": 110
+    },
+    {
+      "id": "wait-row",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification wait-row calls 111-112",
+      "firstCliCall": 111,
+      "lastCliCall": 112
+    },
+    {
+      "id": "fill-row",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification fill-row calls 113-116",
+      "firstCliCall": 113,
+      "lastCliCall": 116
+    },
+    {
+      "id": "final-readback",
+      "result": "VERIFIED",
+      "observation": "R69 local Agent verification final-readback calls 117-141",
+      "firstCliCall": 117,
+      "lastCliCall": 141
+    }
+  ],
+  "login": "VERIFIED",
+  "originalRowsUnchanged": true,
+  "listUnchanged": true,
+  "usage": {
+    "reused": [
+      {
+        "kind": "auth",
+        "id": "lab-login",
+        "revision": 1,
+        "contentHash": "222700215975608c72fa1fb867203d57cb6ba631e608372183a7f0397c970c55"
+      },
+      {
+        "kind": "page",
+        "id": "login-page",
+        "revision": 1,
+        "contentHash": "e112a4617eafb2398f2f78af33ef53c2aa8e66920c9d1d57378a77c9a3dfce60"
+      },
+      {
+        "kind": "page",
+        "id": "home-page",
+        "revision": 1,
+        "contentHash": "0997aadf7f3991ee6ea169339db0ceba0ea6fef234c2deec3ec8f77256eb3b9a"
+      },
+      {
+        "kind": "page",
+        "id": "registration-list-page",
+        "revision": 2,
+        "contentHash": "28c08d65a1de00442719c859e3fd5cb6465f26cd3a6840c8e56604db18ac35cc"
+      },
+      {
+        "kind": "page",
+        "id": "prepare-form-page",
+        "revision": 1,
+        "contentHash": "e80ed0c10cec0777ace3b1c50cfbea9053f4b7365c2ec3ed9ac969b8fabc7f3d"
+      },
+      {
+        "kind": "component",
+        "id": "text-input",
+        "revision": 1,
+        "contentHash": "afd25bc32548c9bf4dddc24fa456ed246a1e4a88d5a68cc4e9042dbcf699b357"
+      },
+      {
+        "kind": "component",
+        "id": "number-input",
+        "revision": 1,
+        "contentHash": "b9fe243fea46695947a1197157aa5d5bf641a9bfe7b15888433b5910e28a875b"
+      },
+      {
+        "kind": "component",
+        "id": "checkbox-toggle",
+        "revision": 1,
+        "contentHash": "271d3b4ff9e27e619f6adcd43b11c2ae9009beaa114b15ceff84945c529618cb"
+      },
+      {
+        "kind": "component",
+        "id": "option-select",
+        "revision": 3,
+        "contentHash": "1c50474b1c322eb1f8dea01e3189b3c2e614d772955a081c439832e3cea67845"
+      },
+      {
+        "kind": "component",
+        "id": "code-name-select",
+        "revision": 2,
+        "contentHash": "a1e6f5e3ca177b874f292e86774b2043efd5999b70b7658501be300d17419eff"
+      },
+      {
+        "kind": "component",
+        "id": "date-picker-input",
+        "revision": 1,
+        "contentHash": "4ad6fdb3dfb64bad72db9b82f29e774209223de680328a3151e96038828ace65"
+      }
+    ],
+    "discovered": [
+      {
+        "kind": "navigation",
+        "id": "lab-nav-register-b",
+        "revision": 1,
+        "contentHash": "63e5f07bee5bed21e09355594a9cab50ba064ed01c3df275e897ab300422ea0c"
+      },
+      {
+        "kind": "component",
+        "id": "plain-select",
+        "revision": 3,
+        "contentHash": "79bbff6d24f9c78b166e59abac99c3c5847e6f78e2a9fa14c21fff69140cb820"
+      },
+      {
+        "kind": "component",
+        "id": "multi-select",
+        "revision": 2,
+        "contentHash": "1b9fd29ec9a44c21d9cbffd783dd07f52161960baf39ce59eb9ee4594bc5d74f"
+      },
+      {
+        "kind": "component",
+        "id": "range-picker",
+        "revision": 1,
+        "contentHash": "1af24fe9f88b0378732924f38df629e36a7d1011e13b72eeb57f40912ef72e4f"
+      },
+      {
+        "kind": "business",
+        "id": "register-b",
+        "revision": 5,
+        "contentHash": "aa8321b4129d0bec9baa679866912cf6835fa8be56734f53ccfdfdba24a0db26"
+      }
+    ],
+    "updated": [
+      {
+        "kind": "page",
+        "id": "business-center-page",
+        "revision": 2,
+        "contentHash": "e5132d9bb7560fcb84f2acc93259637a0916d101f572734ae973ceb1d0a7e623"
+      }
+    ],
+    "unresolved": []
+  }
+}

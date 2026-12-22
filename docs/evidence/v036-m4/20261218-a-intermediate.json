@@ -1,0 +1,110 @@
+{
+  "scope": "Intermediate native readbacks before later exploration; not candidate proof",
+  "checks": [
+    {
+      "field": "name",
+      "cliCall": 187,
+      "method": "value",
+      "actualSha256": "070893ce432d240322a62fd1d013baa466b373f1aaf4c914181f42880ce16e47",
+      "expectedSha256": "070893ce432d240322a62fd1d013baa466b373f1aaf4c914181f42880ce16e47"
+    },
+    {
+      "field": "amount",
+      "cliCall": 188,
+      "method": "value",
+      "actualSha256": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
+      "expectedSha256": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b"
+    },
+    {
+      "field": "exact-code",
+      "cliCall": 189,
+      "method": "text",
+      "actualSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8"
+    },
+    {
+      "field": "active-code",
+      "cliCall": 190,
+      "method": "text",
+      "actualSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8"
+    },
+    {
+      "field": "owner-code",
+      "cliCall": 191,
+      "method": "text",
+      "actualSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8",
+      "expectedSha256": "5247f578c2c59a7da537469f526c62f1c64298b318e12ca892b9dbc52fa914b8"
+    },
+    {
+      "field": "date",
+      "cliCall": 192,
+      "method": "value",
+      "actualSha256": "56bb7ffbcf7166a971665f1e429da08dc802e469ea42971499c7702a53ca285e",
+      "expectedSha256": "56bb7ffbcf7166a971665f1e429da08dc802e469ea42971499c7702a53ca285e"
+    },
+    {
+      "field": "enabled",
+      "cliCall": 193,
+      "method": "checked",
+      "actualSha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "expectedSha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "field": "linked-name",
+      "cliCall": 194,
+      "method": "value",
+      "actualSha256": "1bfc56a939894e294bf9a933d0e7522ccb240cd371f0a4003a879cde123a39d7",
+      "expectedSha256": "1bfc56a939894e294bf9a933d0e7522ccb240cd371f0a4003a879cde123a39d7"
+    },
+    {
+      "field": "line-name",
+      "cliCall": 195,
+      "method": "value",
+      "actualSha256": "f903679bba6ec594ec610daea3878ae272710962dad94bd9c10d637d89f60782",
+      "expectedSha256": "f903679bba6ec594ec610daea3878ae272710962dad94bd9c10d637d89f60782"
+    },
+    {
+      "field": "line-amount",
+      "cliCall": 196,
+      "method": "value",
+      "actualSha256": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+      "expectedSha256": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103"
+    },
+    {
+      "field": "original-a-name",
+      "cliCall": 197,
+      "method": "value",
+      "actualSha256": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369",
+      "expectedSha256": "0edb78421bdc1a76493ffbdf039fbf3f2c0357b6177a3126cbaf39cdacba3369"
+    },
+    {
+      "field": "original-a-amount",
+      "cliCall": 198,
+      "method": "value",
+      "actualSha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+      "expectedSha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+    },
+    {
+      "field": "original-b-name",
+      "cliCall": 199,
+      "method": "value",
+      "actualSha256": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad",
+      "expectedSha256": "b3770a2dc0d1b6e9f5b3458ab07ddc1abbe8fc87ff0bb588cfe2452aa65e66ad"
+    },
+    {
+      "field": "original-b-amount",
+      "cliCall": 200,
+      "method": "value",
+      "actualSha256": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09",
+      "expectedSha256": "785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09"
+    },
+    {
+      "field": "list-original",
+      "cliCall": 201,
+      "method": "value",
+      "actualSha256": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de",
+      "expectedSha256": "670a070f620361526855a3d3e4c57a5224a77ed76f0b4bbe59b0324e56b5e4de"
+    }
+  ]
+}

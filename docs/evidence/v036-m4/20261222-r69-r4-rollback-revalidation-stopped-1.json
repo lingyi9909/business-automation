@@ -1,0 +1,774 @@
+{
+  "taskId": "02689961-5ba2-4049-9afd-22de68149e60",
+  "systemId": "lab",
+  "businessId": "register-b",
+  "configDigest": "474e70dfd82e6742873dd9a63723becda10c3a547d3d64a83782ffaafbd903fb",
+  "session": "ba-run-83856e2f-9116-423a-afe4-54d4721fd211",
+  "status": "STOPPED",
+  "phase": "m2-039",
+  "login": "VERIFIED",
+  "identityVerification": "NOT_REQUIRED",
+  "navigation": "VERIFIED",
+  "completedStages": [
+    "m2-001",
+    "m2-002",
+    "m2-003",
+    "m2-004",
+    "m2-005",
+    "m2-033",
+    "m2-034",
+    "m2-035",
+    "m2-036",
+    "m2-037",
+    "m2-038"
+  ],
+  "fields": [
+    {
+      "stage": "m2-036",
+      "parameter": "name",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value"
+    },
+    {
+      "stage": "m2-036",
+      "parameter": "amount",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "category",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "text"
+    },
+    {
+      "stage": "m2-038",
+      "parameter": "date",
+      "result": "VERIFIED",
+      "final": false,
+      "method": "value"
+    }
+  ],
+  "failedStep": {
+    "phase": "m2-039",
+    "step": "actions",
+    "code": "DROPDOWN_FOREIGN_OPEN"
+  },
+  "notExecuted": [
+    "m2-040",
+    "m2-041",
+    "m2-042",
+    "m2-043",
+    "m2-044",
+    "m2-045",
+    "m2-046",
+    "m2-047",
+    "m2-048",
+    "m2-049",
+    "m2-050",
+    "m2-051"
+  ],
+  "writes": [
+    {
+      "stage": "m2-036",
+      "parameter": "name",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-036",
+      "parameter": "amount",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-037",
+      "parameter": "category",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-038",
+      "parameter": "date",
+      "result": "ACKNOWLEDGED"
+    },
+    {
+      "stage": "m2-039",
+      "parameter": "exact-code",
+      "result": "DISPATCHED"
+    }
+  ],
+  "cleanup": "CLOSED",
+  "modelCallsFromProgram": 0,
+  "externalModelCalls": null,
+  "userElapsedMs": null,
+  "metrics": {
+    "cliCalls": 352,
+    "browserCommands": 665,
+    "snapshots": 135,
+    "batches": 174,
+    "readbacks": 5,
+    "cliElapsedMs": 7855,
+    "identityChecks": 0,
+    "fullSnapshots": 121,
+    "localSnapshots": 14,
+    "components": [
+      {
+        "stage": "m2-037",
+        "kind": "dynamic-select",
+        "elapsedMs": 983,
+        "cliCalls": 35,
+        "browserCommands": 39,
+        "snapshots": 1,
+        "fullSnapshots": 1,
+        "localSnapshots": 0,
+        "batches": 3,
+        "readbacks": 0,
+        "cliElapsedMs": 327,
+        "cliKinds": {
+          "batch": 3,
+          "get.count": 16,
+          "is.visible": 8,
+          "get.attr": 3,
+          "get.url": 1,
+          "click": 2,
+          "scrollintoview": 2
+        }
+      },
+      {
+        "stage": "m2-038",
+        "kind": "picker",
+        "elapsedMs": 79,
+        "cliCalls": 6,
+        "browserCommands": 10,
+        "snapshots": 1,
+        "fullSnapshots": 1,
+        "localSnapshots": 0,
+        "batches": 3,
+        "readbacks": 0,
+        "cliElapsedMs": 79,
+        "cliKinds": {
+          "batch": 3,
+          "is.visible": 1,
+          "fill": 1,
+          "scrollintoview": 1
+        }
+      },
+      {
+        "stage": "m2-039",
+        "kind": "dynamic-select",
+        "elapsedMs": 117,
+        "cliCalls": 11,
+        "browserCommands": 19,
+        "snapshots": 3,
+        "fullSnapshots": 2,
+        "localSnapshots": 1,
+        "batches": 5,
+        "readbacks": 0,
+        "cliElapsedMs": 116,
+        "cliKinds": {
+          "batch": 5,
+          "get.count": 4,
+          "is.visible": 2
+        }
+      }
+    ],
+    "cliKinds": {
+      "open": 1,
+      "batch": 174,
+      "get.count": 46,
+      "is.visible": 70,
+      "is.enabled": 11,
+      "get.attr": 13,
+      "get.url": 16,
+      "fill": 5,
+      "click": 10,
+      "get.value": 2,
+      "scrollintoview": 3,
+      "close": 1
+    },
+    "phases": [
+      {
+        "kind": "authentication",
+        "stage": "LOGIN",
+        "cliCalls": 95,
+        "browserCommands": 159,
+        "snapshots": 32,
+        "fullSnapshots": 32,
+        "localSnapshots": 0,
+        "batches": 32,
+        "readbacks": 0,
+        "cliElapsedMs": 4766,
+        "elapsedMs": 4775,
+        "cliKinds": {
+          "open": 1,
+          "batch": 32,
+          "get.count": 13,
+          "is.visible": 18,
+          "is.enabled": 11,
+          "get.attr": 10,
+          "get.url": 5,
+          "fill": 3,
+          "click": 2
+        }
+      },
+      {
+        "kind": "navigation",
+        "stage": "m2-001",
+        "cliCalls": 12,
+        "browserCommands": 30,
+        "snapshots": 9,
+        "fullSnapshots": 9,
+        "localSnapshots": 0,
+        "batches": 9,
+        "readbacks": 0,
+        "cliElapsedMs": 126,
+        "elapsedMs": 127,
+        "cliKinds": {
+          "batch": 9,
+          "is.visible": 1,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "navigation",
+        "stage": "m2-002",
+        "cliCalls": 13,
+        "browserCommands": 33,
+        "snapshots": 10,
+        "fullSnapshots": 10,
+        "localSnapshots": 0,
+        "batches": 10,
+        "readbacks": 0,
+        "cliElapsedMs": 145,
+        "elapsedMs": 146,
+        "cliKinds": {
+          "batch": 10,
+          "is.visible": 1,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "navigation",
+        "stage": "m2-003",
+        "cliCalls": 9,
+        "browserCommands": 23,
+        "snapshots": 7,
+        "fullSnapshots": 7,
+        "localSnapshots": 0,
+        "batches": 7,
+        "readbacks": 0,
+        "cliElapsedMs": 95,
+        "elapsedMs": 96,
+        "cliKinds": {
+          "batch": 7,
+          "get.url": 1,
+          "fill": 1
+        }
+      },
+      {
+        "kind": "navigation",
+        "stage": "m2-004",
+        "cliCalls": 16,
+        "browserCommands": 41,
+        "snapshots": 12,
+        "fullSnapshots": 12,
+        "localSnapshots": 0,
+        "batches": 13,
+        "readbacks": 0,
+        "cliElapsedMs": 170,
+        "elapsedMs": 371,
+        "cliKinds": {
+          "batch": 13,
+          "is.visible": 1,
+          "get.url": 1,
+          "get.value": 1
+        }
+      },
+      {
+        "kind": "navigation",
+        "stage": "m2-005",
+        "cliCalls": 13,
+        "browserCommands": 33,
+        "snapshots": 10,
+        "fullSnapshots": 10,
+        "localSnapshots": 0,
+        "batches": 10,
+        "readbacks": 0,
+        "cliElapsedMs": 160,
+        "elapsedMs": 161,
+        "cliKinds": {
+          "batch": 10,
+          "is.visible": 1,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-033",
+        "cliCalls": 15,
+        "browserCommands": 33,
+        "snapshots": 9,
+        "fullSnapshots": 8,
+        "localSnapshots": 1,
+        "batches": 9,
+        "readbacks": 0,
+        "cliElapsedMs": 164,
+        "elapsedMs": 166,
+        "cliKinds": {
+          "batch": 9,
+          "get.count": 1,
+          "is.visible": 3,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-034",
+        "cliCalls": 18,
+        "browserCommands": 36,
+        "snapshots": 9,
+        "fullSnapshots": 7,
+        "localSnapshots": 2,
+        "batches": 9,
+        "readbacks": 0,
+        "cliElapsedMs": 221,
+        "elapsedMs": 223,
+        "cliKinds": {
+          "batch": 9,
+          "get.count": 2,
+          "is.visible": 5,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-035",
+        "cliCalls": 27,
+        "browserCommands": 50,
+        "snapshots": 9,
+        "fullSnapshots": 6,
+        "localSnapshots": 3,
+        "batches": 14,
+        "readbacks": 0,
+        "cliElapsedMs": 377,
+        "elapsedMs": 377,
+        "cliKinds": {
+          "batch": 14,
+          "get.count": 3,
+          "is.visible": 8,
+          "get.url": 1,
+          "click": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-036",
+        "cliCalls": 28,
+        "browserCommands": 52,
+        "snapshots": 6,
+        "fullSnapshots": 4,
+        "localSnapshots": 2,
+        "batches": 16,
+        "readbacks": 2,
+        "cliElapsedMs": 323,
+        "elapsedMs": 327,
+        "cliKinds": {
+          "batch": 16,
+          "get.count": 2,
+          "is.visible": 8,
+          "get.url": 2
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-037",
+        "cliCalls": 54,
+        "browserCommands": 77,
+        "snapshots": 7,
+        "fullSnapshots": 5,
+        "localSnapshots": 2,
+        "batches": 15,
+        "readbacks": 1,
+        "cliElapsedMs": 551,
+        "elapsedMs": 1209,
+        "cliKinds": {
+          "batch": 15,
+          "get.count": 18,
+          "is.visible": 13,
+          "get.attr": 3,
+          "get.url": 1,
+          "click": 2,
+          "scrollintoview": 2
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-038",
+        "cliCalls": 25,
+        "browserCommands": 48,
+        "snapshots": 7,
+        "fullSnapshots": 5,
+        "localSnapshots": 2,
+        "batches": 15,
+        "readbacks": 1,
+        "cliElapsedMs": 322,
+        "elapsedMs": 324,
+        "cliKinds": {
+          "batch": 15,
+          "get.count": 2,
+          "is.visible": 6,
+          "fill": 1,
+          "scrollintoview": 1
+        }
+      },
+      {
+        "kind": "field",
+        "stage": "m2-039",
+        "cliCalls": 27,
+        "browserCommands": 50,
+        "snapshots": 8,
+        "fullSnapshots": 6,
+        "localSnapshots": 2,
+        "batches": 15,
+        "readbacks": 1,
+        "cliElapsedMs": 435,
+        "elapsedMs": 438,
+        "cliKinds": {
+          "batch": 15,
+          "get.count": 5,
+          "is.visible": 5,
+          "get.value": 1,
+          "close": 1
+        }
+      }
+    ]
+  },
+  "programElapsedMs": 8745,
+  "submissionAuthorized": false,
+  "knowledgeVersion": 2,
+  "planDigest": "474e70dfd82e6742873dd9a63723becda10c3a547d3d64a83782ffaafbd903fb",
+  "knowledgeSources": [
+    {
+      "kind": "auth",
+      "id": "lab-login",
+      "revision": 1,
+      "contentHash": "222700215975608c72fa1fb867203d57cb6ba631e608372183a7f0397c970c55"
+    },
+    {
+      "kind": "business",
+      "id": "register-b",
+      "revision": 4,
+      "contentHash": "4f15df9f03746c05160bae2e67693addd3744e457fb6ac9ecc665375a2ec1166"
+    },
+    {
+      "kind": "component",
+      "id": "checkbox-toggle",
+      "revision": 1,
+      "contentHash": "271d3b4ff9e27e619f6adcd43b11c2ae9009beaa114b15ceff84945c529618cb"
+    },
+    {
+      "kind": "component",
+      "id": "code-name-select",
+      "revision": 1,
+      "contentHash": "ff10e686860a47068d998388c3eaf89efcc8d0f1c5be65bb4ea67cba2be5a980"
+    },
+    {
+      "kind": "component",
+      "id": "date-picker-input",
+      "revision": 1,
+      "contentHash": "4ad6fdb3dfb64bad72db9b82f29e774209223de680328a3151e96038828ace65"
+    },
+    {
+      "kind": "component",
+      "id": "multi-select",
+      "revision": 2,
+      "contentHash": "1b9fd29ec9a44c21d9cbffd783dd07f52161960baf39ce59eb9ee4594bc5d74f"
+    },
+    {
+      "kind": "component",
+      "id": "number-input",
+      "revision": 1,
+      "contentHash": "b9fe243fea46695947a1197157aa5d5bf641a9bfe7b15888433b5910e28a875b"
+    },
+    {
+      "kind": "component",
+      "id": "option-select",
+      "revision": 3,
+      "contentHash": "1c50474b1c322eb1f8dea01e3189b3c2e614d772955a081c439832e3cea67845"
+    },
+    {
+      "kind": "component",
+      "id": "plain-select",
+      "revision": 3,
+      "contentHash": "79bbff6d24f9c78b166e59abac99c3c5847e6f78e2a9fa14c21fff69140cb820"
+    },
+    {
+      "kind": "component",
+      "id": "range-picker",
+      "revision": 1,
+      "contentHash": "1af24fe9f88b0378732924f38df629e36a7d1011e13b72eeb57f40912ef72e4f"
+    },
+    {
+      "kind": "component",
+      "id": "text-input",
+      "revision": 1,
+      "contentHash": "afd25bc32548c9bf4dddc24fa456ed246a1e4a88d5a68cc4e9042dbcf699b357"
+    },
+    {
+      "kind": "navigation",
+      "id": "lab-nav-register-b",
+      "revision": 1,
+      "contentHash": "63e5f07bee5bed21e09355594a9cab50ba064ed01c3df275e897ab300422ea0c"
+    },
+    {
+      "kind": "page",
+      "id": "business-center-page",
+      "revision": 2,
+      "contentHash": "e5132d9bb7560fcb84f2acc93259637a0916d101f572734ae973ceb1d0a7e623"
+    },
+    {
+      "kind": "page",
+      "id": "home-page",
+      "revision": 1,
+      "contentHash": "0997aadf7f3991ee6ea169339db0ceba0ea6fef234c2deec3ec8f77256eb3b9a"
+    },
+    {
+      "kind": "page",
+      "id": "login-page",
+      "revision": 1,
+      "contentHash": "e112a4617eafb2398f2f78af33ef53c2aa8e66920c9d1d57378a77c9a3dfce60"
+    },
+    {
+      "kind": "page",
+      "id": "prepare-form-page",
+      "revision": 1,
+      "contentHash": "e80ed0c10cec0777ace3b1c50cfbea9053f4b7365c2ec3ed9ac969b8fabc7f3d"
+    },
+    {
+      "kind": "page",
+      "id": "registration-list-page",
+      "revision": 2,
+      "contentHash": "28c08d65a1de00442719c859e3fd5cb6465f26cd3a6840c8e56604db18ac35cc"
+    }
+  ],
+  "stageSources": {
+    "m2-001": {
+      "asset": {
+        "kind": "navigation",
+        "id": "lab-nav-register-b"
+      },
+      "step": "expand-menu"
+    },
+    "m2-002": {
+      "asset": {
+        "kind": "navigation",
+        "id": "lab-nav-register-b"
+      },
+      "step": "open-business-center"
+    },
+    "m2-003": {
+      "asset": {
+        "kind": "navigation",
+        "id": "lab-nav-register-b"
+      },
+      "step": "search-register"
+    },
+    "m2-004": {
+      "asset": {
+        "kind": "navigation",
+        "id": "lab-nav-register-b"
+      },
+      "step": "search-register"
+    },
+    "m2-005": {
+      "asset": {
+        "kind": "navigation",
+        "id": "lab-nav-register-b"
+      },
+      "step": "open-register"
+    },
+    "m2-033": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "click-records-tab"
+    },
+    "m2-034": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "click-open-table"
+    },
+    "m2-035": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "click-add-record"
+    },
+    "m2-036": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "fill-basic"
+    },
+    "m2-037": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "fill-category",
+      "field": "category"
+    },
+    "m2-038": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "fill-date",
+      "field": "date"
+    },
+    "m2-039": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "fill-exact-code",
+      "field": "exact-code"
+    },
+    "m2-040": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "observe-linked-name",
+      "field": "linked-name"
+    },
+    "m2-041": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "observe-system-state",
+      "field": "system-state"
+    },
+    "m2-042": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "fill-active-code",
+      "field": "active-code"
+    },
+    "m2-043": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "fill-owner-code",
+      "field": "owner-code"
+    },
+    "m2-044": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "fill-virtual-code",
+      "field": "virtual-code"
+    },
+    "m2-045": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "fill-tags",
+      "field": "tags"
+    },
+    "m2-046": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "fill-date-range",
+      "field": "date-range"
+    },
+    "m2-047": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "check-enabled",
+      "field": "enabled"
+    },
+    "m2-048": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "add-row"
+    },
+    "m2-049": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "wait-row"
+    },
+    "m2-050": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "fill-row"
+    },
+    "m2-051": {
+      "asset": {
+        "kind": "business",
+        "id": "register-b"
+      },
+      "stage": "final-readback"
+    }
+  },
+  "httpsCertificateMode": "NOT_APPLICABLE",
+  "incompleteStage": "m2-039",
+  "executionMode": "DETERMINISTIC",
+  "deterministicStatus": "STOPPED",
+  "finalBusinessStatus": "STOPPED",
+  "deterministicCliCalls": 352,
+  "agentCliCalls": 0,
+  "agentStatus": "NOT_RUN",
+  "totalModelCalls": "UNKNOWN",
+  "totalElapsedMs": "UNKNOWN",
+  "evidenceClass": "DETERMINISTIC_RUNTIME",
+  "environment": "test",
+  "admissionDigest": "9cd45fa5f542a3319f3e10be5f88de5ba8111fac1f1ed89ecffd07c2b3ef521e",
+  "candidate": true,
+  "verifiedCliVersion": "0.45.0",
+  "componentVersion": "0.3.6-dev.m4",
+  "addressHash": "cd4594fd7af9901b54f7ce9ab6dcbd1e6dce2b50e58298063286f794461fe452",
+  "catalogGeneration": 6,
+  "providedFields": [
+    "active-code",
+    "amount",
+    "category",
+    "date",
+    "date-range",
+    "enabled",
+    "exact-code",
+    "line-amount",
+    "line-name",
+    "name",
+    "owner-code",
+    "tags",
+    "virtual-code"
+  ]
+}

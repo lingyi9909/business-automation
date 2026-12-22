@@ -1,0 +1,180 @@
+V0.1.10 Linux Node 24 actual full regression (CLI doubles, no real browser)
+v24.11.1
+Offline npm ci attempt failed; preinstalled exact versions used:
+npm error code ENOTCACHED
+npm error request to https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz failed: cache mode is 'only-if-cached' but no cached response is available.
+npm error A complete log of this run can be found in: /home/oai/.npm/_logs/2026-12-10T06_49_07_632Z-debug-0.log
+5.8.3
+22.19.7
+6.21.0
+MATCH agent-browser-adapter.d.ts 852bfc9c6fee9991cb07c778026bdfb1518eca6e30c1314196766a073e557be3
+MATCH agent-browser-adapter.js a92066c2089855552c881d21b2dab9e052acb30333b42fd9421301962e17f5ff
+MATCH browser-probe.d.ts 11a7f915d31ae47b6b48cbf9138259c6376676a930ea26e45f02b0a84dd47ac3
+MATCH browser-probe.js 3570acf8ba77a6a7d82cdc0f038b3e0845bbe914f7512a174e0456b956f8744f
+MATCH cli.d.ts 8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881
+MATCH cli.js 4bc00628784195c943d5752cb79953583c1e57e0c4ba5c64a5ffe4ccdabb385e
+MATCH complex-fixture-plan.d.ts 20ce0c1fbdcd587eafad40779f4fd7c9ee70c7372dabd3e3d0f9b5b0ad0eb1cc
+MATCH complex-fixture-plan.js 8d7011ed38cff30e38a39360cf750fa2f71c0b052fe8d91562d5772351c77551
+MATCH config.d.ts 8553b39f13e64eca99dc9625928121fc7a48d02e4349a60e02691cd977de6434
+MATCH config.js 0641d80634d295d9dfd9edb42f80d6d8e8250de85cd97c0d32e7fa77acb77294
+MATCH mock.d.ts a24c3fb461e5a8b50264f2c69e2776d8d2a591975e62610c16815a74a75466e8
+MATCH mock.js 34ff3c20e0426858fb80fcfc9ee1aaf60481f1bf25702eea33f470db475cf776
+MATCH native-preflight.d.ts 1f23b9652e336e8ac5d79206f6efea6407368c6dbb73b339d3f898543dc7f547
+MATCH native-preflight.js a22fa4cb1f055c1814918b98c16b6a59ef7df0d4c9c75900658634ce3d6b0c42
+MATCH release.d.ts 7cc7c8488543bd786d580dcfe8111eb4283df77d3db78721b4d2a0e00ca1c327
+MATCH release.js ce7084e9e09dbca944552640e7fb0b7b8da9833129e19a72f15c79061ecb70fb
+MATCH runner.d.ts ba81df2f4a382d646c5d14b8253483ee719f3e75612b0563e60752d11085b411
+MATCH runner.js 4cef98ebf40ed9dacd58d20dcdcb0cd24362361b541b1b323e782e0d1bd5c74b
+MATCH types.d.ts 97d57810f793d5b9a22c3f5b41bc5d7b261576516fe660cbf06b35c2cb6c974d
+MATCH types.js 33829927940ea0e8ba6bd39079eaa293612fd5e298358b6d3b0d34b5fbfee1c5
+Build consistency: 20/20 files match; 0 differences
+✔ T17 config freezes valid stages, data and independent readback binding (2.115197ms)
+✔ T17 config denies arbitrary command, scripts, selectors and navigation (3.186295ms)
+✔ T17 config rejects unordered dependency, duplicate locator, mixed structural batch (1.367151ms)
+✔ T17 config rejects missing readback, wrong value binding and skipped verification (1.876287ms)
+✔ T17 complex fixture pages remain local and script-free, no form submit (34.560821ms)
+✔ 候选适配器：原生 CLI 协议替身，命名会话、中文引号特殊字符、三字段实际回读、指标及无正式成功 (1310.819527ms)
+✔ 候选适配器：other/normal 预检拒绝且零填写 (160.785594ms)
+✔ 候选适配器：duplicate/normal 预检拒绝且零填写 (153.383476ms)
+✔ 候选适配器：form/missing 预检拒绝且零填写 (157.111915ms)
+✔ 候选适配器：form/bad-json 预检拒绝且零填写 (130.320229ms)
+✔ 候选适配器：reject 停止且不返回验收成功 (220.119606ms)
+✔ 候选适配器：changed-url 停止且不返回验收成功 (254.150085ms)
+✔ 候选适配器：mismatch 停止且不返回验收成功 (650.26216ms)
+✔ 候选适配器：stale 停止且不返回验收成功 (840.877297ms)
+✔ 候选适配器：原生进程替身挂起后超时，无后续调用/重试，daemon 清理未知 (1182.692157ms)
+✔ 候选适配器：取消后不启动子进程 (2.398582ms)
+✔ 候选适配器：版本不一致、摘要变化、禁止任意命令及外部 URL (26.509283ms)
+✔ 候选适配器：批准访问器、代理及未批准的其他可执行文件不执行 (235.608584ms)
+✔ 候选适配器：阶段截止时间到达后不能返回成功或继续写 (1016.474616ms)
+✔ 候选适配器：在途填写时主动取消，禁止后续操作 (227.966885ms)
+✔ 候选适配器：模块只公开合成页入口和静态服务器，不公开命令/端口/通用适配器 (0.363923ms)
+✔ R18: 首次回读后值持续改变但URL及引用不变，第二轮拒绝成功 (987.025334ms)
+✔ 简化合成模式：无预设版本和摘要，固定原生命令及双轮回读，跳过重复版本和摘要检查 (1240.295689ms)
+✔ 简化合成模式：不开放任意 URL/参数/可执行文件，错误页面零写 (147.367322ms)
+✔ T16 batch: 固定 stdin 原生命令、12次进程、双轮回读、4次快照 (350.81988ms)
+✔ T16 batch 拦截 normal/other (84.866722ms)
+✔ T16 batch 拦截 normal/duplicate (88.834617ms)
+✔ T16 batch 拦截 changed-url/form (185.170416ms)
+✔ T16 batch 拦截 mutate-after-read/form (281.067774ms)
+✔ T16 batch 拦截 batch-reorder/form (87.90819ms)
+✔ T16 batch 能力探测：实际结构化失败结果必须证明 bail 截断 (539.006102ms)
+✔ T16 10字段静态扩展回读 (343.175478ms)
+✔ T16 20字段静态扩展回读 (349.359683ms)
+✔ T16 30字段静态扩展回读 (378.216083ms)
+✔ T16 warm: 同会话重开、每轮独立指标 (1004.658959ms)
+✔ T16 batch stale refs detected after grouped writes; no readback/retry (216.191517ms)
+✔ T16 mid-batch failure: no subsequent write or CLI retry (150.543324ms)
+✔ T16 batch timeout: no subsequent CLI or success (930.147728ms)
+✔ T17 baseline 10 field two-pass readback and progress (3249.368688ms)
+✔ T17 baseline 20 field two-pass readback and progress (5967.064674ms)
+✔ T17 baseline 30 field two-pass readback and progress (8637.123063ms)
+✔ T17 extended negative diagnostic gives phase, command, index without raw output (136.210218ms)
+✔ T17 complex staged config: menu navigation, ref refresh, native controls and two readbacks (3850.351374ms)
+✔ T17 complex stop complex-duplicate (1050.445035ms)
+✔ T17 complex stop complex-wait-fail (934.344394ms)
+✔ T17 complex stop complex-mismatch (2788.095279ms)
+✔ T15 仅允许固定探测意图，拒绝 eval、JS、任意 CLI 和浏览器旁路 (2.371521ms)
+✔ T15 未验证页面能力全部 fail closed，不自动降级 (0.785801ms)
+✔ T15 禁止批准记录携带任意命令、shell、额外参数或业务配置 (0.473333ms)
+✔ T15 拒绝代理及访问器，不执行用户提供的代码 (0.163159ms)
+✔ T15 非 agent-browser 可执行文件即使提供匹配摘要也不得执行 (377.103569ms)
+✔ T15 Linux 假 CLI 子进程只收到固定 --version/--help，批准快照不可变 (128.995245ms)
+✔ T15 假 CLI 版本探测失败时不继续帮助探测，不泄露原始错误 (31.431524ms)
+✔ T15 正式执行入口和任意命令均不可用 (348.67755ms)
+✔ M02-C 准备：静态夹具仅回环、无脚本、拒绝提交及未知路径（不是浏览器测试） (42.918618ms)
+✔ R14 首次 capture 同步阻塞80ms，阶段20ms、操作10ms，不填写 (89.867527ms)
+✔ R14 单操作同步超时，阶段仍有余量，不填写 (82.051633ms)
+✔ R14 最后 confirm 同步超时，不能返回 FORM_READY (104.139607ms)
+✔ R14 同步阻塞后抛其他错误仍报告超时 (81.896266ms)
+✔ R14 首次填写已发生但同步超时，禁止后续填写且不宣称回滚 (102.314625ms)
+✔ R16 缺省选填字段无步骤时 Mock 保留原值且不声称已验证 (1.777012ms)
+✔ R16 显式空字符串是输入值，需要映射、填写与回读 (1.500527ms)
+✔ R01 零填写只断言页面，预先拒绝且零调用 (4.142405ms)
+✔ R01 遗漏必填字段，预先拒绝且零调用 (0.656411ms)
+✔ R01 不同字段覆盖同一控件，拒绝 (0.569274ms)
+✔ R01 不同定位器名称绑定同一语义控件，拒绝 (0.502485ms)
+✔ R01 声明同字段重复填写合法且最终验收完整 (5.949051ms)
+✔ R01 运行时不同语义定位器返回同一引用，禁止 FORM_READY (2.009282ms)
+✔ R01 可选字段传入但无执行映射，预先拒绝 (1.212576ms)
+✔ R02 实际 Adapter 会话不匹配，零浏览器操作 (0.654017ms)
+✔ R02 上下文绑定全部字段且不可替换 (3.208988ms)
+✔ R03 慢写入超时且主动取消，无延迟写入 (182.091182ms)
+✔ R03 Adapter 永不返回仍有界退出，清理未确认如实上报 (49.153386ms)
+✔ R03 整体阶段超时覆盖多次正常延迟操作 (180.40254ms)
+✔ R03 外部取消，无后续操作 (1.156373ms)
+✔ R03 预取消不操作页面 (0.585938ms)
+✔ R04 相同标题但第二页面标识不同，零写入 (0.49224ms)
+✔ R04 最终回读快照后页面切换，不返回成功 (1.390686ms)
+✔ R04 回读中字段被联动改写且未主动通知，最终确认失败 (1.332191ms)
+✔ R04 写动作前引用代次失效，拒绝实际写入 (0.678253ms)
+✔ R04 中途导航到同标题同标识页面，禁止继续操作 (0.577575ms)
+✔ R07 首次 await 后修改原始输入和步骤，冻结快照不受影响 (1.153189ms)
+✔ R07 配置校验返回独立深冻结对象 (0.360007ms)
+✔ R08 数组、对象或数值角色拒绝，无浏览器操作 (0.481045ms)
+✔ R08 访问器、过大枚举、过大参数及非法结构拒绝 (1.007074ms)
+✔ R06 任务绑定配置内容而非仅版本 (0.408738ms)
+✔ R06 独立可信签名验证及任务摘要一致 (5.212842ms)
+✔ R06 同时篡改配置和摘要、使用攻击者自签名，拒绝可信身份 (4.363409ms)
+✔ R06 已签名但未发布、越界路径和符号链接拒绝 (3.118625ms)
+✔ R06 正式 Execute Mode CLI 始终禁用 (110.024804ms)
+✔ R05 未授权文件、非法探测参数在运行时拒绝 (0.392976ms)
+✔ R05 探测白名单及实际子进程资源释放（仅 Linux 测试夹具） (346.945093ms)
+✔ R05 实际子进程输出上限（仅 Linux 测试夹具） (22.514885ms)
+✔ R10 部分执行及错误脱敏，不输出敏感值 (1.415863ms)
+✔ 配置复用 第二业务仅新增配置，无公共核心修改 (1.886743ms)
+✔ R01 显式联动字段允许由已执行源字段填充，但原始值仍独立验收 (0.958233ms)
+✔ R01 声明联动但实际值错误或未出现，不得成功 (0.945775ms)
+✔ R01 禁止无执行来源的联动与联动循环 (0.293921ms)
+✔ R08 拒绝 Proxy 配置而不执行其 getter 或陷阱 (0.333388ms)
+✔ 正常表单准备、回读、零模型调用，不宣称已提交 (8.578109ms)
+✔ 重复执行不同业务参数 (1.99497ms)
+✔ 必填字段缺失时零写操作 (1.003419ms)
+✔ 枚举不合法 (1.008186ms)
+✔ 错误会话不触发浏览器操作 (0.563025ms)
+✔ 配置版本不匹配 (0.47805ms)
+✔ 未知字段拒绝 (0.685604ms)
+✔ 非测试环境拒绝 (0.55969ms)
+✔ 定位重复，拒绝操作 (1.760638ms)
+✔ 页面特征变化，拒绝操作 (0.659075ms)
+✔ 不允许提交、审批、任意点击及命令执行 (1.555648ms)
+✔ 禁止任意表达式求值 (0.329723ms)
+✔ 用户输入作为纯数据不解析命令 (1.237511ms)
+✔ 适配器失败后停止后续动作 (1.73449ms)
+✔ 联动导致字段变化，回读拒绝成功 (1.192036ms)
+✔ 独立发布摘要检测篡改 (4.66511ms)
+✔ 未发布配置拒绝 (0.838627ms)
+✔ 命令探测拒绝相对可执行路径 (0.261954ms)
+✔ 配置拒绝动态元素引用和未知属性 (0.208285ms)
+✔ 可选字段被步骤引用但未传入，提前拒绝，避免部分填写 (0.620228ms)
+✔ T16 stats nearest rank P95, median, missing samples not fabricated (1.244322ms)
+✔ T16 performance suite 10 cold and warm per strategy, 6 extended comparisons (3.659228ms)
+✔ T16 unsupported batch aborts comparisons without falling back or retrying (0.276625ms)
+✔ T17 quick runs exactly two modes and persists each completed round (10.742949ms)
+✔ T17 standard exactly 10 each, independent of extended and warm tests (8.269197ms)
+✔ T17 extended selected size/mode and failure retain preceding sample and diagnostics (0.610183ms)
+✔ T17 cancellation keeps prior completed rounds and partial statistics (0.694697ms)
+✔ T17 invalid selection fails without invoke, raw error redacted (0.804588ms)
+✔ PATH 自动发现，无批准记录或固定摘要版本，内存配置固定合成模式 (1.926761ms)
+✔ PATH 缺失仅接受操作员提供的绝对 exe 路径，支持带空格引号 (0.591637ms)
+✔ PATH 优先，非绝对路径与网络路径拒绝，拒绝命令与包装器 (0.630823ms)
+✔ 元数据仅采集、不匹配，也不暴露原始路径或版本文本 (1.089465ms)
+✔ 摘要或版本采集失败不构成启动门槛 (0.236566ms)
+✔ 非标准 Chrome 安装仅提示，Node 不支持及 agent-browser 不存在仍拒绝 (0.380437ms)
+✔ 拒绝重定向为其他程序或非本地路径 (0.30718ms)
+✔ Node 最低版本边界：22.16.0 起支持正式版本，含 24.18.0 (1.082034ms)
+✔ 非 Windows 仍拒绝 Windows 测试启动，不误判 Node 版本 (0.238699ms)
+✔ Windows 套件按顺序执行三例，负例必须零写，报告不宣称完整验收 (1.389153ms)
+✔ Windows 套件非预期失败后跳过剩余场景 (0.246231ms)
+✔ Windows 套件负例存在写入或缺少指标不能通过 (0.1233ms)
+✔ Windows 套件报告仅保留固定字段，不能泄露路径、原始错误、业务值 (0.189797ms)
+✔ Windows 套件已取消不启动测试 (0.27349ms)
+ℹ tests 141
+ℹ suites 0
+ℹ pass 141
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 40635.173672
+EXIT_CODE=0
