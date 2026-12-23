@@ -18,14 +18,15 @@ description: V0.3.8-playwright 轻量业务自动化；Playwright 官方 CLI 自
 ## 探索前复用
 `discover` 返回的 `reusablePublic` 与 `reused` 是已验证的登录、导航、页面、通用组件知识。必须复用，不得重复探索；`unresolved` 只需补充未知环节。知识以精确 `{kind,id,revision,contentHash}` 引用，不读取凭证、真实 URL、原始快照或报告。
 
-## 首次探索（自主探索 → 生成知识 → 确定性验证 → 自动保存生效）
-1. 用 Playwright CLI 独立命名 session 探索授权测试系统，按 V2 结构化契约生成/更新知识；HTTPS 测试环境首次默认忽略证书错误；只准备测试表单，禁止保存、提交、审批。凭证只在本次会话 stdin 使用，不写入资产、报告、Skill、Git 或命令行参数。
-2. 定位器优先使用 Playwright 原生能力：`getByRole`、`getByLabel`、`getByTestId`、`getByText`、稳定 CSS，以及控件/表格行作用域定位。**禁止把快照中的临时 `e1/e2` 引用写入业务知识**。原生 `<select>` 用 `selectOption`，Ant Design 等自定义下拉框按真实交互策略填写并回读选中值与联动结果。
-3. 用 `node scripts/business-project.mjs knowledge put <systemId> <file>` 保存每个候选资产，收集返回的精确 contentRef 组成 selection 文件。
-4. 用 `node scripts/business-lite.mjs activate <systemId> <businessId> <selectionFile>`，stdin 传本次请求 JSON：
+## 首次探索（自主探索 → 分阶段沉淀 → 确定性验证 → 自动保存生效）
+1. **复用与减负**：先 `discover`，再 `node scripts/business-explore-scaffold.mjs public <systemId> <selectionFile>` 读取已有公共知识索引（auth/navigation/pages/components 的精确 ref 与 slot 名），已验证部分直接复用，不重复探索。用 `node scripts/business-explore-scaffold.mjs template <systemId> <page|component|business> <id>` 生成带 `verification.gaps` 的合法 V2 结构模板；模型只需按 Playwright CLI 真实观察填入 locator、策略、字段与阶段，不必从零理解完整 Schema。模板与脚手架**不是业务知识、不是探索证据**，不得预置业务字段或联动结果冒充真实探索。
+2. 用 Playwright CLI 独立命名 session 探索授权测试系统，按阶段（登录/导航 → 页面与定位器 → 复杂控件 → 业务字段与阶段）把真实观察写入模板；HTTPS 测试环境首次默认忽略证书错误；只准备测试表单，禁止保存、提交、审批。凭证只在本次会话 stdin 使用，不写入资产、报告、Skill、Git 或命令行参数。
+3. 定位器优先使用 Playwright 原生能力：`getByRole`、`getByLabel`、`getByTestId`、`getByText`、稳定 CSS、`frame` iframe 作用域，以及控件/表格行作用域定位。**禁止把快照中的临时 `e1/e2` 引用写入业务知识**。原生 `<select>` 用 `selectOption`，Ant Design 等自定义下拉框按真实交互策略填写并回读选中值与联动结果；异步联动字段记录观察依赖与 settled 标记，表格业务保留原有行值保护。
+4. 每个阶段产物用 `node scripts/business-explore-scaffold.mjs validate <systemId> <file>` 做即时结构校验，再用 `node scripts/business-project.mjs knowledge put <systemId> <file>` 保存候选资产，收集返回的精确 contentRef 组成 selection 文件。分阶段沉淀，避免一次性生成大批不完整资产。
+5. 用 `node scripts/business-lite.mjs activate <systemId> <businessId> <selectionFile>`，stdin 传本次请求 JSON：
    `{"environment":"test","address":"...","credentials":{"username":"...","password":"...","captcha":"..."},"businessData":{...}}`
-   程序会调用 Playwright Library 确定性执行器真实运行，校验所有字段值、联动与页面终态。
-5. 返回 `KNOWLEDGE_ACTIVATED` 即已自动生效，无需人工确认。`STOPPED` 表示验证失败：原有效知识保持不变，按诊断局部修正后重试。绝不依据 Agent 自述成功判定知识有效。
+   程序会调用 Playwright Library 确定性执行器真实运行，校验所有字段值、联动与页面终态；返回 `KNOWLEDGE_ACTIVATED` 后再用 `run` 做确定性复跑。
+6. 返回 `KNOWLEDGE_ACTIVATED` 即已自动生效，无需人工确认。`STOPPED` 表示验证失败：原有效知识保持不变，按 `diagnose` 局部修正后重试。绝不依据 Agent 自述成功判定知识有效。
 
 ## 日常执行（识别业务 → 加载知识 → 编译计划 → 确定性执行 → 结果验证）
 `node scripts/business-lite.mjs run <systemId> <businessId>`，stdin 传同样的请求 JSON。正常路径程序内部模型调用为 0，CLI 子进程调用为 0，不生成证据、不进入 Agent 探索，失败也不隐式回退到 agent-browser。`inspect <systemId> <businessId>` 可查看字段与阶段摘要。成功后展示脱敏结果（FORM_READY、阶段、回读、Playwright API 调用、程序耗时），保留表单，不点击提交。

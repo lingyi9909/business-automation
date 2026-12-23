@@ -32,8 +32,8 @@ function valid(s,v,depth=0){
 }
 export function validateStructure(v,def){const s=def?schema.$defs[def]:schema;if(!s||!valid(s,v))fail('KNOWLEDGE_SCHEMA_INVALID',def??v?.kind);return v}
 const suspicious=/(?:https?:\/\/|javascript:|data:text\/html|\b(?:password|passwd|username|captcha|token|secret|cookie|api[-_]?key)\s*[:=]\s*[^\s]+|\bBearer\s+[^\s]+)/i;
-const cssKeys=new Set(['css','scope','readyScope','fieldScope','container','popupCss','ownerCss','optionCss','activeOptionCss','scrollCss','removeCss','emptyStateCss','loadingCss','rowsCss','keyCellCss','featureCss']);
-const locKeys=new Set(['role','name','css','id','testid','placeholder','label','container','scope','fallback']);
+const cssKeys=new Set(['css','scope','readyScope','frame','fieldScope','container','popupCss','ownerCss','optionCss','activeOptionCss','scrollCss','removeCss','emptyStateCss','loadingCss','rowsCss','keyCellCss','featureCss']);
+const locKeys=new Set(['role','name','css','id','testid','placeholder','label','container','scope','frame','fallback']);
 export function semanticBasics(v){
  function visit(x,k='',depth=0){
   if(depth>40)fail('KNOWLEDGE_DEPTH_EXCEEDED');

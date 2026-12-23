@@ -50,5 +50,14 @@
 ## 4. 结论与待验证事项
 
 - **已证明**：Playwright CLI + 官方 Skill 能支撑真实 OpenCode Agent 的页面观察、登录导航与局部探索；Playwright Library 确定性执行器在真实 Agent 生命周期下完成失败精确分类、最小知识修订、自动生效与复跑，业务 B 不受影响；程序内部模型调用与 CLI 子进程均为 0。
-- **未达成**：第七节 1–3 步「从空白 Workspace 自主探索完整复杂业务 A/B 并覆盖本轮重点控件、生成知识并通过确定性验证」在本机 macOS 两次真实尝试中均未收敛。
-- **Windows 内网待验证**：使用真实私有模型重做完整自主探索、A/B 公共知识复用与可控定位变化修复闭环，并按内网数据记录耗时、模型调用与错误类型。
+- **R77 整改后达成**：见第 5 节，在空白工作区以真实 Playwright CLI 自主观察完成「复杂精确搜索下拉框 + 异步联动字段」的完整探索→知识生成→`activate` 生效→`run` 确定性复跑闭环。
+- **Windows 内网待验证**：使用真实私有模型重做完整自主探索（含 A/B 全部重点控件与公共知识复用）及可控定位变化修复闭环，并按内网数据记录耗时、模型调用与错误类型。
+
+## 5. R77 优化后真实自主探索闭环（空白工作区）
+
+- 环境：仓库外纯净安装目录 `ba-v038-r77-explore/install`（程序、`dist`、固定依赖、`.playwright/cli.config.json`、V2 Schema）与空数据工作区 `ba-v038-r77-explore/data`；**未导入任何 M3 知识资产、未读取测试应用源码**；原始 CLI 会话与每步输出见 `ba-v038-r77-explore/logs/agent-explore.log`。
+- 减负机制：`business-explore-scaffold.mjs public` 输出可复用公共知识索引（本例为空），`template` 生成 Schema 合法但显式标注 `verification.gaps` 的 V2 结构骨架，`validate` 做即时结构校验；本轮同时修复了脚手架 `parseJson` 入参类型与 `business` 模板空字段/空导航不合法两处缺陷。模板与脚手架均非业务知识或探索证据。
+- 真实 Playwright CLI 观察（session `ba-explore-r77`）：登录页 `#demo-user` / `Demo password` / `[data-testid="request-code"]` / `[data-testid="captcha-ready"]` / `Demo code` / `Sign in`；业务中心搜索 `A`→`Register A`；列表页 `section[data-testid="list"]` 下 `Records`→`Open table`→`Add record`；抽屉 `.ant-drawer-open .ant-drawer-content` 中 `Exact code` 复杂下拉实际输入 `A01`、观察 `Loading`→`Ready`→提交后选中 `A01 - Synthetic Alpha`，并观察异步联动框 `Linked name` 由 `Old name` 变为 `Synthetic Alpha` 且出现 `[data-testid="linked-ready"]` 完成标记；同时确认 `section[data-testid="decoy"]` 干扰同名标题，需列表作用域隔离。
+- 分阶段沉淀：12 个资产（7 page + 1 auth + 1 navigation + 2 component + 1 business）逐件 `validate` + `knowledge put`，生成精确 `contentRef` selection。
+- 验证生效：`business-lite.mjs activate r77-explore explore-dropdown-linked` → `KNOWLEDGE_ACTIVATED` / `AUTO_ACTIVATED`，272 Playwright API、272 次内/272 次浏览器命令、0 CLI 子进程、0 模型调用、1 轮通过、1,920ms。
+- 确定性复跑：`business-lite.mjs run r77-explore explore-dropdown-linked` → `FORM_READY` / `STABLE_RUN_VERIFIED`，`name` / `exact` / `linked` 三个字段终态全部 `VERIFIED`，21 次回读、272 Playwright API、0 CLI 子进程、0 模型调用、1,870ms。

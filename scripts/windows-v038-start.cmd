@@ -2,6 +2,8 @@
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0.."
+if defined CHROME_PATH if not defined BA_CHROME_PATH set "BA_CHROME_PATH=%CHROME_PATH%"
+if defined BA_CHROME_PATH set "PLAYWRIGHT_MCP_EXECUTABLE_PATH=%BA_CHROME_PATH%"
 node scripts\windows-v038-check.mjs
 if errorlevel 1 (
   echo V0.3.8-playwright offline check failed. See JSON above.

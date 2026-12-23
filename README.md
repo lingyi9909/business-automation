@@ -1,8 +1,10 @@
-> **实验分支 `experiment/knowledge-lifecycle-lite`（V0.3.7-lite）**：本分支对知识生命周期做轻量化改造，以「确定性验证成功即自动生效」取代 M4 的证据封存/双摘要/人工确认/Catalog 联合生效；编译器、确定性执行器与回读校验不变。用户只需提供业务、需求、数据、登录信息。入口：`node scripts/business-lite.mjs`（`/business-automate`）。设计、对比、验收与部署见 [docs/v037-lite/README.md](docs/v037-lite/README.md)。本分支不合并正式研发分支，不进入 M5。
+> **当前版本 `V0.3.8-playwright`（分支 `feature/playwright-runtime-v038`）**：以 Playwright 为唯一浏览器自动化技术契约——**Playwright CLI + 官方 Skill 做自主探索**，**Playwright Library 直接调用做确定性执行**，保留 V0.3.7-lite 的轻量知识生命周期（验证即生效、失败局部修复自动生效）。用户只需提供业务、操作需求、测试数据与本次登录信息。入口：`node scripts/business-lite.mjs`（`/business-automate`）；离线检查 `node scripts/windows-v038-check.mjs`，T01 预检 `npm run preflight`。设计、迁移、验收与报告见 [docs/v038-playwright/report.md](docs/v038-playwright/report.md)。
+>
+> **契约边界**：探索阶段用 Playwright CLI（快照仅用于当次会话，禁止把 `e1/e2` 临时引用写入知识）；执行阶段用 Playwright Library 原生 Locator 自动等待与可操作性检查，零 CLI 子进程、零模型调用；不建双引擎、不隐式回退 agent-browser、不提交审批。旧 agent-browser 分支与下述历史版本说明仅作归档，不代表当前运行约定。
 
 ---
 
-# Business Automation V0.3.5 — 真实业务确定性表单准备
+# 历史归档：Business Automation V0.3.5 — 真实业务确定性表单准备
 
 保留 /business-explore 智能探索；新增 /business-execute 测试表单准备，Agent 匹配本地业务资产和本次对话参数，用户确认已验证配置后由确定性执行器完成登录、导航、分阶段写入与回读，终点 FORM_READY。正常程序路径内部零模型调用。凭证和地址仅通过本次 stdin，不新增本地凭证配置。真实提交、审批和正式执行仍禁用。
 
@@ -106,7 +108,7 @@ R14 使用单调时钟校验实际截止时间；同步阻塞超时也不返回 
 
 ## T15 / M02-A 原生 CLI 验证准备（V0.1.3）
 
-**真实页面操作只能使用经内网实测的 agent-browser 原生命令。** 禁止 eval、注入 JS、DOM、CDP、Playwright/Puppeteer/Selenium、隐藏接口及任意 CLI/Shell；不支持的能力不得自动降级。
+**（历史 T15 约定，已被 V0.3.8-playwright 取代）** 当时要求只使用 agent-browser 原生命令；V0.3.8 起统一为 Playwright CLI 探索 + Playwright Library 确定性执行，仍然禁止 eval、注入 JS、直接 CDP、隐藏业务 API 及不支持能力的隐式降级。
 
 - `src/native-preflight.ts`：固定 version/help 诊断映射，其他页面意图 fail closed，批准记录冻结。
 - `scripts/native-preflight.mjs`：授权操作人员本地诊断工具，不是可信生产启动层。

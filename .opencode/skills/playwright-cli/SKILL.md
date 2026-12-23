@@ -8,8 +8,8 @@ description: V0.3.8-playwright 官方 Playwright CLI 使用规范；指导自主
 
 ## 固定版本与离线约束
 - `@playwright/cli` 固定 `0.1.27`，`playwright` / `playwright-core` 固定 `1.66.1`，见 `package.json` 与 `package-lock.json`。
-- 仅使用离线包内依赖与内网已有 Chrome（`channel: "chrome"`）；禁止运行时下载浏览器或 `latest` 包。
-- 项目根目录 `.playwright/cli.config.json` 已固定 `channel=chrome`、`headless=true`、`ignoreHTTPSErrors=true`、`--no-sandbox`、`--disable-dev-shm-usage`。
+- 仅使用离线包内依赖与内网已有 Chrome；Chrome 路径统一口径为 `BA_CHROME_PATH` / `CHROME_PATH` 优先，否则 `channel: "chrome"`（与 `scripts/playwright-runtime.mjs` 及 `scripts/windows-v038-check.mjs` 一致）；禁止运行时下载浏览器或 `latest` 包。
+- 项目根目录 `.playwright/cli.config.json` 已固定 `channel=chrome`、`headless=true`、`ignoreHTTPSErrors=true`、`--no-sandbox`、`--disable-dev-shm-usage`、`--no-proxy-server`。
 - 调用方式：`node node_modules/@playwright/cli/playwright-cli.js -s=<session> <command>`。
 - CLI 守护进程不得继承开发机 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`，否则内网或 `127.0.0.1` 地址会被代理劫持；`scripts/playwright-preflight.mjs` 已按此约束执行。
 

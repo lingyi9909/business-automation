@@ -1,0 +1,231 @@
+{
+  "generatedAt": "2026-12-23T09:28:09.839Z",
+  "environment": "darwin local synthetic M3 (NOT Windows intranet)",
+  "protocol": "HTTP 127.0.0.1",
+  "server": "fixtures/v033/m3-server.mjs",
+  "roundsPerBusiness": 10,
+  "checkScope": "allFields:true + supplied",
+  "agentBrowserExecutable": "agent-browser 0.45.1",
+  "engines": {
+    "agentBrowser": {
+      "a": {
+        "firstAttemptSuccessRate": 1,
+        "successCount": 10,
+        "total": 10,
+        "elapsed": {
+          "count": 10,
+          "avgMs": 18567,
+          "p50Ms": 18620,
+          "p95Ms": 18896,
+          "minMs": 18024,
+          "maxMs": 18896
+        },
+        "cliCalls": {
+          "count": 10,
+          "avgMs": 2228,
+          "p50Ms": 2242,
+          "p95Ms": 2242,
+          "minMs": 2207,
+          "maxMs": 2242
+        },
+        "apiCalls": {
+          "count": 10,
+          "avgMs": 0,
+          "p50Ms": 0,
+          "p95Ms": 0,
+          "minMs": 0,
+          "maxMs": 0
+        },
+        "readbacks": {
+          "count": 10,
+          "avgMs": 34,
+          "p50Ms": 34,
+          "p95Ms": 34,
+          "minMs": 34,
+          "maxMs": 34
+        },
+        "retries": {
+          "count": 10,
+          "avgMs": 3,
+          "p50Ms": 3,
+          "p95Ms": 3,
+          "minMs": 2,
+          "maxMs": 3
+        },
+        "finalPhaseMs": {
+          "count": 10,
+          "avgMs": 1515,
+          "p50Ms": 1488,
+          "p95Ms": 1726,
+          "minMs": 1443,
+          "maxMs": 1726
+        },
+        "failureReasons": {}
+      },
+      "b": {
+        "firstAttemptSuccessRate": 1,
+        "successCount": 10,
+        "total": 10,
+        "elapsed": {
+          "count": 10,
+          "avgMs": 26646,
+          "p50Ms": 26381,
+          "p95Ms": 28300,
+          "minMs": 24644,
+          "maxMs": 28300
+        },
+        "cliCalls": {
+          "count": 10,
+          "avgMs": 2788,
+          "p50Ms": 2784,
+          "p95Ms": 2819,
+          "minMs": 2784,
+          "maxMs": 2819
+        },
+        "apiCalls": {
+          "count": 10,
+          "avgMs": 0,
+          "p50Ms": 0,
+          "p95Ms": 0,
+          "minMs": 0,
+          "maxMs": 0
+        },
+        "readbacks": {
+          "count": 10,
+          "avgMs": 43,
+          "p50Ms": 43,
+          "p95Ms": 43,
+          "minMs": 43,
+          "maxMs": 43
+        },
+        "retries": {
+          "count": 10,
+          "avgMs": 4,
+          "p50Ms": 4,
+          "p95Ms": 5,
+          "minMs": 4,
+          "maxMs": 5
+        },
+        "finalPhaseMs": {
+          "count": 10,
+          "avgMs": 2040,
+          "p50Ms": 1997,
+          "p95Ms": 2325,
+          "minMs": 1795,
+          "maxMs": 2325
+        },
+        "failureReasons": {}
+      }
+    },
+    "playwright": {
+      "a": {
+        "firstAttemptSuccessRate": 1,
+        "successCount": 10,
+        "total": 10,
+        "elapsed": {
+          "count": 10,
+          "avgMs": 5272,
+          "p50Ms": 5244,
+          "p95Ms": 5435,
+          "minMs": 5192,
+          "maxMs": 5435
+        },
+        "cliCalls": {
+          "count": 10,
+          "avgMs": 0,
+          "p50Ms": 0,
+          "p95Ms": 0,
+          "minMs": 0,
+          "maxMs": 0
+        },
+        "apiCalls": {
+          "count": 10,
+          "avgMs": 749,
+          "p50Ms": 749,
+          "p95Ms": 760,
+          "minMs": 745,
+          "maxMs": 760
+        },
+        "readbacks": {
+          "count": 10,
+          "avgMs": 46,
+          "p50Ms": 46,
+          "p95Ms": 47,
+          "minMs": 46,
+          "maxMs": 47
+        },
+        "retries": {
+          "count": 10,
+          "avgMs": 6,
+          "p50Ms": 6,
+          "p95Ms": 7,
+          "minMs": 6,
+          "maxMs": 7
+        },
+        "finalPhaseMs": {
+          "count": 10,
+          "avgMs": 16,
+          "p50Ms": 16,
+          "p95Ms": 18,
+          "minMs": 15,
+          "maxMs": 18
+        },
+        "failureReasons": {}
+      },
+      "b": {
+        "firstAttemptSuccessRate": 1,
+        "successCount": 10,
+        "total": 10,
+        "elapsed": {
+          "count": 10,
+          "avgMs": 8576,
+          "p50Ms": 8538,
+          "p95Ms": 8828,
+          "minMs": 8473,
+          "maxMs": 8828
+        },
+        "cliCalls": {
+          "count": 10,
+          "avgMs": 0,
+          "p50Ms": 0,
+          "p95Ms": 0,
+          "minMs": 0,
+          "maxMs": 0
+        },
+        "apiCalls": {
+          "count": 10,
+          "avgMs": 967,
+          "p50Ms": 967,
+          "p95Ms": 971,
+          "minMs": 964,
+          "maxMs": 971
+        },
+        "readbacks": {
+          "count": 10,
+          "avgMs": 55,
+          "p50Ms": 55,
+          "p95Ms": 55,
+          "minMs": 55,
+          "maxMs": 55
+        },
+        "retries": {
+          "count": 10,
+          "avgMs": 11,
+          "p50Ms": 10,
+          "p95Ms": 11,
+          "minMs": 10,
+          "maxMs": 11
+        },
+        "finalPhaseMs": {
+          "count": 10,
+          "avgMs": 21,
+          "p50Ms": 20,
+          "p95Ms": 26,
+          "minMs": 19,
+          "maxMs": 26
+        },
+        "failureReasons": {}
+      }
+    }
+  }
+}

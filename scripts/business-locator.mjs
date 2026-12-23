@@ -11,15 +11,16 @@ export const locatorOk=(l,parentScope)=>{
  if(keys[0]==='css'&&!cssOk(l.css)||keys[0]&&keys[0]!=='css'&&!str(l[keys[0]]))return false;
  if(l.container!==undefined&&(!cssOk(l.container)||keys[0]!=='label'))return false;
  if(parentScope&&l.scope&&/^\s*[+~]/.test(l.scope))return false;
- const effective=joinScope(parentScope,l.scope);
+ // frame 是文档级 iframe 选择器；iframe 内 scope 不叠加外层页面 scope。
+ const effective=joinScope(l.frame?undefined:parentScope,l.scope);
  if(effective&&l.css&&/^\s*[+~]/.test(l.css))return false;
  if(effective&&!cssOk(effective))return false;
- if(!keys.length&&(!l.role||typeof l.name!=='string'||(!l.name&&!effective)))return false;
+ if(!keys.length&&(!l.role||typeof l.name!=='string'||(!l.name&&!effective&&!l.frame)))return false;
  if(l.fallback!==undefined&&(!Array.isArray(l.fallback)||l.fallback.length>3||!l.fallback.every(x=>!x.fallback&&!x.scope&&locatorOk(x,effective))))return false;
  return true;
 };
 export function joinScope(parent,child){return parent&&child?parent+' '+child:parent||child}
-export function scopedLocator(l,parent){if(!l||typeof l!=='object')return l;const scope=joinScope(parent,l.scope);return {...l,...(scope?{scope}:{})}}
+export function scopedLocator(l,parent){if(!l||typeof l!=='object')return l;const scope=joinScope(l.frame?undefined:parent,l.scope);return {...l,...(scope?{scope}:{})}}
 const q=s=>'"'+s+'"';
 export function selectorFor(l,scope=l.scope){
  let s;

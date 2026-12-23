@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T06:28:10.191Z",
+  "generatedAt": "2026-12-23T09:38:25.708Z",
   "environment": "macOS local synthetic M3 (NOT Windows intranet)",
   "playwright": {
     "library": "1.66.1",
@@ -14,28 +14,28 @@
       "total": 20,
       "elapsed": {
         "count": 20,
-        "avgMs": 20475,
-        "p50Ms": 20473,
-        "p95Ms": 20545,
-        "minMs": 20348,
-        "maxMs": 20610
+        "avgMs": 5352,
+        "p50Ms": 5273,
+        "p95Ms": 5590,
+        "minMs": 4962,
+        "maxMs": 6700
       },
       "apiCalls": {
         "count": 20,
-        "avgMs": 909,
-        "p50Ms": 908,
-        "p95Ms": 910,
-        "minMs": 908,
-        "maxMs": 911
+        "avgMs": 743,
+        "p50Ms": 745,
+        "p95Ms": 746,
+        "minMs": 733,
+        "maxMs": 753
       },
       "cliCalls": 0,
       "readbacks": {
         "count": 20,
-        "avgMs": 33,
-        "p50Ms": 33,
-        "p95Ms": 33,
-        "minMs": 33,
-        "maxMs": 33
+        "avgMs": 46,
+        "p50Ms": 46,
+        "p95Ms": 46,
+        "minMs": 46,
+        "maxMs": 46
       },
       "failureReasons": {}
     },
@@ -45,94 +45,94 @@
       "total": 20,
       "elapsed": {
         "count": 20,
-        "avgMs": 26691,
-        "p50Ms": 26699,
-        "p95Ms": 26741,
-        "minMs": 26590,
-        "maxMs": 26748
+        "avgMs": 8709,
+        "p50Ms": 8641,
+        "p95Ms": 8748,
+        "minMs": 8516,
+        "maxMs": 10139
       },
       "apiCalls": {
         "count": 20,
-        "avgMs": 1180,
-        "p50Ms": 1179,
-        "p95Ms": 1183,
-        "minMs": 1178,
-        "maxMs": 1184
+        "avgMs": 962,
+        "p50Ms": 962,
+        "p95Ms": 967,
+        "minMs": 955,
+        "maxMs": 968
       },
       "cliCalls": 0,
       "readbacks": {
         "count": 20,
-        "avgMs": 42,
-        "p50Ms": 42,
-        "p95Ms": 42,
-        "minMs": 42,
-        "maxMs": 42
+        "avgMs": 55,
+        "p50Ms": 55,
+        "p95Ms": 55,
+        "minMs": 55,
+        "maxMs": 55
       },
       "failureReasons": {}
     }
   },
   "controls": {
     "普通下拉框（多选点击/精确标记）": {
+      "samples": 180,
+      "firstAttemptSuccessRate": 1,
+      "failureReasons": {},
+      "elapsed": {
+        "count": 180,
+        "avgMs": 304,
+        "p50Ms": 303,
+        "p95Ms": 744,
+        "minMs": 15,
+        "maxMs": 763
+      },
+      "apiCalls": {
+        "count": 180,
+        "avgMs": 18,
+        "p50Ms": 0,
+        "p95Ms": 78,
+        "minMs": 0,
+        "maxMs": 82
+      }
+    },
+    "异步搜索下拉框": {
       "samples": 240,
       "firstAttemptSuccessRate": 1,
       "failureReasons": {},
       "elapsed": {
         "count": 240,
-        "avgMs": 1999,
-        "p50Ms": 1401,
-        "p95Ms": 3314,
-        "minMs": 498,
-        "maxMs": 3321
+        "avgMs": 431,
+        "p50Ms": 589,
+        "p95Ms": 621,
+        "minMs": 15,
+        "maxMs": 2110
       },
       "apiCalls": {
         "count": 240,
-        "avgMs": 9,
+        "avgMs": 23,
         "p50Ms": 0,
-        "p95Ms": 80,
+        "p95Ms": 72,
         "minMs": 0,
-        "maxMs": 84
-      }
-    },
-    "异步搜索下拉框": {
-      "samples": 320,
-      "firstAttemptSuccessRate": 1,
-      "failureReasons": {},
-      "elapsed": {
-        "count": 320,
-        "avgMs": 1827,
-        "p50Ms": 992,
-        "p95Ms": 3313,
-        "minMs": 314,
-        "maxMs": 3321
-      },
-      "apiCalls": {
-        "count": 320,
-        "avgMs": 10,
-        "p50Ms": 0,
-        "p95Ms": 42,
-        "minMs": 0,
-        "maxMs": 43
+        "maxMs": 76
       }
     },
     "虚拟列表及复杂弹层": {
-      "samples": 80,
+      "samples": 60,
       "firstAttemptSuccessRate": 1,
       "failureReasons": {},
       "elapsed": {
-        "count": 80,
-        "avgMs": 2597,
-        "p50Ms": 2212,
-        "p95Ms": 3314,
-        "minMs": 1547,
-        "maxMs": 3321
+        "count": 60,
+        "avgMs": 1214,
+        "p50Ms": 1802,
+        "p95Ms": 1828,
+        "minMs": 18,
+        "maxMs": 1840
       },
       "apiCalls": {
-        "count": 80,
-        "avgMs": 11,
+        "count": 60,
+        "avgMs": 23,
         "p50Ms": 0,
-        "p95Ms": 42,
+        "p95Ms": 72,
         "minMs": 0,
-        "maxMs": 42
+        "maxMs": 72
       }
     },
     "异步联动字段": {
@@ -141,11 +141,11 @@
       "failureReasons": {},
       "elapsed": {
         "count": 240,
-        "avgMs": 2209,
-        "p50Ms": 2685,
-        "p95Ms": 3314,
-        "minMs": 620,
-        "maxMs": 3321
+        "avgMs": 134,
+        "p50Ms": 18,
+        "p95Ms": 379,
+        "minMs": 8,
+        "maxMs": 384
       },
       "apiCalls": {
         "count": 240,
@@ -157,24 +157,24 @@
       }
     },
     "动态表格行定位": {
-      "samples": 320,
+      "samples": 240,
       "firstAttemptSuccessRate": 1,
       "failureReasons": {},
       "elapsed": {
-        "count": 320,
-        "avgMs": 1716,
-        "p50Ms": 864,
-        "p95Ms": 3313,
+        "count": 240,
+        "avgMs": 18,
+        "p50Ms": 17,
+        "p95Ms": 31,
         "minMs": 5,
-        "maxMs": 3321
+        "maxMs": 34
       },
       "apiCalls": {
-        "count": 320,
-        "avgMs": 0,
+        "count": 240,
+        "avgMs": 1,
         "p50Ms": 0,
-        "p95Ms": 1,
+        "p95Ms": 2,
         "minMs": 0,
-        "maxMs": 1
+        "maxMs": 2
       }
     }
   },
@@ -186,7 +186,7 @@
       "p50Ms": 1,
       "p95Ms": 2,
       "minMs": 1,
-      "maxMs": 17
+      "maxMs": 15
     }
   }
 }

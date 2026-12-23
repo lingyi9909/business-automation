@@ -104,7 +104,15 @@ export function compileStages(assets,l,out,plan,input){
   if(f.type==='enum')needed(Array.isArray(f.constraints?.enum)&&f.constraints.enum.length>0&&f.constraints.enum.every(x=>typeof x==='string'||typeof x==='number'),'field.'+f.id+'.enum');
  }
  const pages=new Map(plan.pages.map(p=>[p.id,{...p}]));
- for(const p of pages.values()){if(p.readyScope!==undefined)needed(p.scope&&cssOk(p.readyScope),'page.'+p.id+'.readyScope');if(p.scope){needed(cssOk(p.scope),'page.'+p.id+'.scope');p.features=p.features.map(l=>scopedLocator(l,p.scope));p.locators=Object.fromEntries(Object.entries(p.locators).map(([k,l])=>[k,scopedLocator(l,p.scope)]));}features(p.features,'page.'+p.id+'.features');noUnknown(p.unverified,'page.'+p.id+'.unverified')}
+ for(const p of pages.values()){
+  if(p.readyScope!==undefined)needed(p.scope&&cssOk(p.readyScope),'page.'+p.id+'.readyScope');
+  if(p.scope){needed(cssOk(p.scope),'page.'+p.id+'.scope');const parent=p.frame?undefined:p.scope;
+   p.features=p.features.map(l=>scopedLocator(l,parent));p.locators=Object.fromEntries(Object.entries(p.locators).map(([k,l])=>[k,scopedLocator(l,parent)]));}
+  // iframe 页面：frame 为文档级选择器，向下透传给所有定位器/特征，不叠加外层页面 scope。
+  if(p.frame){const withFrame=l=>({...l,frame:l.frame??p.frame});
+   p.features=p.features.map(withFrame);p.locators=Object.fromEntries(Object.entries(p.locators).map(([k,l])=>[k,withFrame(l)]));}
+  features(p.features,'page.'+p.id+'.features');noUnknown(p.unverified,'page.'+p.id+'.unverified')
+ }
  const stages=[];const written=new Set();const displayLabels=new Map();
  for(const s of plan.stages){
   const where='stage.'+s.id;const page=pages.get(s.page);needed(page&&['single','batch'].includes(s.mode),where);if(s.unverified!==undefined)noUnknown(s.unverified,where+'.unverified');

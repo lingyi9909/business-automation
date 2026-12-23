@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
+import {chromeExecutable,cliEnv,launchOptions} from './chrome-path.mjs';
 
 const require=createRequire(import.meta.url);
 const base=resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -30,15 +31,6 @@ function run(cmd,args,opts={}){
 function versionOf(pkg){
  try{return require(join(base,'node_modules',pkg,'package.json')).version}catch{return null}
 }
-function chromeCandidate(){
- if(process.env.BA_CHROME_PATH)return process.env.BA_CHROME_PATH;
- const list=process.platform==='win32'
-  ? ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe','C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',join(process.env.LOCALAPPDATA??'','Google\\Chrome\\Application\\chrome.exe')]
-  : process.platform==='darwin'
-   ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
-   : ['/usr/bin/google-chrome','/usr/bin/chromium'];
- return list.find(p=>{try{return require('node:fs').existsSync(p)}catch{return false}})??null;
-}
 function makeCert(dir){
  const key=join(dir,'key.pem'),cert=join(dir,'cert.pem');
  const r=run('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-keyout',key,'-out',cert,'-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1']);
@@ -50,6 +42,7 @@ function cliAsync(args,session){
  const all=['-s='+session,...args];
  // 离线内网运行：CLI 守护进程不得继承开发机代理，否则 127.0.0.1/内网地址会被代理劫持。
  const env={...process.env};for(const k of Object.keys(env))if(/^(https?_proxy|all_proxy)$/i.test(k))delete env[k];
+ Object.assign(env,cliEnv());
  return new Promise(resolve=>{
   const child=spawn(process.execPath,[cliJs,...all],{cwd:base,env,windowsHide:true,stdio:['ignore','pipe','pipe']});
   let stdout='',stderr='';
@@ -73,7 +66,7 @@ async function withHttps(fn){
 async function checkLibrary(url){
  const {chromium}=await import('playwright');
  const started=performance.now();
- const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const browser=await chromium.launch(launchOptions());
  try{
   const context=await browser.newContext({ignoreHTTPSErrors:true});
   const page=await context.newPage();
@@ -115,7 +108,7 @@ export async function preflight(){
   configPath,results:{},ok:false};
  const versionsOk=report.installed.library===expectedLibrary&&report.installed.cli===expectedCli;
  report.results.versions={ok:versionsOk};
- const chrome=chromeCandidate();
+ const chrome=chromeExecutable();
  report.results.chrome={ok:!!chrome,path:chrome};
  if(chrome){const v=run(chrome,['--version']);report.results.chrome.output=(v.stdout||v.stderr||'').trim().slice(0,160)}
  if(!versionsOk||!chrome)return report;

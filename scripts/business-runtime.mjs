@@ -124,7 +124,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
  const started=clock(),session='ba-run-'+randomUUID();
  const report={taskId:randomUUID(),systemId:compiled.systemId,businessId:compiled.businessId,configDigest:compiled.digest,session,
   status:'STOPPED',phase:'PRECHECK',login:'NOT_RUN',identityVerification:'NOT_REQUIRED',navigation:'NOT_RUN',completedStages:[],fields:[],failedStep:null,notExecuted:compiled.stages.map(s=>s.id),writes:[],cleanup:'NOT_NEEDED',modelCallsFromProgram:0,externalModelCalls:null,userElapsedMs:null,
-  metrics:{cliCalls:0,browserCommands:0,snapshots:0,batches:0,readbacks:0,cliElapsedMs:0,identityChecks:0,fullSnapshots:0,localSnapshots:0,components:[]},programElapsedMs:0,submissionAuthorized:false};
+  metrics:{cliCalls:0,browserCommands:0,snapshots:0,batches:0,readbacks:0,cliElapsedMs:0,identityChecks:0,fullSnapshots:0,localSnapshots:0,components:[],retries:{pollCycles:0,catchRetries:0,selectFallbacks:0}},programElapsedMs:0,submissionAuthorized:false};
  if(compiled.knowledgeVersion===2){report.knowledgeVersion=2;report.planDigest=compiled.planDigest;report.knowledgeSources=compiled.knowledgeSources;report.stageSources=compiled.stageSources}
  // R63 observational counters only. Each phase is measured once; component
  // deltas are a subset of field phases, not additive to the phase totals.
@@ -437,7 +437,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
  async function poll(fn,error){
   const end=Math.min(deadline,taskDeadline);
   for(let i=0;i<300&&clock()<end;i++){
-   let found;try{found=fn()}catch(e){if(e.code==='STAGE_TIMEOUT'||e.code==='CLI_TIMEOUT'&&clock()>=end)fail(error);throw e}if(found)return found;
+   let found;try{found=fn()}catch(e){if(e.code==='STAGE_TIMEOUT'||e.code==='CLI_TIMEOUT'&&clock()>=end)fail(error);report.metrics.retries.catchRetries++;throw e}if(found){if(i>0)report.metrics.retries.pollCycles++;return found}
    await pause(Math.min(200,Math.max(1,end-clock())));
   }
   fail(error);
@@ -561,7 +561,7 @@ export async function runBusiness(compiled,request,{createTransport=nativeTransp
      guard();if(good()){keyboard=false}else{
      if(m.strategy!=='click-then-keyboard'||e.nativeClickObstructed!==true||selectedValue()!==before)throw e;
      const retry=verify();if(!retry.popup||!candidate(retry.popup))fail('DROPDOWN_OPTION_NOT_FOUND');
-     report.metrics.selectFallbacks??=[];report.metrics.selectFallbacks.push({stage:report.phase,reason:'CLI_CLICK_OBSTRUCTED',strategy:'click-then-keyboard'});keyboard=true}
+     report.metrics.selectFallbacks??=[];report.metrics.selectFallbacks.push({stage:report.phase,reason:'CLI_CLICK_OBSTRUCTED',strategy:'click-then-keyboard'});report.metrics.retries.selectFallbacks++;keyboard=true}
     }
    }
    if(keyboard){

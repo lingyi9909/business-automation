@@ -237,6 +237,9 @@
     "locatorBase": {
       "type": "object",
       "properties": {
+        "frame": {
+          "$ref": "#/$defs/css"
+        },
         "role": {
           "type": "string",
           "minLength": 1,
@@ -316,6 +319,9 @@
     "locator": {
       "type": "object",
       "properties": {
+        "frame": {
+          "$ref": "#/$defs/css"
+        },
         "role": {
           "type": "string",
           "minLength": 1,
@@ -777,6 +783,9 @@
           "$ref": "#/$defs/css"
         },
         "readyScope": {
+          "$ref": "#/$defs/css"
+        },
+        "frame": {
           "$ref": "#/$defs/css"
         },
         "features": {

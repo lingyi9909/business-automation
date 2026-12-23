@@ -22,14 +22,15 @@ function context(root,system,id,options){
   // document-level selector, independent of scopeMode; never infer from CSS text.
   const readyScope=d.readyScope;
   if(scope)need(cssOk(scope));if(readyScope)need(cssOk(readyScope));
-  const p={id:d.pageRef,scope,readyScope,features:structuredClone(d.features),locators:structuredClone(d.locators),unverified:[],viewKind:d.viewKind,parentScopes:parent?[...new Set([...(parent.parentScopes??[]),parent.scope].filter(Boolean))]:[]};
+  const p={id:d.pageRef,scope,readyScope,...(d.frame?{frame:d.frame}:{}),features:structuredClone(d.features),locators:structuredClone(d.locators),unverified:[],viewKind:d.viewKind,parentScopes:d.frame?[]:parent?[...new Set([...(parent.parentScopes??[]),parent.scope].filter(Boolean))]:[]};
   pages.set(key(r),p);return p
  }
- function scopedPage(r){const p=page(r);return {...p,features:p.features.map(l=>scopedLocator(l,p.scope)),locators:Object.fromEntries(Object.entries(p.locators).map(([k,l])=>[k,scopedLocator(l,p.scope)]))}}
+ // iframe 页面：frame 为文档级选择器，内部定位器不叠加外层页面 scope。
+ function scopedPage(r){const p=page(r),parent=p.frame?undefined:p.scope;return {...p,features:p.features.map(l=>scopedLocator(l,parent)),locators:Object.fromEntries(Object.entries(p.locators).map(([k,l])=>[k,scopedLocator(l,parent)]))}}
  function marker(r,m){
   const p=scopedPage(r),l=p.locators[m.target];need(l&&locatorOk(l));const expected=m.expected;
   if(m.namePattern)need(['visible','enabled','disabled','checked','text-match'].includes(expected)&&!selectorFor(l));
-  return {locator:l,expected,timeoutMs:m.timeoutMs??15000,pattern:m.pattern?new RegExp(m.pattern,'u'):null,namePattern:m.namePattern?new RegExp(m.namePattern,'u'):null,page:p}
+  return {locator:l,...(l.frame?{frame:l.frame}:p.frame?{frame:p.frame}:{}),expected,timeoutMs:m.timeoutMs??15000,pattern:m.pattern?new RegExp(m.pattern,'u'):null,namePattern:m.namePattern?new RegExp(m.namePattern,'u'):null,page:p}
  }
  function auth(r){
   const d=get(r),a=d.login,p=scopedPage(a.page);
