@@ -39,7 +39,7 @@ test('V0.3.7-lite T02: 首次探索确定性验证后自动生效，无证据封
  const act=await liteActivate(f.root,sys,A,{selection:f.selection,request:requestFor(),options:browser.options});
  assert.equal(act.status,'KNOWLEDGE_ACTIVATED',JSON.stringify(act.report?.failedStep));
  assert.equal(act.verified,true);assert.equal(act.admissionStatus,'AUTO_ACTIVATED');
- assert.equal(act.modelCallsFromProgram,0);assert.ok(act.cliCalls>0);assert.ok(act.readbacks>0);
+ assert.equal(act.modelCallsFromProgram,0);assert.equal(act.cliCalls,0);assert.equal(act.cliSubprocessCalls,0);assert.ok(act.playwrightApiCalls>0);assert.ok(act.readbacks>0);
  const c=readCatalog(f.root,sys),l=readLite(f.root,sys);
  assert.equal(c.generation,2);assert.equal(c.verifiedBusinesses.length,0,'无需 M4 独立成功证明资产');
  assert.equal(l.businesses[A].pending,false);assert.ok(l.businesses[A].refs.length>0);

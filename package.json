@@ -1,6 +1,6 @@
 {
   "name": "business-automation",
-  "version": "0.3.6-dev.m4",
+  "version": "0.3.8-playwright",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,13 +11,23 @@
     "test": "node --test tests/*.test.mjs",
     "demo": "node dist/cli.js demo",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "verify-build": "node scripts/verify-build.mjs"
+    "verify-build": "node scripts/verify-build.mjs",
+    "preflight": "node scripts/playwright-preflight.mjs",
+    "offline:check": "node scripts/windows-v038-check.mjs",
+    "offline:pack": "node scripts/build-v038-offline.mjs",
+    "bench:v038": "node scripts/playwright-v038-benchmark.mjs"
   },
   "devDependencies": {
-    "typescript": "5.8.3",
-    "@types/node": "22.19.7"
+    "@types/node": "22.19.7",
+    "typescript": "5.8.3"
   },
   "overrides": {
-    "undici-types": "6.21.0"
+    "undici-types": "6.21.0",
+    "playwright": "1.66.1",
+    "playwright-core": "1.66.1"
+  },
+  "dependencies": {
+    "@playwright/cli": "0.1.27",
+    "playwright": "1.66.1"
   }
 }

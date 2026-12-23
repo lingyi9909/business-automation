@@ -47,53 +47,94 @@ export function requestFor(address='http://127.0.0.1:48765/?mode=request-captcha
 }
 // A deterministic native-CLI protocol stand-in. Drives all real command validation
 // inside nativeTransport and the production runner, including final readbacks.
+// Playwright Locator-compatible protocol stand-in for V0.3.8-playwright lifecycle tests.
+// Drives the production compiler, Playwright deterministic runner and result validator
+// without a real browser; NOT real intranet acceptance evidence.
 export function fakeBrowser({fault=null,fields=['name','note']}={}){
- let phase='login',url='http://127.0.0.1:48765/?mode=request-captcha',requested=false,loginAttempted=false,seq=0,refs={};
+ let phase='login',url='http://127.0.0.1:48765/?mode=request-captcha',requested=false,loginAttempted=false;
  const values={username:'',password:'',captcha:'',name:'',note:''},calls=[];
+ const scope={login:'.login-page',home:'.home-page',form:'.form-page'};
  const entries=()=>{
-  if(phase==='login')return [['heading','heading','Login'],['username','textbox','Username'],['password','textbox','Password'],['captcha','textbox','Captcha'],
-   ['request','button',requested?'Captcha ready':'Get captcha'],['login','button','Login'],...(requested?[['ready','status','Captcha ready']]:[]),...(fault==='login-fail'&&loginAttempted?[['failure','alert','Login failed']]:[])];
-  if(phase==='home')return [['heading','heading','Home'],['menu','button','Open form'],['logout','button','Logout']];
-  if(phase==='form')return [['heading','heading','Prepare form'],...fields.map(f=>[f,'textbox',f[0].toUpperCase()+f.slice(1)])];
+  if(phase==='login')return [
+   ['heading','heading','Login',scope.login],['username','textbox','Username',scope.login],['password','textbox','Password',scope.login],
+   ['captcha','textbox','Captcha',scope.login],['request','button',requested?'Captcha ready':'Get captcha',scope.login],
+   ['login','button','Login',scope.login],...(requested?[['ready','status','Captcha ready',scope.login]]:[]),
+   ...(fault==='login-fail'&&loginAttempted?[['failure','alert','Login failed',scope.login]]:[])];
+  if(phase==='home')return [['heading','heading','Home',scope.home],['menu','button','Open form',scope.home],['logout','button','Logout',scope.home]];
+  if(phase==='form')return [['heading','heading','Prepare form',scope.form],...fields.map(f=>[f,'textbox',f[0].toUpperCase()+f.slice(1),scope.form])];
   return [];
  };
- function exec(c){
-  calls.push(c);const [op,a,b]=c;
-  if(op==='open'){phase='login';url='http://127.0.0.1:48765/?mode=request-captcha';return {}}
-  if(op==='close')return {};
-  if(op==='get'&&a==='url')return {url};
-  if(op==='snapshot'){
-   seq+=100;const es=entries();
-   refs=Object.fromEntries(es.map(([key,role,name],i)=>['e'+(seq+i),{key,role,name}]));
-   const snapshot=es.map(([key,role,name])=>'- '+role+' '+JSON.stringify(name)+' [ref=e'+(seq+es.findIndex(x=>x[0]===key))+']').join('\n');
-   return {snapshot,refs:Object.fromEntries(Object.entries(refs).map(([k,{role,name}])=>[k,{role,name}]))};
-  }
-  if(op==='is'&&a==='visible')return {visible:true};
-  if(op==='is'&&a==='enabled')return {enabled:true};
-  if(op==='get'&&a==='count')return {count:1};
-  if(op==='get'&&a==='attr')return {value:null};
-  if(op==='get'&&a==='text'&&!String(b).startsWith('@'))return {text:''};
-  if(op==='get'&&a==='value'&&!String(b).startsWith('@'))return {value:''};
-  const key=refs[(op==='get'||op==='is'?b:a)?.slice(1)]?.key;
-  if(!key)throw Error('STALE_REFERENCE');
-  if(op==='get'&&a==='text')return {text:values[key]??''};
-  if(op==='get'&&a==='value')return {value:values[key]??''};
-  if(op==='fill'||op==='select'){values[key]=b;return {}}
-  if(op==='click'){
-   if(key==='request')requested=true;
-   if(key==='login'){loginAttempted=true;if(!requested||!values.captcha||fault==='login-fail')return {};phase='home';url='http://127.0.0.1:48765/home'}
-   if(key==='menu'){if(fault==='navigation-fail')throw Error('CLI_FAILED');phase='form';url='http://127.0.0.1:48765/form'}
-   if(key==='logout'){phase='login';url='http://127.0.0.1:48765/?mode=request-captcha';requested=false}
-   return {};
-  }
-  if(['focus','scrollintoview'].includes(op))return {};
-  throw Error('UNSUPPORTED_COMMAND');
- }
- const run=(_exe,args,opts)=>{
-  const c=args.slice(7);if(c[0]==='--headed')c.shift();if(c[0]==='--ignore-https-errors')c.shift();
-  const result=c[0]==='batch'?JSON.parse(opts.input).map(command=>({command,success:true,result:exec(command)})):{success:true,data:exec(c)};
-  return {status:0,stdout:JSON.stringify(result),stderr:''};
+ const matchName=(actual,expected,exact)=>{
+  if(expected===undefined)return true;
+  if(expected instanceof RegExp)return expected.test(actual);
+  return exact?actual===expected:actual.includes(String(expected));
  };
- const options={createTransport:o=>nativeTransport({...o,discover:()=>({approval:{path:'fake-agent-browser'}}),run}),clock:()=>0,pause:async()=>{}};
- return {options,calls,values};
+ const select=q=>{
+  let list=entries().map(([key,role,name,sc])=>({key,role,name,scope:sc,value:values[key]??''}));
+  for(const step of q){
+   if(step.kind==='scope')list=list.filter(e=>e.scope===step.value||e.scope.startsWith(step.value+' '));
+   else if(step.kind==='role')list=list.filter(e=>e.role===step.role&&matchName(e.name,step.name,step.exact));
+   else if(step.kind==='text')list=list.filter(e=>matchName(e.name,step.name,step.exact));
+   else if(step.kind==='label')list=list.filter(e=>matchName(e.name,step.name,step.exact));
+   else if(step.kind==='testid')list=list.filter(e=>e.key===step.value);
+   else if(step.kind==='placeholder')list=list.filter(e=>matchName(e.name,step.name,step.exact));
+   else if(step.kind==='first')list=list.slice(0,1);
+   else if(step.kind==='nth')list=step.index<list.length?[list[step.index]]:[];
+   else if(step.kind==='or')list=[...new Map([...select(step.a),...select(step.b)].map(e=>[e.key,e])).values()];
+  }
+  // 容器选择器对应 DOM 中唯一的页面容器，而非容器内控件计数。
+  if(q.length===1&&q[0].kind==='scope')return [...new Map(list.map(e=>[e.scope,e])).values()];
+  return list;
+ };
+ const one=q=>{const hit=select(q);return hit.length===1?hit[0]:null};
+ const act=e=>{
+  if(!e)throw Error('strict mode violation: target not found');
+  calls.push(['click',e.key]);
+  if(e.key==='request')requested=true;
+  if(e.key==='login'){loginAttempted=true;if(!requested||!values.captcha||fault==='login-fail')return;phase='home';url='http://127.0.0.1:48765/home'}
+  if(e.key==='menu'){if(fault==='navigation-fail')throw Error('ACTION_TIMEOUT');phase='form';url='http://127.0.0.1:48765/form'}
+  if(e.key==='logout'){phase='login';url='http://127.0.0.1:48765/?mode=request-captcha';requested=false}
+ };
+ const makeLoc=q=>{
+  const ext=extra=>makeLoc([...q,...extra]);
+  return {
+   q,
+   locator:s=>ext([{kind:'scope',value:s}]),
+   getByRole:(role,opt={})=>ext([{kind:'role',role,name:opt.name,exact:opt.exact}]),
+   getByText:(name,opt={})=>ext([{kind:'text',name,exact:opt.exact}]),
+   getByLabel:(name,opt={})=>ext([{kind:'label',name,exact:opt.exact}]),
+   getByTestId:v=>ext([{kind:'testid',value:v}]),
+   getByPlaceholder:(name,opt={})=>ext([{kind:'placeholder',name,exact:opt.exact}]),
+   or:other=>makeLoc([{kind:'or',a:q,b:other.q}]),
+   first:()=>ext([{kind:'first'}]),
+   nth:n=>ext([{kind:'nth',index:n}]),
+   async count(){return select(q).length},
+   async isVisible(){return !!one(q)},
+   async isChecked(){return false},
+   async isEnabled(){return !!one(q)},
+   async textContent(){return one(q)?.name??null},
+   async innerText(){return entries().map(e=>e.name).join('\n')},
+   async inputValue(){return one(q)?.value??''},
+   async getAttribute(){return null},
+   async fill(v){const e=one(q);if(!e)throw Error('locator.fill: Timeout exceeded.\nCall log:\n  - waiting for locator\n    - resolved to 0 elements');calls.push(['fill',e.key,v]);values[e.key]=String(v)},
+   async click(){act(one(q))},
+   async press(){},
+   async hover(){},
+   async scrollIntoViewIfNeeded(){},
+   async evaluateAll(fn){return select(q).map(e=>fn(e))},
+   async waitFor(opt={}){
+    const present=!!one(q),state=opt.state??'visible';
+    const ok=state==='visible'||state==='attached'?present:!present;
+    if(!ok)throw Error('Timeout '+opt.timeout+'ms exceeded');
+   }
+  };
+ };
+ const page={
+  locator:s=>makeLoc([{kind:'scope',value:s}]),
+  getByRole:(role,opt={})=>makeLoc([{kind:'role',role,name:opt.name,exact:opt.exact}]),
+  async goto(u){calls.push(['open',u]);url=u;phase='login';return {}},
+  url:()=>url,
+  isClosed:()=>false
+ };
+ return {options:{createBrowser:async()=>({newContext:async()=>({newPage:async()=>page}),close:async()=>{calls.push(['close'])}}),pause:async()=>{}},calls,values};
 }

@@ -12,7 +12,7 @@ async function stdinJson(){
 }
 export async function main(argv=process.argv.slice(2)){
  const [op,s,b,...extra]=argv;
- if(op==='version')return {version:'0.3.7-lite',lifecycle:'VERIFY_TO_ACTIVATE',modelCallsFromProgram:0};
+ if(op==='version')return {version:'0.3.8-playwright',lifecycle:'VERIFY_TO_ACTIVATE',executionEngine:'PLAYWRIGHT_LIBRARY',modelCallsFromProgram:0};
  const w=activeWorkspace(base);
  if(!w)fail('WORKSPACE_NOT_INITIALIZED');
  if(op==='status'&&idOk(s)&&!b&&!extra.length)return liteStatus(w,s);

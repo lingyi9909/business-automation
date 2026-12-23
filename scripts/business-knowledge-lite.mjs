@@ -10,8 +10,8 @@ import {existsSync} from 'node:fs';
 import {readBytes,parseJson,hash,readCatalog,readLite,updateLite,putLocalRecord,initSystem,idOk,revisionPath} from './business-workspace.mjs';
 import {canonicalHash,resolveKnowledge} from './business-knowledge.mjs';
 import {compileKnowledge} from './business-knowledge-compile.mjs';
-import {checkDeterministicSuccess} from './business-knowledge-execution.mjs';
-import {runBusiness} from './business-runtime.mjs';
+import {checkPlaywrightSuccess} from './business-knowledge-execution.mjs';
+import {runBusinessPlaywright} from './playwright-runtime.mjs';
 import {normalizeInput} from './business-runtime-assets.mjs';
 import {codeClass,knowledgeDiff} from './business-knowledge-repair.mjs';
 import {discoverKnowledge} from './business-knowledge-discovery.mjs';
@@ -44,9 +44,9 @@ async function verify(root,system,business,{selection,request,options={}}){
  const {compiled,refs}=closureOf(root,system,business,{candidate:true,selection});
  // 底层执行器要求 confirmDigest 绑定编译计划；轻量路径由程序自行注入，
  // 不向用户暴露摘要确认，也不生成候选 Manifest。
- const raw=await runBusiness(compiled,{...request,confirmDigest:compiled.digest},options);
+ const raw=await runBusinessPlaywright(compiled,{...request,confirmDigest:compiled.digest},options);
  const supplied=Object.keys(normalizeInput(compiled,{...request,confirmDigest:compiled.digest}).data);
- const success=checkDeterministicSuccess(compiled,raw,{allFields:true,supplied});
+ const success=checkPlaywrightSuccess(compiled,raw,{allFields:true,supplied});
  // 终态看似成功但完整字段校验未通过时，落盘为可诊断的 STOPPED 报告，
  // 与 M4 一样不把不完整最终证据当成成功，也不要求已生效知识存在。
  const report={...raw,evidenceClass:'DETERMINISTIC_RUNTIME',environment:'test',lite:true,
@@ -96,7 +96,8 @@ async function activate(root,system,business,{selection,request,options={}}){
  const {lite}=updateLite(root,system,{expectedGeneration:catalog.generation,lite:nextLite,refs});
  return {status:'KNOWLEDGE_ACTIVATED',businessId:business,verified:true,admissionStatus:'AUTO_ACTIVATED',executed:true,
   planDigest:compiled.planDigest,generation:lite.generation,refs,reportRef:v.reportRef,reportHash:v.reportHash,
-  cliCalls:v.report?.metrics?.cliCalls??0,readbacks:v.report?.metrics?.readbacks??0,programElapsedMs:v.report?.programElapsedMs??0,
+  cliCalls:v.report?.metrics?.cliCalls??0,cliSubprocessCalls:v.report?.metrics?.cliSubprocessCalls??0,
+  playwrightApiCalls:v.report?.metrics?.apiCalls??0,readbacks:v.report?.metrics?.readbacks??0,programElapsedMs:v.report?.programElapsedMs??0,
   pendingBusinesses:Object.entries(lite.businesses).filter(([id,e])=>id!==business&&e.pending).map(([id])=>id),modelCallsFromProgram:0};
 }
 export function liteStatus(root,system){
@@ -138,10 +139,10 @@ export async function liteRun(root,system,business,request,options={}){
  const autoRevalidated=revalidationEligible;
  const refs=autoRevalidated?upgradedRefs:entry.refs;
  const {compiled}=closureOf(root,system,business,{candidate:true,selection:refs});
- const raw=await runBusiness(compiled,{...request,confirmDigest:compiled.digest},options);
+ const raw=await runBusinessPlaywright(compiled,{...request,confirmDigest:compiled.digest},options);
  const supplied=Object.keys(normalizeInput(compiled,{...request,confirmDigest:compiled.digest}).data);
  // 日常执行按原始输入契约校验；共享知识复验因已覆盖全部非观察字段，使用完整校验。
- const success=checkDeterministicSuccess(compiled,raw,{allFields:autoRevalidated,supplied});
+ const success=checkPlaywrightSuccess(compiled,raw,{allFields:autoRevalidated,supplied});
  if(success&&autoRevalidated){
   const next=structuredClone(l);next.businesses[business]={...entry,refs,planDigest:compiled.planDigest,pending:false,reportRef:raw.session,verifiedAt:new Date().toISOString()};
   updateLite(root,system,{expectedGeneration:c.generation,lite:next,refs});

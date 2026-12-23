@@ -27,6 +27,22 @@ export function checkDeterministicSuccess(compiled,report,{allFields=false,suppl
   final.length===expected.length&&new Set(final.map(x=>x.parameter)).size===final.length&&expected.every(id=>final.some(x=>x.parameter===id&&x.result==='VERIFIED'&&x.stage===last.id&&x.method===reads.get(id)?.method&&!!x.observe===!!reads.get(id)?.observe&&(x.rowRef??null)===(reads.get(id)?.rowRef??null)))&&
   report.writes.every(x=>compiled.fields.has(x.parameter)&&compiled.fields.get(x.parameter).mode!=='observe'&&compiled.stages.some(s=>s.id===x.stage&&s.actions.some(a=>a.parameter===x.parameter))&&['ACKNOWLEDGED','ALREADY_SELECTED'].includes(x.result));
 }
+// V0.3.8-playwright: 与旧 agent-browser 协议检查严格分离，用于 lite 生命周期的 Playwright 执行结果校验。
+export function checkPlaywrightSuccess(compiled,report,{allFields=false,supplied=[]}={}){
+ const expected=[...compiled.fields.values()].filter(f=>allFields||f.mode==='observe'||f.required||supplied.includes(f.id)).map(f=>f.id);
+ if(!report||!Array.isArray(report.fields)||report.fields.some(f=>!f||typeof f!=='object')||!Array.isArray(report.writes)||report.writes.some(w=>!w||typeof w!=='object'))return false;
+ const final=report.fields.filter(f=>f.final),last=compiled.stages.at(-1),reads=new Map(last.reads.map(x=>[x.parameter,x]));
+ const rows=compiled.stages.filter(s=>s.rowWait).map(s=>s.rowWait),rowAdds=report.metrics?.rowAdds??[];
+ const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+ if(report.knowledgeVersion!==2||report.systemId!==compiled.systemId||report.businessId!==compiled.businessId||report.planDigest!==compiled.planDigest||report.configDigest!==compiled.planDigest||report.phase!=='FORM_READY'||report.cleanup!=='CLOSED_AFTER_FORM_READY'||report.executionEngine!=='PLAYWRIGHT_LIBRARY'||!uuid.test(report.taskId??'')||typeof report.session!=='string'||!report.session.startsWith('ba-pw-')||!uuid.test(report.session.slice(6))||report.metrics?.cliCalls!==0||report.deterministicCliCalls!==0||!(report.metrics?.apiCalls>0)||!Number.isSafeInteger(report.metrics?.readbacks)||report.metrics.readbacks<final.length||!Array.isArray(report.writes))return false;
+ if(!report.stageSources||!equal(report.stageSources,compiled.stageSources))return false;
+ if(!Array.isArray(report.metrics.phases)||!report.metrics.phases.some(p=>p?.kind==='final'&&p.stage==='FINAL'&&Number.isSafeInteger(p.readbacks)&&p.readbacks===final.length))return false;
+ if(rows.length&&(report.metrics.originalRowsVerified!==rows.length||!Array.isArray(rowAdds)||rowAdds.length!==rows.length||!rows.every(alias=>rowAdds.some(x=>x?.alias===alias&&x.attempts===1&&x.resolved===true&&Number.isSafeInteger(x.beforeCount)&&x.afterCount===x.beforeCount+1))))return false;
+ return report.status==='FORM_READY'&&report.finalBusinessStatus==='FORM_READY'&&report.deterministicStatus==='FORM_READY'&&report.executionMode==='DETERMINISTIC'&&report.login==='VERIFIED'&&report.modelCallsFromProgram===0&&report.agentCliCalls===0&&report.agentStatus==='NOT_RUN'&&report.submissionAuthorized===false&&report.failedStep===null&&
+  Array.isArray(report.completedStages)&&equal(report.completedStages,compiled.stages.map(s=>s.id))&&Array.isArray(report.notExecuted)&&report.notExecuted.length===0&&
+  final.length===expected.length&&new Set(final.map(x=>x.parameter)).size===final.length&&expected.every(id=>final.some(x=>x.parameter===id&&x.result==='VERIFIED'&&x.stage===last.id&&x.method===reads.get(id)?.method&&!!x.observe===!!reads.get(id)?.observe&&(x.rowRef??null)===(reads.get(id)?.rowRef??null)))&&
+  report.writes.every(x=>compiled.fields.has(x.parameter)&&compiled.fields.get(x.parameter).mode!=='observe'&&compiled.stages.some(s=>s.id===x.stage&&s.actions.some(a=>a.parameter===x.parameter))&&['ACKNOWLEDGED','ALREADY_SELECTED'].includes(x.result));
+}
 function checkEnvironment(admission,request,options){
  const {compiled,manifest,environment}=admission;
  need(request?.environment==='test'&&request.confirmDigest===manifest.admissionDigest,'CONFIRMATION_REQUIRED');

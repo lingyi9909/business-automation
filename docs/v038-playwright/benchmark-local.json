@@ -1,0 +1,192 @@
+{
+  "generatedAt": "2026-12-23T06:28:10.191Z",
+  "environment": "macOS local synthetic M3 (NOT Windows intranet)",
+  "playwright": {
+    "library": "1.66.1",
+    "cli": "0.1.27"
+  },
+  "rounds": 20,
+  "address": "https://127.0.0.1:<ephemeral>/",
+  "businesses": {
+    "a": {
+      "firstAttemptSuccessRate": 1,
+      "successCount": 20,
+      "total": 20,
+      "elapsed": {
+        "count": 20,
+        "avgMs": 20475,
+        "p50Ms": 20473,
+        "p95Ms": 20545,
+        "minMs": 20348,
+        "maxMs": 20610
+      },
+      "apiCalls": {
+        "count": 20,
+        "avgMs": 909,
+        "p50Ms": 908,
+        "p95Ms": 910,
+        "minMs": 908,
+        "maxMs": 911
+      },
+      "cliCalls": 0,
+      "readbacks": {
+        "count": 20,
+        "avgMs": 33,
+        "p50Ms": 33,
+        "p95Ms": 33,
+        "minMs": 33,
+        "maxMs": 33
+      },
+      "failureReasons": {}
+    },
+    "b": {
+      "firstAttemptSuccessRate": 1,
+      "successCount": 20,
+      "total": 20,
+      "elapsed": {
+        "count": 20,
+        "avgMs": 26691,
+        "p50Ms": 26699,
+        "p95Ms": 26741,
+        "minMs": 26590,
+        "maxMs": 26748
+      },
+      "apiCalls": {
+        "count": 20,
+        "avgMs": 1180,
+        "p50Ms": 1179,
+        "p95Ms": 1183,
+        "minMs": 1178,
+        "maxMs": 1184
+      },
+      "cliCalls": 0,
+      "readbacks": {
+        "count": 20,
+        "avgMs": 42,
+        "p50Ms": 42,
+        "p95Ms": 42,
+        "minMs": 42,
+        "maxMs": 42
+      },
+      "failureReasons": {}
+    }
+  },
+  "controls": {
+    "普通下拉框（多选点击/精确标记）": {
+      "samples": 240,
+      "firstAttemptSuccessRate": 1,
+      "failureReasons": {},
+      "elapsed": {
+        "count": 240,
+        "avgMs": 1999,
+        "p50Ms": 1401,
+        "p95Ms": 3314,
+        "minMs": 498,
+        "maxMs": 3321
+      },
+      "apiCalls": {
+        "count": 240,
+        "avgMs": 9,
+        "p50Ms": 0,
+        "p95Ms": 80,
+        "minMs": 0,
+        "maxMs": 84
+      }
+    },
+    "异步搜索下拉框": {
+      "samples": 320,
+      "firstAttemptSuccessRate": 1,
+      "failureReasons": {},
+      "elapsed": {
+        "count": 320,
+        "avgMs": 1827,
+        "p50Ms": 992,
+        "p95Ms": 3313,
+        "minMs": 314,
+        "maxMs": 3321
+      },
+      "apiCalls": {
+        "count": 320,
+        "avgMs": 10,
+        "p50Ms": 0,
+        "p95Ms": 42,
+        "minMs": 0,
+        "maxMs": 43
+      }
+    },
+    "虚拟列表及复杂弹层": {
+      "samples": 80,
+      "firstAttemptSuccessRate": 1,
+      "failureReasons": {},
+      "elapsed": {
+        "count": 80,
+        "avgMs": 2597,
+        "p50Ms": 2212,
+        "p95Ms": 3314,
+        "minMs": 1547,
+        "maxMs": 3321
+      },
+      "apiCalls": {
+        "count": 80,
+        "avgMs": 11,
+        "p50Ms": 0,
+        "p95Ms": 42,
+        "minMs": 0,
+        "maxMs": 42
+      }
+    },
+    "异步联动字段": {
+      "samples": 240,
+      "firstAttemptSuccessRate": 1,
+      "failureReasons": {},
+      "elapsed": {
+        "count": 240,
+        "avgMs": 2209,
+        "p50Ms": 2685,
+        "p95Ms": 3314,
+        "minMs": 620,
+        "maxMs": 3321
+      },
+      "apiCalls": {
+        "count": 240,
+        "avgMs": 0,
+        "p50Ms": 0,
+        "p95Ms": 0,
+        "minMs": 0,
+        "maxMs": 0
+      }
+    },
+    "动态表格行定位": {
+      "samples": 320,
+      "firstAttemptSuccessRate": 1,
+      "failureReasons": {},
+      "elapsed": {
+        "count": 320,
+        "avgMs": 1716,
+        "p50Ms": 864,
+        "p95Ms": 3313,
+        "minMs": 5,
+        "maxMs": 3321
+      },
+      "apiCalls": {
+        "count": 320,
+        "avgMs": 0,
+        "p50Ms": 0,
+        "p95Ms": 1,
+        "minMs": 0,
+        "maxMs": 1
+      }
+    }
+  },
+  "nativeSelect": {
+    "firstAttemptSuccessRate": 1,
+    "elapsed": {
+      "count": 20,
+      "avgMs": 2,
+      "p50Ms": 1,
+      "p95Ms": 2,
+      "minMs": 1,
+      "maxMs": 17
+    }
+  }
+}

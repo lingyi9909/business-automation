@@ -2,9 +2,10 @@
 export const cssOk=s=>typeof s==='string'&&s.length>0&&s.length<=480&&!/[@]e\d+|[\x00-\x1f\x7f]|[{},;\\]|javascript:|(?:^|[^-])\b(?:nth|first|last)-(?:child|of-type)\b/i.test(s)&&/^[\p{L}\p{N}_#.\[\]="':()\- >+~*^$|]+$/u.test(s);
 const str=s=>typeof s==='string'&&s.length>0&&s.length<=160&&!/[\x00-\x1f\x7f"\\]|@e\d+/u.test(s);
 export const locatorOk=(l,parentScope)=>{
- if(!l||typeof l!=='object'||Array.isArray(l)||Object.keys(l).some(k=>!['role','name','css','id','testid','placeholder','label','container','scope','fallback'].includes(k)))return false;
+ if(!l||typeof l!=='object'||Array.isArray(l)||Object.keys(l).some(k=>!['role','name','css','id','testid','placeholder','label','container','scope','frame','fallback'].includes(k)))return false;
  if(l.role!==undefined&&!str(l.role)||l.name!==undefined&&(typeof l.name!=='string'||l.name.length>160||/@e\d+/.test(l.name)))return false;
  if(l.scope!==undefined&&!cssOk(l.scope))return false;
+ if(l.frame!==undefined&&!cssOk(l.frame))return false;
  const keys=['css','id','testid','placeholder','label'].filter(k=>l[k]!==undefined);
  if(keys.length>1)return false;
  if(keys[0]==='css'&&!cssOk(l.css)||keys[0]&&keys[0]!=='css'&&!str(l[keys[0]]))return false;

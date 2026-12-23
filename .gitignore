@@ -12,3 +12,6 @@ reports/
 # Local R69/R70 diagnostic workspace copies; canonical evidence is archived under docs/evidence.
 /.b-work/
 /.b-work2/
+
+# V0.3.8-playwright generated offline package (build with npm run offline:pack)
+/release/
