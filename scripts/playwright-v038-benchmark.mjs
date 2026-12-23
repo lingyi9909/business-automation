@@ -100,7 +100,7 @@ try{
 }
 writeFileSync(join(base,'docs/v038-playwright/benchmark-local.json'),JSON.stringify(out,null,2)+'\n');
 const lines=['# V0.3.8-playwright 本地合成应用专项与性能基准','',
- '> 环境：macOS 本地 M3 合成应用、自签名 HTTPS、本机 Chrome、固定 playwright 1.66.1 / @playwright/cli 0.1.27。','> **不是 Windows 内网验收结果**；agent-browser 基线在本机自动附加会话失败，新旧对比待 Windows 内网重采。','',
+ '> 环境：macOS 本地 M3 合成应用、自签名 HTTPS、本机 Chrome、固定 playwright 1.66.1 / @playwright/cli 0.1.27。','> **不是 Windows 内网验收结果**；同机 agent-browser 参考对比见 `performance-comparison.md`，Windows 内网仍须重采基线。','',
  '## 完整业务（每业务 '+rounds+' 次，首次执行成功率）','','| 业务 | 首次成功率 | 平均耗时 | P50 | P95 | API 调用均值 | CLI 子进程 | 回读均值 | 失败原因 |','|---|---|---|---|---|---|---|---|---|'];
 for(const [id,b] of Object.entries(out.businesses))lines.push(`| ${id==='a'?'业务 A':'业务 B'} | ${(b.firstAttemptSuccessRate*100).toFixed(1)}% | ${b.elapsed.avgMs}ms | ${b.elapsed.p50Ms}ms | ${b.elapsed.p95Ms}ms | ${b.apiCalls.avgMs} | ${b.cliCalls} | ${b.readbacks.avgMs} | ${JSON.stringify(b.failureReasons)} |`);
 lines.push('','## 复杂控件专项（首次执行）','','| 控件类别 | 样本数 | 首次成功率 | 平均耗时 | P95 | 失败原因 |','|---|---|---|---|---|---|');

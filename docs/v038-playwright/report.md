@@ -33,8 +33,9 @@
 ## 7. 测试、构建与专项基准
 - 全量回归：`npm test` 521 项，380 通过、0 失败、141 条件跳过（Windows 专用/条件用例）。
 - 类型检查与构建：`npm run typecheck`、`npm run build` 均通过。
-- 本地合成应用专项与性能基准：见 `benchmark-local.md` / `benchmark-local.json`（M3 合成应用，自签名 HTTPS，本机 Chrome，每业务 20 次不同数据）。
-- **新旧引擎性能对比状态**：本机 macOS 安装固定版 `agent-browser@0.45.1` 后，自动附加会话/浏览器网络控制初始化超时（`Failed to install browser network controls` / `Timed out preparing auto-attached session`），未能获得同机同数据的可信基线，因此**不宣称达成 30% 中位耗时下降目标**；须在 Windows 内网按任务书第六节重采基线后对比。
+- 本地合成应用专项与性能基准：见 `benchmark-local.md` / `benchmark-local.json`（M3 合成应用，自签名 HTTPS，本机 Chrome，每业务 20 次不同数据，首次执行成功率 100%）。
+- **新旧引擎性能对比**：采用上轮 V0.3.7-lite 在同机同应用采集的 `agent-browser@0.45.1` 真实基线，形成 macOS 同机参考对比，见 `performance-comparison.md`。**未达成 30% 中位耗时下降目标**（A P50 17,926ms → 20,473ms，B P50 25,469ms → 26,699ms）；收益集中在 CLI 子进程 2,276/2,923 → 0、浏览器调用量下降约 60% 与复杂控件稳定性。Windows 内网仍须按第六节重采基线并压缩最终回读等阶段耗时。
+- **真实 OpenCode Agent 闭环**：见 `agent-acceptance.md`。第七节 4–7 步（失败复现 → 精确诊断 → Playwright CLI 局部探索 → 最小知识修订 → `activate` 自动生效 → 复跑 → B 不受影响）已在 macOS 真实 Agent 达成；第七节 1–3 步（从空白 Workspace 完整自主探索复杂业务 A/B 并覆盖重点控件）两次真实尝试均未收敛，如实标注未达成。
 
 ## 8. Windows 离线交付包
 - 构建命令：`npm run offline:pack` → `release/v038-offline/`（约 20MB）。
@@ -50,14 +51,14 @@
 - 优化后 M3 业务 A 单程耗时由初始 63s 降至约 20.7s，业务 B 约 26.9s（本地合成应用，非 Windows 内网结论）。
 
 ### 实际限制
-- 真实 OpenCode Agent + 内网私有模型 + 真实业务 A/B 的闭环验收未在本机执行。
-- 新旧引擎性能对比基线未能在 macOS 采集（agent-browser 自动附加会话超时）。
+- 真实 OpenCode Agent 在 macOS 上完成了局部修复闭环，但**完整自主探索复杂业务 A/B 未达成**；内网私有模型 + 真实业务 A/B 的闭环验收未执行。
+- 新旧引擎性能对比仅有 macOS 同机参考基线（agent-browser 0.45.1，3 次样本），未达成 30% 中位耗时下降目标；Windows 内网同机基线未采集。
 - 离线包未做真实 Windows 内网运行验证。
 
 ### 待验证（Windows 内网）
 1. Windows 内网 Chrome、Node 22.x、固定 Playwright 版本的离线启动与 T01 全项。
-2. 真实 OpenCode Agent 从空白 Workspace 自主探索业务 A/B、跨业务公共知识复用、可控定位变化后的诊断与局部修复闭环。
-3. agent-browser 基线与 Playwright 的同机同数据性能对比（首次探索耗时/模型调用、确定性执行均值/P50/P95、CLI 子进程数、首次成功率、错误类型与重试次数）。
+2. 真实 OpenCode Agent + 私有模型从空白 Workspace 自主探索业务 A/B、跨业务公共知识复用、可控定位变化后的诊断与局部修复闭环（本机仅完成局部修复段）。
+3. agent-browser 基线与 Playwright 的同机同数据性能对比（首次探索耗时/模型调用、确定性执行均值/P50/P95、CLI 子进程数、首次成功率、错误类型与重试次数），并针对最终回读等阶段继续优化。
 4. 控件专项 20 次与完整业务 A/B 各 10 次的内网正式验收。
 
 > 本报告不将 macOS 本地合成应用结果冒充 Windows 内网验收结果；不上传真实内网业务数据、凭证、页面快照或运行资产。

@@ -31,7 +31,7 @@ description: V0.3.8-playwright 轻量业务自动化；Playwright 官方 CLI 自
 `node scripts/business-lite.mjs run <systemId> <businessId>`，stdin 传同样的请求 JSON。正常路径程序内部模型调用为 0，CLI 子进程调用为 0，不生成证据、不进入 Agent 探索，失败也不隐式回退到 agent-browser。`inspect <systemId> <businessId>` 可查看字段与阶段摘要。成功后展示脱敏结果（FORM_READY、阶段、回读、Playwright API 调用、程序耗时），保留表单，不点击提交。
 
 ## 局部修正（执行失败 → 精确诊断 → 局部探索 → 最小修改 → 自动生效）
-1. `node scripts/business-lite.mjs diagnose <systemId> <reportRef>` 返回 classification、失败页面/字段/组件、依赖与建议目标。
+1. `node scripts/business-lite.mjs diagnose <systemId> <reportRef>` 返回 classification、失败页面/字段/组件、依赖与建议目标；`<reportRef>` 取本次 `STOPPED` 报告中的 `reportRef`。
 2. Agent 只到失败位置用 Playwright CLI 局部探索，确认根因后再改；环境/输入/会话类问题不修改知识。
 3. 只修订必要的业务 binding 或公共组件，生成新 revision，用 `knowledge put` 保存；`knowledge diff` 查看差异，`impact` 查受影响业务。
 4. 用 `activate` 对受影响业务逐个验证生效。共享知识只切换已验证成功的业务；其他业务保持旧版本并自动标记待验证，下次执行自动复验，不需要全套联合审批，也不要求所有业务同时验证。
